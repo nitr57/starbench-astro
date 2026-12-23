@@ -8,16 +8,29 @@
 #include <starbench/process.h>
 #include <starbench/scripts.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <memory>
 #include <string_view>
+#include <vector>
 
 namespace starbench::detail {
 
 /// The script process with the identifier from the last load_scripts, or nullptr; find_process
 /// asks it for identifiers that no process of Starbench has.
 [[nodiscard]] const Process* find_script_process(std::string_view identifier);
+
+/// The largest file of a script or a module that is read.
+inline constexpr std::uintmax_t largest_script = std::uintmax_t{1} << 20U;
+
+/// The modules in the folder of a script that its text imports, by their names, and those that
+/// these import (ScriptSource::modules). Nothing is run. Found are import statements anywhere in
+/// the text and import_module and __import__ with a plain string; of a package, a folder with
+/// __init__.py, every module. Left out are files larger than largest_script and those that
+/// cannot be read; they do not run (script_runner.py).
+[[nodiscard]] std::vector<ScriptModule> find_script_modules(std::string_view text,
+                                                            const std::filesystem::path& folder);
 
 /// The process of a script whose header was read.
 [[nodiscard]] std::unique_ptr<Process> make_script_process(ScriptHeader header,

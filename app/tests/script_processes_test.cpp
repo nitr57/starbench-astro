@@ -37,6 +37,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QTabWidget>
 #include <QTimer>
 #include <QToolButton>
 
@@ -236,6 +237,43 @@ TEST_CASE("scripts: the dialog shows the whole script, and only Allow allows", "
     CHECK(intro->text().startsWith(
         QStringLiteral("Double is the script double.py (version %1) from ")
             .arg(to_qstring(starbench::script_source(process)->version()))));
+}
+
+TEST_CASE("scripts: the dialog shows the modules that run with the script", "[app][scripts]") {
+    const ScriptFolder scripts("dialog-modules", false);
+    starbench::test::write_file(scripts.folder / "double.py",
+                                std::string(script_text) + "\nimport helper, tools.curves\n");
+    starbench::test::write_file(scripts.folder / "helper.py", "# the helper\n");
+    std::filesystem::create_directories(scripts.folder / "tools");
+    starbench::test::write_file(scripts.folder / "tools" / "curves.py", "# the curves\n");
+    starbench::app::Log log;
+    ScriptLibrary library(log, scripts.folder);
+    ScriptApprovalDialog dialog(*starbench::find_process("script_double"));
+    const auto* note = dialog.findChild<QLabel*>(QStringLiteral("script_approval_modules"));
+    REQUIRE(note != nullptr);
+    CHECK(note->text().startsWith(QStringLiteral("It imports 2 file(s) of the script folder")));
+    const auto* files = dialog.findChild<QTabWidget*>(QStringLiteral("script_approval_files"));
+    REQUIRE(files != nullptr);
+    REQUIRE(files->count() == 3);
+    const auto shown = [&](int tab) {
+        return qobject_cast<const QPlainTextEdit*>(files->widget(tab))->toPlainText();
+    };
+    CHECK(files->currentIndex() == 0);
+    CHECK(files->tabText(0) == QStringLiteral("double.py"));
+    CHECK(shown(0).startsWith(to_qstring(script_text)));
+    CHECK(files->tabText(1) == QStringLiteral("helper.py"));
+    CHECK(shown(1) == QStringLiteral("# the helper\n"));
+    CHECK(files->tabText(2) == QDir::toNativeSeparators(QStringLiteral("tools/curves.py")));
+    CHECK(shown(2) == QStringLiteral("# the curves\n"));
+
+    // A module below the folder is watched: its change gives a new version of the script.
+    const std::string before =
+        starbench::script_source(*starbench::find_process("script_double"))->version();
+    starbench::test::write_file(scripts.folder / "tools" / "curves.py", "# changed\n");
+    CHECK(wait_until([&] {
+        return starbench::script_source(*starbench::find_process("script_double"))->version() !=
+               before;
+    }));
 }
 
 TEST_CASE("scripts: without Python the window says what to install", "[app][scripts]") {

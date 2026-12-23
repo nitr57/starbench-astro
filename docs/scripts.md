@@ -126,8 +126,29 @@ the message says why:
   of another shape;
 - a script for Siril ends without calling `set_image_pixeldata`.
 
-A script runs in a temporary folder that is removed afterwards. Modules that lie beside the script
-in the script folder can be imported.
+A script runs in a temporary folder that is removed afterwards.
+
+### Modules beside the script
+
+A script can import Python files of the script folder: a file beside it (`import helper`), and a
+folder with its modules (`import tools.curves`). A module of that name that your Python has goes
+first. The modules belong to the script: the question before the first run shows them with it, each
+on a tab, and a change of one asks again. A module file that declares no process stands in the menu
+**Scripts** as such.
+
+Starbench finds the modules by the import statements in the texts, also those that a module imports
+itself; of a package, a folder with `__init__.py`, it takes every module. A module that the script
+imports in another way, by a name it puts together while it runs, is refused with a message. Name
+such a module in a plain statement; it need not run:
+
+```python
+if False:
+    import helper
+```
+
+Compiled modules (`.so`, `.pyd`, `.pyc`) in the script folder are refused, since they cannot be
+shown: install them as a package of your Python. So is a module larger than 1 MiB, and what goes
+beyond 500 modules or 16 MiB for one script.
 
 ## The sample script Finishing
 
@@ -185,9 +206,12 @@ parameters and steps: the window follows the block.
 
 A script is a program that runs with your rights. Before a script runs the first time, Starbench
 shows its whole text and asks; it runs only after **Allow**. When the file changes, it asks
-again. Starbench itself makes no network access for a script, and runs it in a separate process
-with a temporary folder that only you can read. The command line, Python and the MCP server run
-only scripts that you allowed in the program.
+again. The modules of the script folder that the script imports are shown and asked for with it (see
+[Modules beside the script](#modules-beside-the-script)). The packages of your Python, and what a
+script loads from elsewhere on the computer or the network, are not shown: allow a script only if
+you trust its author or have read it. Starbench itself makes no network access for a script, and
+runs it in a separate process with a temporary folder that, on Linux and macOS, only you can read. The command line,
+Python and the MCP server run only scripts that you allowed in the program.
 
 ## Scripts written for Siril
 

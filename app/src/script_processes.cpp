@@ -22,6 +22,7 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QTabWidget>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -50,6 +51,21 @@ QLabel* text_label(const QString& text, QWidget* parent, const QString& name) {
     label->setWordWrap(true);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     return label;
+}
+
+/// A view of the text of a file, as the file holds it: the text that runs.
+QPlainTextEdit* source_view(const std::string& source, QWidget* parent, const QString& name) {
+    auto* text = new QPlainTextEdit(parent);
+    text->setObjectName(name);
+    text->setReadOnly(true);
+    text->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    text->setLineWrapMode(QPlainTextEdit::NoWrap);
+    text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    text->setPlainText(QString::fromUtf8(source.data(), static_cast<qsizetype>(source.size())));
+    const QFontMetrics metrics(text->font());
+    text->setMinimumSize(metrics.horizontalAdvance(QLatin1Char('x')) * visible_columns,
+                         metrics.lineSpacing() * visible_lines);
+    return text;
 }
 
 } // namespace
@@ -99,11 +115,22 @@ void ScriptLibrary::watch() {
     if (folder_.empty() || !std::filesystem::is_directory(folder_, error)) {
         return;
     }
-    // The folder tells of files added, removed and renamed; each file of the changes of its text.
+    // A folder tells of files added, removed and renamed; each file of the changes of its text.
+    // The modules a script imports can lie in folders below.
     QStringList paths{QString::fromStdU16String(folder_.u16string())};
     for (const ScriptFileState& file : scan_.files) {
         paths << QString::fromStdU16String(file.file.u16string());
+        const ScriptSource* source =
+            file.process != nullptr ? script_source(*file.process) : nullptr;
+        if (source == nullptr) {
+            continue;
+        }
+        for (const ScriptModule& module : source->modules) {
+            paths << QString::fromStdU16String(module.file.u16string())
+                  << QString::fromStdU16String(module.file.parent_path().u16string());
+        }
     }
+    paths.removeDuplicates();
     watcher_->addPaths(paths);
 }
 
@@ -259,24 +286,40 @@ ScriptApprovalDialog::ScriptApprovalDialog(const Process& process, QWidget* pare
            "network. Allow it only if you trust its author, or have read it below.")
             .arg(label, file, to_qstring(source.version()), shown_path(source.file.parent_path())),
         this, QStringLiteral("script_approval_intro")));
-    auto* text = new QPlainTextEdit(this);
-    text->setObjectName(QStringLiteral("script_approval_text"));
-    text->setReadOnly(true);
-    text->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
-    text->setLineWrapMode(QPlainTextEdit::NoWrap);
-    text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    // The text as the file holds it, the one that runs.
-    text->setPlainText(
-        QString::fromUtf8(source.text.data(), static_cast<qsizetype>(source.text.size())));
-    const QFontMetrics metrics(text->font());
-    text->setMinimumSize(metrics.horizontalAdvance(QLatin1Char('x')) * visible_columns,
-                         metrics.lineSpacing() * visible_lines);
-    layout->addWidget(text, 1);
-    layout->addWidget(text_label(
-        tr("Allow lets this text of the script run, now and whenever you apply %1 again. If the "
-           "file changes, Starbench asks again. Cancel runs nothing.")
-            .arg(label),
-        this, QStringLiteral("script_approval_choice")));
+    auto* text = source_view(source.text, this, QStringLiteral("script_approval_text"));
+    if (source.modules.empty()) {
+        layout->addWidget(text, 1);
+        layout->addWidget(text_label(
+            tr("Allow lets this text of the script run, now and whenever you apply %1 again. If "
+               "the file changes, Starbench asks again. Cancel runs nothing.")
+                .arg(label),
+            this, QStringLiteral("script_approval_choice")));
+    } else {
+        // The modules of the script folder that run with it, each on a tab of its own.
+        layout->addWidget(text_label(
+            tr("It imports %n file(s) of the script folder, which run with it. Each has a tab "
+               "below: read them too.",
+               nullptr, static_cast<int>(source.modules.size())),
+            this, QStringLiteral("script_approval_modules")));
+        auto* files = new QTabWidget(this);
+        files->setObjectName(QStringLiteral("script_approval_files"));
+        const auto add = [files](QWidget* view, const std::filesystem::path& path) {
+            // An ampersand in a file name is no mnemonic.
+            files->addTab(view, shown_path(path).replace(QLatin1Char('&'), QStringLiteral("&&")));
+        };
+        add(text, source.file.filename());
+        const std::filesystem::path folder = std::filesystem::absolute(source.file).parent_path();
+        for (const ScriptModule& module : source.modules) {
+            add(source_view(module.text, files, QStringLiteral("script_approval_module_text")),
+                module.file.lexically_relative(folder));
+        }
+        layout->addWidget(files, 1);
+        layout->addWidget(text_label(
+            tr("Allow lets these texts run, now and whenever you apply %1 again. If one of the "
+               "files changes, Starbench asks again. Cancel runs nothing.")
+                .arg(label),
+            this, QStringLiteral("script_approval_choice")));
+    }
     auto* buttons = new QDialogButtonBox(this);
     QPushButton* allow = buttons->addButton(tr("Allow"), QDialogButtonBox::AcceptRole);
     allow->setObjectName(QStringLiteral("script_allow"));

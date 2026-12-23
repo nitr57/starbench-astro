@@ -199,9 +199,15 @@ class ScriptProcess final : public Process {
             return declaration().label + " is a script, which runs in Python: " + python.problem;
         }
         if (!script_approved(*this)) {
+            std::string modules;
+            for (const ScriptModule& module : source_.modules) {
+                modules += (modules.empty() ? " and the modules it imports from the script folder, "
+                                            : ", ") +
+                           module.name + (&module == &source_.modules.back() ? "," : "");
+            }
             return declaration().label + " runs only after you have allowed its script " +
-                   file_name() + " (version " + source_.version() +
-                   ") to run: a script is a program with your rights. The program shows the "
+                   file_name() + " (version " + source_.version() + ")" + modules +
+                   " to run: a script is a program with your rights. The program shows the "
                    "script and asks when you apply it.";
         }
         return std::nullopt;
@@ -230,6 +236,9 @@ class ScriptProcess final : public Process {
         const ExchangeFolder folder("script");
         write_npy(input, folder.file("input.npy"));
         write_text(folder.file("script.py"), source_.text, file_name());
+        for (std::size_t i = 0; i < source_.modules.size(); ++i) {
+            write_text(folder.file(module_file(i)), source_.modules[i].text, file_name());
+        }
         write_text(folder.file("starbench_runner.py"), kernels::script_runner, file_name());
         if (source_.kind == ScriptKind::siril) {
             std::filesystem::create_directory(folder.file("sirilpy"));
@@ -356,13 +365,26 @@ class ScriptProcess final : public Process {
         return declaration;
     }
 
+    /// The file in the exchange folder that holds the text of a module; no name Python imports.
+    [[nodiscard]] static std::string module_file(std::size_t index) {
+        return "module_" + std::to_string(index) + ".txt";
+    }
+
     [[nodiscard]] std::string file_name() const { return path_text(source_.file.filename()); }
 
     [[nodiscard]] std::string request(const Image& input, const ParameterSet& parameters) const {
         std::string text = "{\"api\": 1, \"kind\": ";
         text += source_.kind == ScriptKind::siril ? "\"siril\"" : "\"starbench\"";
         text += ", \"script_name\": " + json_text(file_name());
-        text += ", \"script_folder\": " + json_text(path_text(source_.file.parent_path()));
+        text += ", \"script_folder\": " +
+                json_text(path_text(std::filesystem::absolute(source_.file).parent_path()));
+        text += ", \"modules\": [";
+        for (std::size_t i = 0; i < source_.modules.size(); ++i) {
+            const ScriptModule& module = source_.modules[i];
+            text += (i > 0 ? ", [" : "[") + json_text(module.name) + ", " +
+                    json_text(path_text(module.file)) + ", " + json_text(module_file(i)) + "]";
+        }
+        text += "]";
         text += ", \"parameters\": {";
         const auto& declared = declaration().parameters;
         for (std::size_t i = 0; i < declared.size(); ++i) {

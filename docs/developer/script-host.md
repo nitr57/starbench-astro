@@ -15,6 +15,7 @@ when the user applies it. How to write a script, and when one may run, is on the
 | `engine/src/scripts/script_header.cpp` | `read_script_header`: the block of PEP 723 into a `ProcessDeclaration` |
 | `engine/src/scripts/toml_subset.cpp` | the reader of the part of TOML that a block uses |
 | `engine/src/scripts/script_library.cpp` | `load_scripts`, `script_processes`, the file of allowances |
+| `engine/src/scripts/script_modules.cpp` | `find_script_modules`: the modules of the folder that a script imports |
 | `engine/src/scripts/script_process.cpp` | `ScriptProcess`: the run |
 | `engine/src/scripts/npy.cpp` | `write_npy`, `read_npy` |
 | `engine/src/scripts/sample_scripts.cpp` | the sample scripts and `add_sample_scripts` |
@@ -37,10 +38,15 @@ For each other file:
    above `script_interface_version`. A problem becomes a `ScriptError` with the file and the line.
 3. `make_script_process` makes the process.
 
+Before that, `find_script_modules` reads the import statements of the text and collects the modules of
+the folder that it imports, and those that these import (`ScriptSource::modules`). `ScriptSource::sha256`
+is the SHA-256 of the text; of a script with modules, that of a list with the SHA-256 of the text and
+the name and SHA-256 of each module. An allowance holds for this value.
+
 A file with a problem, or whose identifier is taken, is listed in `ScriptFolderScan` with the reason
-and declares no process. A file whose text did not change keeps its process. Processes of earlier
-loads are never destroyed, so a window or a step that refers to one stays valid and runs the text it
-was made with.
+and declares no process. A file keeps its process if neither it nor a module it imports has changed.
+Processes of earlier loads are never destroyed, so a window or a step that refers to one stays valid
+and runs the text it was made with.
 
 `find_process` asks `find_script_process` for an identifier that no process of Starbench has. If no
 folder was loaded, the first identifier that begins with `script_` loads `default_script_folder`, the
@@ -76,8 +82,9 @@ working directory. The files of the folder:
 | File | Content |
 |---|---|
 | `input.npy` | the samples |
-| `request.json` | the kind of the script, its file name and folder, the parameters, the same parameters as arguments of a command line for a script that uses `sirilpy`, the keywords |
+| `request.json` | the kind of the script, its file name and folder, the names and files of its modules, the parameters, the same parameters as arguments of a command line for a script that uses `sirilpy`, the keywords |
 | `script.py` | the text of the script |
+| `module_<n>.txt` | the text of a module |
 | `starbench_runner.py` | the runner |
 | `sirilpy/__init__.py` | the stand-in, only for a script that imports `sirilpy` |
 | `output.npy` | the result, written by the runner |
@@ -103,9 +110,19 @@ after a cancellation, the image stays as it was, and `ExchangeFolder` removes th
 The run uses the same layers as a bridge (see [Bridges](bridges.md#the-subprocess)) but is no
 `Bridge`: it takes no turn on the graphics card.
 
+The script folder is not on the module path. The class `ScriptFolder` of the runner stands first in
+`sys.meta_path`. It lets Python look for a module first, then in the script folder. A file of that
+folder runs only if it is one of the modules of the request, and then from the text of the exchange
+folder (`ShownModule`), not from the file or its `__pycache__`; `__file__` names the file, so a module
+finds data beside it. Any other file of the folder ends in an `ImportError` with a plain message, which
+the console shows even if the script catches the error. An audit hook refuses the same for a file that
+is run around the import system. A process that `multiprocessing` starts for the script reads the
+runner again and gets the same checks. The hook and the finder guard against a file the user has not
+seen; they do not confine the script, which runs with the user's rights.
+
 `ScriptProcess::check_available` refuses to run without a Python and while `script_approved` is false
-for the file and its text; `compute` asks again. In the program, `ask_for_script_approval` shows the
-dialog before the process window or a process icon applies a script.
+for the file, its text and its modules; `compute` asks again. In the program,
+`ask_for_script_approval` shows the dialog before the process window or a process icon applies a script.
 
 ## Scripts that import `sirilpy`
 
@@ -133,9 +150,9 @@ Siril, through the Siril bridge for the processes it serves.
 ## In the program
 
 `ScriptLibrary` loads the folder at the start and again after a file in it changed. It watches the
-folder and its files with a `QFileSystemWatcher` and waits a moment after a change, so that several
-changes give one load. A problem is written to the console once, not at every load. The processes stand
-in the group "Scripts" of the tool panel (`app/src/process_catalogue.cpp`).
+folder, its files and the modules of the scripts with a `QFileSystemWatcher` and waits a moment after a
+change, so that several changes give one load. A problem is written to the console once, not at every
+load. The processes stand in the group "Scripts" of the tool panel (`app/src/process_catalogue.cpp`).
 
 ## How to extend it
 
@@ -156,6 +173,7 @@ have numpy. `app/tests/script_processes_test.cpp` covers the tool panel, the dia
 
 Code: `engine/src/scripts/script_process.cpp` (`ScriptProcess::compute`),
 `engine/src/scripts/script_library.cpp` (`load_scripts`, `find_script_process`),
+`engine/src/scripts/script_modules.cpp` (`find_script_modules`),
 `engine/src/scripts/script_header.cpp` (`read_script_header`, `imports_sirilpy`),
 `engine/src/scripts/npy.cpp` (`write_npy`, `read_npy`), `app/src/script_processes.cpp`
 (`ScriptLibrary`, `ask_for_script_approval`).

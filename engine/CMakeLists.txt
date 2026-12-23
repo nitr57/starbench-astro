@@ -490,6 +490,7 @@ target_sources(starbench_engine PRIVATE
     src/scripts/script_header.cpp
     src/scripts/script_internal.h
     src/scripts/script_library.cpp
+    src/scripts/script_modules.cpp
     src/scripts/script_process.cpp
     src/scripts/toml_subset.cpp
     src/scripts/toml_subset.h

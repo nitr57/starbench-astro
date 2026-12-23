@@ -23483,6 +23483,17 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <source>Allow lets this text of the script run, now and whenever you apply %1 again. If the file changes, Starbench asks again. Cancel runs nothing.</source>
         <translation>Erlauben lässt diesen Text des Skripts laufen, jetzt und jedes Mal, wenn Sie %1 erneut anwenden. Ändert sich die Datei, fragt Starbench erneut. Abbrechen führt nichts aus.</translation>
     </message>
+    <message numerus="yes">
+        <source>It imports %n file(s) of the script folder, which run with it. Each has a tab below: read them too.</source>
+        <translation>
+            <numerusform>Es importiert %n Datei des Skriptordners, die mit ihm läuft. Sie hat unten einen eigenen Reiter: Lesen Sie auch sie.</numerusform>
+            <numerusform>Es importiert %n Dateien des Skriptordners, die mit ihm laufen. Jede hat unten einen eigenen Reiter: Lesen Sie auch sie.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Allow lets these texts run, now and whenever you apply %1 again. If one of the files changes, Starbench asks again. Cancel runs nothing.</source>
+        <translation>Erlauben lässt diese Texte laufen, jetzt und jedes Mal, wenn Sie %1 erneut anwenden. Ändert sich eine der Dateien, fragt Starbench erneut. Abbrechen führt nichts aus.</translation>
+    </message>
     <message>
         <source>Allow</source>
         <translation>Erlauben</translation>

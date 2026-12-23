@@ -121,6 +121,9 @@ Help › What's New.
 - Flux Calibration can refuse a field with few spectra that it measured before.
 - An entry in your own `cameras.tsv` replaces Starbench's entry for the same maker and camera.
 - The message about a missing stars image of StarXTerminator gives the program's last output.
+- The question before a script runs also shows the modules it imports from the script folder.
+- A script that imports such modules is asked for once more, and again when one of them changes.
+- Compiled Python modules in the script folder no longer run, since they cannot be shown.
 
 ### Fixed
 
@@ -207,6 +210,7 @@ Help › What's New.
 - The help of Histogram Stretch says that Display Stretch uses "Each channel by itself" too.
 - Closing the only open image no longer ends Starbench if the window of its adjustment layer is
   open.
+- A module beside a script could run, or change, without the user having seen it.
 
 ## [0.2.1] - 2026-12-22
 
