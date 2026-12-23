@@ -88,12 +88,11 @@ What a package holds:
   [Licensing](../licensing.md#curves-of-cameras-and-filters).
 - **Qt.** `cmake/StarbenchDeployQt.cmake` uses Qt's deployment support
   (`qt_generate_deploy_script`): the generic tool on Linux, which copies only Qt's and ICU's
-  libraries and leaves every other library to the system, `windeployqt` on Windows and
-  `macdeployqt` on macOS. It needs Qt 6.10 or newer (for the choice of plugins) and a shared Qt;
-  the program itself still builds with Qt 6.4. The packages carry Qt's platform plugins for the
-  desktop and the offscreen platform, which `--self-test` uses in the smoke test, but no
-  translations of Qt. Which modules of Qt a package holds is described in
-  [Licensing](../licensing.md#packages).
+  libraries and leaves every other library to the system, `windeployqt` on Windows and `macdeployqt`
+  on macOS. It needs Qt 6.10 or newer (for the choice of plugins) and a shared Qt; the program
+  itself still builds with Qt 6.4. The packages carry Qt's platform plugins for the desktop and the
+  offscreen platform, which `--self-test` uses in the smoke test. Which modules of Qt a package
+  holds is described in [Licensing](../licensing.md#packages).
 - **Qt's German texts.** For the standard buttons of the German program a package carries one file of
   Qt's module qttranslations, `qtbase_de.qm`, unchanged: in `translations/`, on macOS in
   `Contents/Resources/translations/` of the bundle. It is copied only when
@@ -224,8 +223,8 @@ With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`) CPac
 package for Ubuntu 26.04 or newer from the ordinary installation under `/usr`, linked against the
 distribution's Qt and libraries (`cmake/StarbenchDebian.cmake`). `dpkg-shlibdeps` finds the
 dependencies on libraries; the Vulkan loader, which volk opens at run time, is named by hand, a
-Vulkan driver and Qt's Wayland plugin are recommended, Python with numpy suggested for scripts. The
-programs of such a build do not name its source folder (the curves are looked for under
+Vulkan driver, Qt's Wayland plugin and Qt's translations are recommended, Python with numpy suggested
+for scripts. The programs of such a build do not name its source folder (the curves are looked for under
 `/usr/share/starbench/curves` only). `/usr/share/doc/starbench` holds `LICENSE.txt`, `AUTHORS.txt`,
 `licenses/`, `copyright` (the list of the software of other authors with its licences),
 `THIRD-PARTY-NOTICES.txt` of the build with the licence texts, the upstream changelog and a Debian

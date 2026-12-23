@@ -37,7 +37,7 @@ heuristics that copy translations between contexts switched off, since the same 
 can need different words in two windows ("Light" as a theme and as a frame). The choice is a
 setting (`appearance/language`: `system`, `en` or `de`) in Edit › Settings › Appearance;
 `main()` reads it before the first window is made and installs the program's translation and,
-where Qt is installed with them, Qt's own (`qtbase_<code>`; the packages carry none).
+where its file is found, Qt's own (`qtbase_<code>`).
 
 Qt's own translation (`qtbase_<code>.qm`) holds the texts of the standard buttons, such as Cancel and
 Save, and of Qt's dialogs. `install_qt_translation` loads it from the folder that Qt names for its
