@@ -15,69 +15,14 @@ permissions:
   contents: read
 
 jobs:
-  version:
-    name: Check for a version change
-    runs-on: ubuntu-24.04
-    outputs:
-      changed: ${{ steps.compare.outputs.changed }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          sparse-checkout: /CMakeLists.txt
-          sparse-checkout-cone-mode: false
-
-      - name: Compare the project versions
-        id: compare
-        shell: bash
-        env:
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.event.pull_request.head.sha || github.sha }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          ACTION: ${{ github.event.action }}
-        run: |
-          # A new PR introduces its whole branch. Later pushes (including PR updates)
-          # compare the two ends of the push, even when it contains several commits.
-          if [[ $ACTION == opened ]]; then
-            BEFORE=$(git merge-base "$BASE" "$AFTER")
-          elif [[ $ACTION == reopened || $BEFORE =~ ^0+$ ]]; then
-            # Reopening a PR or creating a branch has no previous tip to compare.
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          elif [[ -z $BEFORE ]]; then
-            echo "::error::Missing previous commit for version comparison"
-            exit 1
-          elif ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-            # The previous tip can be outside the current history after a force push.
-            git fetch --no-tags --depth=1 origin "$BEFORE"
-          fi
-
-          version() {
-            git show "$1:CMakeLists.txt" | sed -nE \
-              's/^project\(starbench VERSION ([0-9]+\.[0-9]+\.[0-9]+)[ )].*/\1/p'
-          }
-          old=$(version "$BEFORE")
-          new=$(version "$AFTER")
-          if [[ -z $old || -z $new ]]; then
-            echo "::error::Could not read the Starbench version from CMakeLists.txt"
-            exit 1
-          fi
-          echo "Starbench $old -> $new"
-          changed=false
-          if [[ $old != "$new" ]]; then changed=true; fi
-          echo "changed=$changed" >> "$GITHUB_OUTPUT"
-
   # Each platform starts its tests as soon as its own build finishes. Only Ubuntu
   # builds the graphical program. Its Qt 6.4 is the oldest version we support.
   # Windows and macOS build all dependencies from source. Windows builds Vulkan
   # without a driver, macOS builds without Vulkan, and Ubuntu tests on lavapipe.
   linux:
     name: ubuntu-24.04
-    needs: version
-    if: ${{ !cancelled() }}
     uses: ./.github/workflows/ci-platform.yml
     with:
-      keep-log: ${{ needs.version.outputs.changed == 'true' }}
       os: ubuntu-24.04
       system: linux
       fetch: &ubuntu-fetch >-
@@ -86,11 +31,8 @@ jobs:
 
   windows:
     name: windows-latest
-    needs: version
-    if: ${{ !cancelled() }}
     uses: ./.github/workflows/ci-platform.yml
     with:
-      keep-log: ${{ needs.version.outputs.changed == 'true' }}
       os: windows-latest
       system: windows
       fetch: >-
@@ -104,11 +46,8 @@ jobs:
 
   macos:
     name: macos-latest
-    needs: version
-    if: ${{ !cancelled() }}
     uses: ./.github/workflows/ci-platform.yml
     with:
-      keep-log: ${{ needs.version.outputs.changed == 'true' }}
       os: macos-latest
       system: macos
       fetch: >-
@@ -120,17 +59,18 @@ jobs:
         -DSTARBENCH_WITH_APP=OFF
 
   # Each platform needs its tests and the common, verified sources. The notices
-  # identify the workflow run even for a pull request built from the head commit.
+  # identify the workflow run. Pull requests get no packages: the Nightly check reads only
+  # the newest 100 artifacts of the repository, and theirs would push those of develop out.
   package:
     name: Package
-    needs: [linux, windows, macos, version]
-    if: ${{ !cancelled() && needs.version.outputs.changed == 'true' }}
+    needs: [linux, windows, macos]
+    if: ${{ !cancelled() && github.event_name == 'push' }}
     permissions:
       contents: read
       actions: read
     uses: ./.github/workflows/package.yml
     with:
-      ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      ref: ${{ github.sha }}
       source: &sources >-
         ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       third-party-source: *sources

@@ -27,10 +27,9 @@ On macOS Starbench runs on the CPU only.
 ## Downloads
 
 There are no releases yet. Until the first one, continuous integration makes packages for Linux
-(AppImage and tar.gz), Windows (zip) and macOS (dmg) when the project version in `CMakeLists.txt`
-changes, and keeps them for up to 30 days. In Actions, choose a successful CI run that changed the
-version on `develop` and download the files under Artifacts (sign-in required). Avoid builds from
-unreviewed pull requests.
+(AppImage and tar.gz), Windows (zip) and macOS (dmg) on every push to `develop`, and keeps them for
+up to 30 days. In Actions, choose a CI run for such a push and download the files under Artifacts
+(sign-in required).
 
 The packages are not signed by an identified developer, so Windows and macOS warn before the first
 start.
