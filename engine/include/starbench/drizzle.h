@@ -57,6 +57,11 @@ enum class DrizzleKernel {
 [[nodiscard]] std::optional<DrizzleKernel> drizzle_kernel_from(std::string_view text);
 [[nodiscard]] std::vector<std::string_view> drizzle_kernel_identifiers();
 
+/// The credits of Drizzle Integration (starbench/credit.h), ideas of Seti Astro Suite Pro's
+/// stacking: those of Integration for the area the frames cover, with the drizzled result cropped
+/// alike, and an ordinary integration first for the rejection with each frame's own pattern.
+[[nodiscard]] std::vector<Credit> drizzle_credits();
+
 /// The range of the output scale.
 inline constexpr double least_drizzle_scale = 1.0;
 inline constexpr double largest_drizzle_scale = 4.0;

@@ -1616,8 +1616,14 @@ std::vector<starbench::Credit> command_credits(std::string_view name) {
     if (name == "cosmetic-correction" || name == "calibrate") {
         return starbench::cosmetic_correction_credits();
     }
-    if (name == "integrate" || name == "drizzle") {
+    if (name == "integrate") {
         return starbench::common_area_credits();
+    }
+    if (name == "drizzle") {
+        return starbench::drizzle_credits();
+    }
+    if (name == "aberration") {
+        return starbench::star_field_credits();
     }
     if (name == "preprocess") {
         // Its runs correct defective pixels and debayer as those commands do.

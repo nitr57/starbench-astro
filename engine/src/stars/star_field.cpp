@@ -32,6 +32,7 @@
 
 #include <starbench/world_coordinates.h>
 
+#include "process/credits.h"
 #include "stars/linear_solve.h"
 #include "stars/star_fit.h"
 
@@ -651,6 +652,12 @@ FieldMap field_map(const StarMeasurement& measurement, std::span<const StarUse> 
 }
 
 // --- Evaluation ------------------------------------------------------------------------------
+
+std::vector<Credit> star_field_credits() {
+    return {detail::seti_astro_suite_pro_credit(CreditKind::idea, "focal plane analysis",
+                                                "split of the elongations into a shared part and "
+                                                "a part along the radius")};
+}
 
 StarFieldEvaluation evaluate_star_field(const StarMeasurement& measurement,
                                         std::span<const StarUse> uses) {

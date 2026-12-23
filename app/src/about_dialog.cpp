@@ -14,10 +14,12 @@
 #include <starbench/gpu.h>
 #include <starbench/notices.h>
 #include <starbench/process.h>
+#include <starbench/star_field.h>
 #include <starbench/version.h>
 
 #include <QApplication>
 #include <QClipboard>
+#include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QEvent>
 #include <QFile>
@@ -462,6 +464,8 @@ QString credits_html() {
     for (const IconCommand& command : icon_commands()) {
         add(command.label(), command.declaration().credits);
     }
+    add(QCoreApplication::translate("starbench::app::StarMeasurementWindow", "Star Measurement"),
+        star_field_credits());
     if (items.isEmpty()) {
         return {};
     }

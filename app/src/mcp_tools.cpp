@@ -1237,7 +1237,7 @@ QJsonObject drizzle_frames_definition() {
             "(device_note), with warnings. That integration runs on the device chosen in "
             "Starbench's Device menu, with the same result, bit for bit, as on the CPU. "
             "Takes a few seconds per frame, about three times as long with rejection.") +
-            mcp_credits_text(common_area_credits()),
+            mcp_credits_text(drizzle_credits()),
         schema, annotations(QStringLiteral("Drizzle the frames of a record"), false, true));
 }
 
@@ -3780,7 +3780,8 @@ QJsonArray make_definitions() {
             "strength, size, share, direction; a finding needs 10 % of the median FWHM or an "
             "eccentricity of 0.4, and 3 standard errors) and \"verdict\" in plain English. "
             "\"stars\" lists the brightest stars, as many as asked. One frame in focus cannot "
-            "tell on which side of the focus a part of the field lies."),
+            "tell on which side of the focus a part of the field lies.") +
+            mcp_credits_text(star_field_credits()),
         object_schema(
             {{QStringLiteral("image"), image_property()},
              {QStringLiteral("profile"),

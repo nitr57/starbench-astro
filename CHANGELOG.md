@@ -134,6 +134,7 @@ Help › What's New.
 - `starbench-cli describe` and Python (`used_when`) say when a parameter is used.
 - Many help texts of processes and windows say more exactly what a setting does.
 - A Python program that a script starts itself finds no modules beside it (`PYTHONSAFEPATH`).
+- The credits of eleven processes name more exactly whose ideas and methods they take up.
 
 ### Fixed
 

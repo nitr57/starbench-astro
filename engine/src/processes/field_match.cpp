@@ -122,9 +122,10 @@ ProcessDeclaration field_match_declaration() {
     declaration.needs_solution = true;
     // The field's place on the grid, in its header, chooses its correction.
     declaration.reads_metadata = true;
-    // The rules for gains and slopes that the overlaps do not pin (mosaic/match.cpp, Sources).
-    declaration.credits = {detail::seti_astro_suite_pro_credit(CreditKind::idea, "Mosaic Master",
-                                                               "held gains and slopes")};
+    // The rules for gains and slopes that the overlaps do not pin, and the weak priors
+    // (mosaic/match.cpp, Sources).
+    declaration.credits = {detail::seti_astro_suite_pro_credit(
+        CreditKind::idea, "Mosaic Master", "held gains and slopes and the weak priors")};
 
     declaration.parameters = {
         ParameterDeclaration{

@@ -559,7 +559,16 @@ ProcessDeclaration curves_declaration() {
         "are three or more and on every channel where there are fewer. A mono image has no "
         "colour, so a curve on a*, b*, Chroma, Relative chroma, Hue or Saturation refuses it.";
     declaration.credits = {
-        detail::veralux_credit(CreditKind::idea, "VeraLux Curves", "lightness and chroma modes")};
+        detail::veralux_credit(CreditKind::idea, "VeraLux Curves", "lightness and chroma modes"),
+        detail::siril_credit(CreditKind::idea, "range masking of the curves", "range of tones"),
+        Credit{.kind = CreditKind::idea,
+               .work = "parametric masks",
+               .program = "darktable",
+               .author = "the darktable project",
+               .licence = "GPL-3.0-or-later",
+               .address = "https://docs.darktable.org/usermanual/stable/en/darkroom/"
+                          "masking-and-blending/masks/parametric/",
+               .part = "range of tones"}};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): pointwise, exact at stride 1 only.
     declaration.reduced_preview = ReducedPreview::exact;

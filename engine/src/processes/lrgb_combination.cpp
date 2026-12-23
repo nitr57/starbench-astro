@@ -104,6 +104,7 @@
 #include "multiscale/noise_estimate.h"
 #include "multiscale/plane_filters.h"
 #include "multiscale/starlet.h"
+#include "process/credits.h"
 #include "process/float_result.h"
 #include "process/parallel.h"
 #include "statistics_range.h"
@@ -199,6 +200,11 @@ ProcessDeclaration lrgb_combination_declaration() {
         "\n"
         "A pixel with a missing (NaN) or infinite value in any image that takes part ends without "
         "a value. A one-channel image has no colour, and the process leaves it as it is.";
+    declaration.credits = {
+        detail::seti_astro_suite_pro_credit(CreditKind::idea, "luminance recombination",
+                                            "luminance ratio and matching by the medians"),
+        detail::siril_credit(CreditKind::idea, "RGB composition",
+                             "lightness replaced in CIE L*a*b*")};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): it reads other images.
     declaration.reduced_preview = ReducedPreview::full;

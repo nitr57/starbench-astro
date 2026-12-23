@@ -50,8 +50,8 @@ ProcessDeclaration balanced_declaration() {
                         .work = "EZ Soft Stretch",
                         .program = {},
                         .author = "S. Dimant",
-                        .licence = "MIT",
-                        .address = "https://deepskies.space/"}};
+                        .licence = {},
+                        .address = "https://www.cloudynights.com/forums/topic/719344/"}};
     d.keeps_size = true;
     d.keeps_linearity = false;
     d.stretches = true;

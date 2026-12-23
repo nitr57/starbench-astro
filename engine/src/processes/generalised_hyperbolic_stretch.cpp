@@ -98,6 +98,12 @@ ProcessDeclaration generalised_hyperbolic_stretch_declaration() {
         "The method and its curves are those of the generalised hyperbolic stretch of D. Payne "
         "and M. Cranfield (2021 to 2023). With the stretch factor at 0 a curve does not change "
         "the image. Pixels without a value stay without a value.";
+    declaration.credits = {Credit{.kind = CreditKind::method,
+                                  .work = "Generalized Hyperbolic Stretch",
+                                  .program = {},
+                                  .author = "D. Payne and M. Cranfield",
+                                  .licence = "GPL-3.0",
+                                  .address = "https://github.com/mikec1485/GHS-Module"}};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): pointwise, exact at stride 1 only.
     declaration.reduced_preview = ReducedPreview::exact;

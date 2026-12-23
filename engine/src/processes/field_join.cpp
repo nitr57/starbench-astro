@@ -12,6 +12,8 @@
 // The masks and the selection of a document (ExecutionContext::mask) are no fields: they move onto
 // the mosaic as the image's pixels lie on it, with 0 beyond the image.
 
+#include "process/credits.h"
+
 #include <starbench/process.h>
 #include <starbench/sky_mosaic.h>
 
@@ -79,6 +81,9 @@ ProcessDeclaration field_join_declaration() {
     declaration.needs_solution = true;
     // The places of the image and the fields on the grid come from their headers.
     declaration.reads_metadata = true;
+    // mosaic/join.cpp, Sources.
+    declaration.credits = {detail::siril_credit(CreditKind::idea, "stacking",
+                                                "feather times the inverse noise variance")};
     declaration.parameters = {
         ParameterDeclaration{
             .identifier = std::string(fields_parameter),

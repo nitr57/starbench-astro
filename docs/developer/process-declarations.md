@@ -339,7 +339,8 @@ that a settled step still reads. Their checks refuse such a name while the curve
   optionally the part of the process it concerns. `credit_text` writes it in one line ("Method: Star
   Stretch of Seti Astro Suite Pro, Franklin Marek"), `credit_full_text` with licence and address.
   The commands Debayer and Cosmetic Correction have theirs in `debayer_credits` and
-  `cosmetic_correction_credits`, Integration and Drizzle Integration in `common_area_credits`.
+  `cosmetic_correction_credits`, Integration in `common_area_credits`, Drizzle Integration in
+  `drizzle_credits` and Star Measurement in `star_field_credits`.
   Papers and books stay in the Sources comments and on the pages of the processes and methods; the
   programs a bridge runs are not credits. Every interface shows them from the declaration: the
   credit line of the process window and of the frame batch windows, the list "Methods and code from

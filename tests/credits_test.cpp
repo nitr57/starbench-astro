@@ -10,7 +10,10 @@
 #include <starbench/cosmetic_correction.h>
 #include <starbench/credit.h>
 #include <starbench/debayer.h>
+#include <starbench/drizzle.h>
+#include <starbench/frame_commands.h>
 #include <starbench/process.h>
+#include <starbench/star_field.h>
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -30,7 +33,8 @@ namespace {
 /// The credits of each process that has some, as credit_full_text gives them.
 const std::map<std::string, std::vector<std::string>, std::less<>>& expected_credits() {
     static const std::map<std::string, std::vector<std::string>, std::less<>> credits{
-        {"balanced_stretch", {"Idea: EZ Soft Stretch, S. Dimant (MIT, https://deepskies.space/)"}},
+        {"balanced_stretch",
+         {"Idea: EZ Soft Stretch, S. Dimant (https://www.cloudynights.com/forums/topic/719344/)"}},
         {"statistical_stretch",
          {"Method: Statistical Stretch of Seti Astro Suite Pro, Franklin Marek (GPL-3.0, "
           "https://github.com/setiastro/setiastrosuitepro)"}},
@@ -42,10 +46,29 @@ const std::map<std::string, std::vector<std::string>, std::less<>>& expected_cre
         {"arcsinh_stretch",
          {"Method of the automatic settings, white highlights and mix: VeraLux HyperMetric "
           "Stretch, Riccardo Paterniti (GPL-3.0-or-later, "
-          "https://gitlab.com/free-astro/siril-scripts)"}},
+          "https://gitlab.com/free-astro/siril-scripts)",
+          "Idea of the noise of the sky from the darker half: Statistical Stretch of Seti Astro "
+          "Suite Pro, Franklin Marek (GPL-3.0, https://github.com/setiastro/setiastrosuitepro)"}},
+        {"detail_preserving_stretch",
+         {"Idea of the noise of the sky and the black point: Statistical Stretch of Seti Astro "
+          "Suite Pro, Franklin Marek (GPL-3.0, https://github.com/setiastro/setiastrosuitepro)"}},
+        {"generalised_hyperbolic_stretch",
+         {"Method: Generalized Hyperbolic Stretch, D. Payne and M. Cranfield (GPL-3.0, "
+          "https://github.com/mikec1485/GHS-Module)"}},
+        {"lrgb_combination",
+         {"Idea of the luminance ratio and matching by the medians: luminance recombination of "
+          "Seti Astro Suite Pro, Franklin Marek (GPL-3.0, "
+          "https://github.com/setiastro/setiastrosuitepro)",
+          "Idea of the lightness replaced in CIE L*a*b*: RGB composition of Siril, Team "
+          "free-astro (GPL-3.0-or-later, https://siril.org)"}},
         {"curves",
          {"Idea of the lightness and chroma modes: VeraLux Curves, Riccardo Paterniti "
-          "(GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts)"}},
+          "(GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts)",
+          "Idea of the range of tones: range masking of the curves of Siril, Team free-astro "
+          "(GPL-3.0-or-later, https://siril.org)",
+          "Idea of the range of tones: parametric masks of darktable, the darktable project "
+          "(GPL-3.0-or-later, https://docs.darktable.org/usermanual/stable/en/darkroom/"
+          "masking-and-blending/masks/parametric/)"}},
         {"gradient_removal",
          {"Idea: VeraLux Nox, Riccardo Paterniti (GPL-3.0-or-later, "
           "https://gitlab.com/free-astro/siril-scripts)"}},
@@ -65,8 +88,12 @@ const std::map<std::string, std::vector<std::string>, std::less<>>& expected_cre
          {"Idea of the smallest-area rotation: maximum framing of Siril, Team free-astro "
           "(GPL-3.0-or-later, https://siril.org)"}},
         {"field_match",
-         {"Idea of the held gains and slopes: Mosaic Master of Seti Astro Suite Pro, Franklin "
-          "Marek (GPL-3.0, https://github.com/setiastro/setiastrosuitepro)"}},
+         {"Idea of the held gains and slopes and the weak priors: Mosaic Master of Seti Astro "
+          "Suite Pro, Franklin Marek (GPL-3.0, "
+          "https://github.com/setiastro/setiastrosuitepro)"}},
+        {"field_join",
+         {"Idea of the feather times the inverse noise variance: stacking of Siril, Team "
+          "free-astro (GPL-3.0-or-later, https://siril.org)"}},
         {"reference_gradient_removal",
          {"Defaults of the least coverage: Survey Reference Gradient Correction of Seti Astro "
           "Suite Pro, Franklin Marek (GPL-3.0, https://github.com/setiastro/setiastrosuitepro)",
@@ -199,10 +226,11 @@ TEST_CASE("credits: every process credits what its sources say, and only that", 
             CHECK(full_texts(declaration.credits) == expected->second);
         }
         for (const Credit& credit : declaration.credits) {
-            // Each names what it is, from whom, under which licence and where.
+            // Each names what it is, from whom, under which licence and where; that of EZ Soft
+            // Stretch, a forum post, names no licence.
             CHECK(!credit.work.empty());
             CHECK(!credit.author.empty());
-            CHECK(!credit.licence.empty());
+            CHECK(credit.licence.empty() == (credit.work == "EZ Soft Stretch"));
             CHECK(credit.address.starts_with("https://"));
         }
     }
@@ -227,8 +255,23 @@ TEST_CASE("credits: debayering and cosmetic correction credit their sources", "[
               "https://github.com/setiastro/setiastrosuitepro)"});
     CHECK(full_texts(starbench::common_area_credits()) ==
           std::vector<std::string>{
-              "Idea of the share of the frames for the area they cover: Stacking Suite of Seti "
+              "Idea of the area a share of the frames covers, as the largest rectangle of a "
+              "count per pixel: Stacking Suite of Seti Astro Suite Pro, Franklin Marek (GPL-3.0, "
+              "https://github.com/setiastro/setiastrosuitepro)"});
+    CHECK(full_texts(starbench::drizzle_credits()) ==
+          std::vector<std::string>{
+              "Idea of the area a share of the frames covers, as the largest rectangle of a "
+              "count per pixel, and of the drizzled result cropped to it: Stacking Suite of Seti "
               "Astro Suite Pro, Franklin Marek (GPL-3.0, "
+              "https://github.com/setiastro/setiastrosuitepro)",
+              "Idea of the ordinary integration run first for the rejection and each raw frame's "
+              "own colour pattern: Stacking Suite of Seti Astro Suite Pro, Franklin Marek "
+              "(GPL-3.0, https://github.com/setiastro/setiastrosuitepro)"});
+    CHECK(starbench::drizzle_integration_declaration().credits == starbench::drizzle_credits());
+    CHECK(full_texts(starbench::star_field_credits()) ==
+          std::vector<std::string>{
+              "Idea of the split of the elongations into a shared part and a part along the "
+              "radius: focal plane analysis of Seti Astro Suite Pro, Franklin Marek (GPL-3.0, "
               "https://github.com/setiastro/setiastrosuitepro)"});
 }
 
@@ -242,7 +285,8 @@ TEST_CASE("credits: no text a user reads names a program that is cited in source
     }
     for (const auto& credits :
          {starbench::debayer_credits(), starbench::cosmetic_correction_credits(),
-          starbench::common_area_credits()}) {
+          starbench::common_area_credits(), starbench::drizzle_credits(),
+          starbench::star_field_credits()}) {
         for (const Credit& credit : credits) {
             texts.push_back(starbench::credit_full_text(credit));
         }

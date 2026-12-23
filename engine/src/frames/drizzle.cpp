@@ -43,6 +43,7 @@
 #include "frames/integration_frames.h"
 #include "frames/integration_pixel.h"
 #include "io/private_directory.h"
+#include "process/credits.h"
 #include "process/parallel.h"
 #include "process/worker_pool.h"
 #include "processes/geometry_core.h"
@@ -1784,6 +1785,17 @@ std::vector<std::string_view> drizzle_kernel_identifiers() {
         names.push_back(entry.identifier);
     }
     return names;
+}
+
+std::vector<Credit> drizzle_credits() {
+    return {detail::seti_astro_suite_pro_credit(
+                CreditKind::idea, "Stacking Suite",
+                "area a share of the frames covers, as the largest rectangle of a count per pixel, "
+                "and of the drizzled result cropped to it"),
+            detail::seti_astro_suite_pro_credit(
+                CreditKind::idea, "Stacking Suite",
+                "ordinary integration run first for the rejection and each raw frame's own colour "
+                "pattern")};
 }
 
 std::size_t drizzle_memory(std::size_t reference_width, std::size_t reference_height,

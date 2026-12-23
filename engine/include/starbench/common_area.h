@@ -260,8 +260,9 @@ void crop_to_area(std::span<Image* const> images, const PixelRectangle& rectangl
 [[nodiscard]] std::string common_area_text(const CommonArea& area,
                                            std::span<const std::string> names);
 
-/// The credits of Integration and Drizzle Integration for the area: asking for a share of the
-/// frames in place of all of them is an idea of Seti Astro Suite Pro's stacking.
+/// The credits of Integration for the area: asking for a share of the frames in place of all of
+/// them, and the largest rectangle of a count of the frames per pixel, are ideas of Seti Astro
+/// Suite Pro's stacking. Drizzle Integration has its own (drizzle_credits in starbench/drizzle.h).
 [[nodiscard]] std::vector<Credit> common_area_credits();
 
 } // namespace starbench

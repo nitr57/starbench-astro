@@ -867,7 +867,8 @@ std::string common_area_text(const CommonArea& area, std::span<const std::string
 
 std::vector<Credit> common_area_credits() {
     return {detail::seti_astro_suite_pro_credit(CreditKind::idea, "Stacking Suite",
-                                                "share of the frames for the area they cover")};
+                                                "area a share of the frames covers, as the largest "
+                                                "rectangle of a count per pixel")};
 }
 
 } // namespace starbench

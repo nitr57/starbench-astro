@@ -804,7 +804,7 @@ void register_integration(py::module_& m) {
             "Raises ImageIoError for a record that cannot be read, ProcessError when no frame can "
             "be drizzled, ParameterError for invalid options. Releases the GIL; progress and "
             "Ctrl-C work as for processes.",
-            common_area_credits()));
+            drizzle_credits()));
     m.def("crop_area", &crop_area_of, py::arg("image"),
           "The rectangle to crop a stack to the area all its frames cover, as a dict: "
           "'rectangle' (x, y, width, height), 'source' ('record' where the header records the "

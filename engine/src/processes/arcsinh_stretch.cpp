@@ -106,8 +106,11 @@ ProcessDeclaration arcsinh_stretch_declaration() {
         "CCD Data\"; the automatic settings, the white highlights and the mix follow the method "
         "of VeraLux HyperMetric Stretch by Riccardo Paterniti. Pixels without a value stay "
         "without a value.";
-    declaration.credits = {detail::veralux_credit(CreditKind::method, "VeraLux HyperMetric Stretch",
-                                                  "automatic settings, white highlights and mix")};
+    declaration.credits = {
+        detail::veralux_credit(CreditKind::method, "VeraLux HyperMetric Stretch",
+                               "automatic settings, white highlights and mix"),
+        detail::seti_astro_suite_pro_credit(CreditKind::idea, "Statistical Stretch",
+                                            "noise of the sky from the darker half")};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): pointwise, exact at stride 1 only.
     declaration.reduced_preview = ReducedPreview::exact;

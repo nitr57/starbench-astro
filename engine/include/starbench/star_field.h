@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include <starbench/credit.h>
 #include <starbench/display.h>
 #include <starbench/image.h>
 #include <starbench/process.h>
@@ -269,6 +270,10 @@ inline constexpr double field_strong_eccentricity = 0.55;
 
 [[nodiscard]] StarFieldEvaluation evaluate_star_field(const StarMeasurement& measurement,
                                                       std::span<const StarUse> uses);
+
+/// The credits of the evaluation (starbench/credit.h): the split of the elongations is an idea of
+/// Seti Astro Suite Pro's analysis of the focal plane.
+[[nodiscard]] std::vector<Credit> star_field_credits();
 
 /// The eccentricity of a star whose e = (a^2 - b^2) / (a^2 + b^2) is given: sqrt(2e / (1 + e)).
 [[nodiscard]] double eccentricity_of_ellipticity(double ellipticity) noexcept;

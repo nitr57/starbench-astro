@@ -20,6 +20,7 @@
 #include <starbench/credit.h>
 #include <starbench/notices.h>
 #include <starbench/process.h>
+#include <starbench/star_field.h>
 #include <starbench/version.h>
 
 #include <catch2/catch_message.hpp>
@@ -382,11 +383,16 @@ TEST_CASE("acknowledgements: the methods and code from other projects, from the 
                             to_qstring(starbench::credit_full_text(credit)));
         }
     }
+    for (const starbench::Credit& credit : starbench::star_field_credits()) {
+        lines.push_back(QStringLiteral("Star Measurement: ") +
+                        to_qstring(starbench::credit_full_text(credit)));
+    }
     // Calibration credits the test across the colours of its cosmetic correction; Gradient
     // Removal by Reference the H-alpha all-sky map and the service it comes from; Annotation
     // both the file of constellation lines and the original charts. Integration and Drizzle
-    // Integration credit the share of frames, Star Stretch its colour settings and method.
-    CHECK(lines.size() == 24);
+    // Integration credit the area, Drizzle Integration also the order of its steps, Star Stretch
+    // its colour settings and method.
+    CHECK(lines.size() == 34);
     CHECK(text.contains(QStringLiteral("Calibration: Idea of the test across the colours")));
     for (const QString& line : lines) {
         INFO(line.toStdString());

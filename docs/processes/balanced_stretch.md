@@ -243,9 +243,8 @@ The bound is that of one midtone transfer in 32-bit floating point; see
 - [S1] S. Dimant (darkarchon), "EZ Soft Stretch", Cloudy Nights, 24 July 2020, topic 719344, first
   post, <https://www.cloudynights.com/forums/topic/719344/>. Used for: the idea of fitting a line to
   the cumulative histogram to choose black, and of a target for the median. The fit, its safeguards,
-  the linking of the channels and the settings are Starbench's own. The program credits the edition
-  at <https://deepskies.space/> (MIT). See [Provenance](../provenance.md) for the idea from S.
-  Dimant's EZ Soft Stretch.
+  the linking of the channels and the settings are Starbench's own. See
+  [Provenance](../provenance.md) for the idea from S. Dimant's EZ Soft Stretch.
 - [S2] Siril documentation, "Image stretching", section "Midtone Transfer Function Transformation
   (MTF)", equations 1 and 2, <https://siril.readthedocs.io/en/stable/processing/stretching.html>.
   Used for: the curve with black and white point.

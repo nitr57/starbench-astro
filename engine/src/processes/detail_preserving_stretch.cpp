@@ -146,6 +146,7 @@
 #include "kernels/detail_preserving_stretch.comp.h"
 #include "multiscale/plane_filters.h"
 #include "multiscale/starlet.h"
+#include "process/credits.h"
 #include "process/float_result.h"
 #include "process/parallel.h"
 #include "processes/brightness.h"
@@ -221,6 +222,8 @@ ProcessDeclaration detail_preserving_stretch_declaration() {
         "image unchanged, if no sample is above 0 or if the sky is at or above 1. As an adjustment "
         "layer it leaves the picture below as it is where that picture's sky is at or above 1, and "
         "says so.";
+    declaration.credits = {detail::seti_astro_suite_pro_credit(
+        CreditKind::idea, "Statistical Stretch", "noise of the sky and the black point")};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): it measures the whole image.
     declaration.reduced_preview = ReducedPreview::full;

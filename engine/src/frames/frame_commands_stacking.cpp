@@ -699,7 +699,7 @@ ProcessDeclaration make_drizzle_integration_declaration(const DeclarationTransla
     ProcessDeclaration declaration;
     declaration.identifier = "drizzle_integration";
     declaration.label = t("Drizzle Integration");
-    declaration.credits = common_area_credits();
+    declaration.credits = drizzle_credits();
     declaration.summary =
         t("Drizzles the frames of a registration record onto a finer grid than the reference's "
           "without interpolating them: each pixel shrunk to a drop and added to the output "
