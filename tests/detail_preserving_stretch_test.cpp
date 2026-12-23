@@ -691,6 +691,7 @@ TEST_CASE("detail_preserving_stretch reports what it measured", "[detail_preserv
     REQUIRE(messages.size() == 2);
     CHECK_THAT(messages[0], ContainsSubstring("for a neutral sky, lowered red by"));
     CHECK_THAT(messages[1], ContainsSubstring("black point"));
+    CHECK_THAT(messages[1], ContainsSubstring("by half of the full amount at"));
     // Without Neutral background the offsets are 0 and the sky keeps its colour.
     ParameterSet keep = settings();
     keep.set("neutral_background", false);

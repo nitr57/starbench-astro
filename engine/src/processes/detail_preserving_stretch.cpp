@@ -526,8 +526,9 @@ AdaptiveStretchPlan adaptive_stretch_plan(const Image& image, const ParameterSet
          processes::message_number(black) + "; the sky after it, " +
          processes::message_number(background) + ", goes to " + processes::message_number(target) +
          " (midtone " + processes::message_number(settings.midtone) + ")" +
-         (protection > 0.0 ? "; bright surroundings adapt the curve, fully from " +
-                                 processes::message_number(plan.knee) + " on."
+         (protection > 0.0 ? "; bright surroundings adapt the curve, by half of the full amount "
+                             "at " +
+                                 processes::message_number(plan.knee) + ", more above."
                            : "; every pixel takes that curve."));
     return plan;
 }

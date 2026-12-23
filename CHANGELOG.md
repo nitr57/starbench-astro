@@ -226,6 +226,8 @@ Help › What's New.
 - Plate Solve without a scale searches up to 30 arcsec/pixel, as it says; it stopped at 28.6.
 - An export that is too large names the right format in its message.
 - The help of `starbench-cli apply` and `aberration` names every option they take.
+- LRGB Combination names the luminance, not the lightness, when the luminance ratio is matched.
+- Detail-Preserving Stretch reports correctly from where bright surroundings adapt the curve.
 
 ## [0.2.1] - 2026-12-22
 

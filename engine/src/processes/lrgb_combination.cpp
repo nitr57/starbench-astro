@@ -92,8 +92,7 @@
 // double-double functions of dynamic_range_compression_image.comp, within a tolerance; the noise
 // reduction needs the starlet transform and the median of the noise estimate on whole planes,
 // which have no GPU path of their own; and the process is not one that previews run often (it
-// reads other images, so it cannot be an adjustment layer). See docs/architecture.md, "LRGB
-// Combination".
+// reads other images, so it cannot be an adjustment layer). See docs/processes/lrgb_combination.md.
 //
 // The other images. Parameters name them (TextParameter::names_image), each optional; the process
 // reads them through ExecutionContext::images when it runs and checks them (check_images: one
@@ -566,17 +565,17 @@ double matching_factor(const ColourSource& colour, const Image& luminance, const
     const double given_median =
         detail::range_statistics(luminance.plane(0), lowest, highest, context.part(0.65, 1.0))
             .median;
+    const std::string own_name = lab ? "the colour's lightness" : "the colour's luminance";
     if (!(own_median > least_median) || !(given_median > least_median)) {
         context.report_caution(
             "LRGB Combination did not match the luminance '" + name + "': the median of " +
-            (!(given_median > least_median) ? "the luminance image" : "the colour's lightness") +
-            " is not above " + detail::shortest_real_text(least_median) +
-            ", so the luminance is taken as it is.");
+            (!(given_median > least_median) ? "the luminance image" : own_name) + " is not above " +
+            detail::shortest_real_text(least_median) + ", so the luminance is taken as it is.");
         return 1.0;
     }
     const double factor = own_median / given_median;
-    context.report_message("LRGB Combination matched the luminance '" + name +
-                           "' to the colour's lightness: its samples were multiplied by " +
+    context.report_message("LRGB Combination matched the luminance '" + name + "' to " + own_name +
+                           ": its samples were multiplied by " +
                            detail::shortest_real_text(factor) + ".");
     return factor;
 }

@@ -1316,11 +1316,11 @@ void register_execution(py::module_& m) {
           "sky and noise (the median of the brightness's samples above 0 and its noise width), "
           "black_point, background (the sky after the black point), midtone (of the curve that "
           "brings that sky to background_target), knee (the brightness after the black point "
-          "from which bright surroundings adapt the curve fully; 0 without "
-          "highlight_protection), unchanged (True where the image looks stretched already and "
-          "the process leaves it) and notes (the sentences the process reports). Raises "
-          "ProcessError where the process refuses the image and ParameterError for parameters "
-          "that are not allowed. threads and progress work as for processes.");
+          "at which bright surroundings adapt the curve by half of the full amount; 0 without "
+          "highlight_protection), unchanged (True where the image looks stretched already and the "
+          "process leaves it) and notes (the sentences the process reports). Raises ProcessError "
+          "where the process refuses the image and ParameterError for parameters that are not "
+          "allowed. threads and progress work as for processes.");
     m.def("apply", &apply, py::arg("image"), py::arg("process"), py::arg("parameters"),
           py::arg("device"), py::arg("threads"), py::arg("progress"), py::arg("max_tile_pixels"),
           py::arg("gpu_accuracy"),
