@@ -758,7 +758,8 @@ def check_checker(repository):
                     message = f"\"{word}\" is not named in the documentation"
                 elif page.line(flow.place(match.start())) not in sources:
                     message = (f"\"{word}\" stands in citations only (a section \"Sources\" of a "
-                               "process, procedure, method or developer page, or a legal document)")
+                               "process, procedure, method or developer page, docs/provenance.md, "
+                               "docs/licensing.md or docs/data-licences.md)")
                 else:
                     continue
                 piece = flow.text.rfind(" ", 0, match.start()), word
