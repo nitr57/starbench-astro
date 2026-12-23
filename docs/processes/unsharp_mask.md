@@ -105,7 +105,7 @@ Radius (`radius`) as its standard deviation in pixels.
 ### Sharpening
 
 $$
-d = x - G * x, \qquad v = x + a \operatorname{sign}(d) \max(\lvert d \rvert - t, 0)
+d = x - G * x, \qquad v = x + a \thinspace \mathrm{sign}(d) \max(\lvert d \rvert - t, 0)
 $$
 
 Code: `engine/src/processes/unsharp_mask.cpp`, functions `sharpened` and `with_difference`.

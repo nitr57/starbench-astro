@@ -121,7 +121,7 @@ $$
 $$
 q = \frac{\sigma_1}{\sigma_2}, \qquad
 \epsilon = \sqrt{1 - \frac{\sigma_2^2}{\sigma_1^2}}, \qquad
-\theta = \frac{1}{2} \operatorname{atan2}(2 s_{xy}, s_{xx} - s_{yy}), \qquad
+\theta = \frac{1}{2} \thinspace \mathrm{atan2}(2 s_{xy}, s_{xx} - s_{yy}), \qquad
 \Phi = 2 \pi A \sigma_1 \sigma_2
 $$
 
@@ -289,7 +289,7 @@ A single bright pixel is narrower than any star. After all fits a spot is left o
 `rejected` if
 
 $$
-\sigma_2 < \max\left(0.4, \frac{1}{2} \operatorname{median}_j \frac{W_j}{2.3548}\right)
+\sigma_2 < \max\left(0.4, \frac{1}{2} \thinspace \mathrm{median}_j \thinspace \frac{W_j}{2.3548}\right)
 $$
 
 Code: `engine/src/stars/star_measurement.cpp`, function `measure`; `engine/src/stars/star_fit.h`,

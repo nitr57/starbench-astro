@@ -33,7 +33,7 @@ it is described once.
 | $D$ | detail plane: structures of the size of stars |
 | $E$ | plane of the structures just larger than stars |
 | $w$ | finest starlet layer, $c_0 - c_1$ |
-| $\operatorname{MAD}$ | [median absolute deviation](robust-statistics.md#median-absolute-deviation) |
+| $\mathrm{MAD}$ | [median absolute deviation](robust-statistics.md#median-absolute-deviation) |
 | $\sigma_w$, $\sigma_D$ | noise of $w$ and of $D$ over the whole image |
 | $n_k$ | noise of $w$ in brightness class $k$ |
 | $n(c)$ | noise of $w$ where the surroundings have the brightness $c$ |
@@ -101,7 +101,7 @@ The pixels are sorted by $c_K$ into at most 32 classes of about equal size, each
 pixels. The noise of class $k$ is
 
 $$
-n_k = \max\left(\frac{\sigma_w}{4}, 1.4826 \operatorname{MAD}_{x \in k} w(x)\right)
+n_k = \max\left(\frac{\sigma_w}{4}, 1.4826 \thinspace \mathrm{MAD}_{x \in k} \thinspace w(x)\right)
 $$
 
 Code: `engine/src/stars/star_detection.cpp`, functions `measure_noise` and `robust_sigma`.
@@ -118,7 +118,7 @@ which holds little but noise in most pixels, and is carried over to $D$:
 
 $$
 \sigma(x) = \frac{\sigma_D}{\sigma_w} n(c_K(x)), \qquad
-\sigma_D = 1.4826 \operatorname{MAD}(D), \qquad \sigma_w = 1.4826 \operatorname{MAD}(w)
+\sigma_D = 1.4826 \thinspace \mathrm{MAD}(D), \qquad \sigma_w = 1.4826 \thinspace \mathrm{MAD}(w)
 $$
 
 Code: `engine/src/stars/star_detection.cpp`, function `find_star_candidates`, type `NoiseModel`.

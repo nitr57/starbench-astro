@@ -155,7 +155,7 @@ Source: [S3].
 A grey has $a^* = b^* = 0$. The chroma is the distance from grey, and the hue is an angle:
 
 $$
-C^* = \sqrt{{a^*}^2 + {b^*}^2}, \qquad h = \operatorname{atan2}(b^*, a^*)
+C^* = \sqrt{{a^*}^2 + {b^*}^2}, \qquad h = \mathrm{atan2}(b^*, a^*)
 $$
 
 Code: `engine/src/channels/colour_spaces.h`, function `colour_components`.
@@ -227,7 +227,7 @@ I = \frac{R + G + B}{3}, \qquad S_I = 1 - \frac{N}{I}
 $$
 
 $$
-H = \frac{1}{2\pi} \operatorname{atan2}\left(\sqrt{3} \thinspace (G - B), (R - G) + (R - B)\right)
+H = \frac{1}{2\pi} \thinspace \mathrm{atan2}\left(\sqrt{3} \thinspace (G - B), (R - G) + (R - B)\right)
 $$
 
 Code: `engine/src/channels/colour_spaces.h`, function `hsi_from_rgb`.

@@ -141,7 +141,7 @@ For each whole distance $i$ from $\lceil \rho \rceil$ to $2^K$, 16 points lie on
 around the centroid. The point on ray $k$ is rounded to a pixel $x_k(i)$:
 
 $$
-m(i) = \operatorname{median}_k c_0(x_k(i)), \qquad n(i) = \operatorname{median}_k \sigma(x_k(i))
+m(i) = \mathrm{median}_k \thinspace c_0(x_k(i)), \qquad n(i) = \mathrm{median}_k \thinspace \sigma(x_k(i))
 $$
 
 Code: `engine/src/processes/star_selection.cpp`, functions `halo_radius` and `median_of`.

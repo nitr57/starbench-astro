@@ -110,11 +110,11 @@ Source: [S1].
 And from the plane to the sphere, with $\xi$ and $\eta$ in radians:
 
 $$
-\alpha = \alpha_0 + \operatorname{atan2}(\xi, \thinspace \cos\delta_0 - \eta \sin\delta_0)
+\alpha = \alpha_0 + \mathrm{atan2}(\xi, \thinspace \cos\delta_0 - \eta \sin\delta_0)
 $$
 
 $$
-\delta = \operatorname{atan2}\left(\sin\delta_0 + \eta \cos\delta_0, \thinspace
+\delta = \mathrm{atan2}\left(\sin\delta_0 + \eta \cos\delta_0, \thinspace
 \sqrt{\xi^2 + (\cos\delta_0 - \eta \sin\delta_0)^2}\right)
 $$
 
@@ -122,7 +122,7 @@ Code: `engine/src/astrometry/world_coordinates.cpp`, type `WorldCoordinates`, fu
 `pixel_to_sky`.
 Source: [S2], sections 5.1.3 and 2.3.
 
-$\operatorname{atan2}(a, b)$ is the angle whose tangent is $a/b$, in the right quadrant. The source
+$\mathrm{atan2}(a, b)$ is the angle whose tangent is $a/b$, in the right quadrant. The source
 goes through an intermediate system of spherical coordinates and a rotation that depends on
 `LONPOLE`. Starbench works with 180, and the rotation then reduces to these two lines. (For a
 reference point at the north pole it also reads 0: that is 180 with $\alpha_0 + 180°$.) $\alpha$ is
@@ -175,7 +175,7 @@ Without them the search starts at $U$, $V$.
 ## Scale, rotation and field
 
 $$
-s = 3600 \sqrt{\lvert D \rvert}, \qquad \rho = \operatorname{atan2}(-C_{12}, \thinspace -C_{22})
+s = 3600 \sqrt{\lvert D \rvert}, \qquad \rho = \mathrm{atan2}(-C_{12}, \thinspace -C_{22})
 $$
 
 Code: `engine/src/astrometry/world_coordinates.cpp`, type `WorldCoordinates`, functions
@@ -210,7 +210,7 @@ For a mirrored image the first column changes its sign.
 With $\mathbf a$ and $\mathbf b$ the unit vectors towards two directions, the angle between them is
 
 $$
-d = \operatorname{atan2}\left(\lvert \mathbf a \times \mathbf b \rvert, \thinspace \mathbf a \cdot \mathbf b\right), \qquad
+d = \mathrm{atan2}\left(\lvert \mathbf a \times \mathbf b \rvert, \thinspace \mathbf a \cdot \mathbf b\right), \qquad
 \mathbf a = (\cos\delta \cos\alpha, \thinspace \cos\delta \sin\alpha, \thinspace \sin\delta)
 $$
 
@@ -223,7 +223,7 @@ The position angle of the direction $(\alpha_2, \delta_2)$ seen from $(\alpha_1,
 north through east, is
 
 $$
-P = \operatorname{atan2}\left(\sin(\alpha_2 - \alpha_1) \cos\delta_2, \thinspace
+P = \mathrm{atan2}\left(\sin(\alpha_2 - \alpha_1) \cos\delta_2, \thinspace
 \cos\delta_1 \sin\delta_2 - \sin\delta_1 \cos\delta_2 \cos(\alpha_2 - \alpha_1)\right)
 $$
 
@@ -304,7 +304,7 @@ $C(\mathbf u + (A, B)(\mathbf u)) = C L^{-1} (\mathbf u' + L (A, B)(L^{-1} \math
 $\mathbf p_0$ is the reference pixel, $\mathbf u = (u, v)$. A linear substitution turns a polynomial
 into one of the same order, so the distortion stays exact and is not fitted anew. `AP` and `BP`
 follow the same rule. Reversing the order of the rows is the case
-$L = \operatorname{diag}(1, -1)$, $o = (0, h)$.
+$L = \mathrm{diag}(1, -1)$, $o = (0, h)$.
 
 What becomes of a solution depends on the step:
 

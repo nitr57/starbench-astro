@@ -200,7 +200,7 @@ These parameters enter their formulas:
 One rule belongs to the process alone. A picture is taken for linear, and a warning says so, if
 
 $$
-\operatorname{med} Y < 0.02, \qquad Y = 0.2126 R + 0.7152 G + 0.0722 B
+\mathrm{med} \thinspace Y < 0.02, \qquad Y = 0.2126 R + 0.7152 G + 0.0722 B
 $$
 
 Code: `engine/src/processes/annotate.cpp`, function `median_luminance`.

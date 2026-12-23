@@ -32,7 +32,7 @@ that carries it out, so pixels, header and colour filter pattern follow one set 
 | $n$ | whole factor of an integer reduction or enlargement, the parameter `factor` of Resample |
 | $v(i, j)$, $v'(i, j)$ | sample in column $i$ and row $j$ of the image and of the result |
 | $S$, $d$ | scales and shift of a layer transform |
-| $\operatorname{round}(a)$ | $\lfloor a + 1/2 \rfloor$ |
+| $\mathrm{round}(a)$ | $\lfloor a + 1/2 \rfloor$ |
 
 ## Coordinates and the map
 
@@ -71,8 +71,8 @@ is shown. With the canvas on **Keep**, the result has the size of the image. Wit
 the bounding box of the turned image:
 
 $$
-W' = \operatorname{round}(W\lvert\cos\alpha\rvert + H\lvert\sin\alpha\rvert), \qquad
-H' = \operatorname{round}(W\lvert\sin\alpha\rvert + H\lvert\cos\alpha\rvert)
+W' = \mathrm{round}(W\lvert\cos\alpha\rvert + H\lvert\sin\alpha\rvert), \qquad
+H' = \mathrm{round}(W\lvert\sin\alpha\rvert + H\lvert\cos\alpha\rvert)
 $$
 
 Code: `engine/src/processes/rotate.cpp`, function `rotate_plan`.
@@ -89,7 +89,7 @@ Code: `engine/src/processes/resample.cpp`, function `resample_plan`.
 Starbench's choice: the map uses $W/W'$ and not the reciprocal of the scale, so that rounding the
 size to whole pixels neither loses nor repeats a part of the image.
 
-With a scale, $W' = \max(1, \operatorname{round}(W z))$ and $H'$ alike, where $z$ is the parameter
+With a scale, $W' = \max(1, \mathrm{round}(W z))$ and $H'$ alike, where $z$ is the parameter
 `scale` divided by 100. If only a width or a height is given, the other side follows in proportion
 and is rounded in the same way.
 
@@ -175,13 +175,13 @@ pixels is the mean of their light. On stretched data it is the mean of the stret
 **Integer reduction** of Resample combines each block of $n \times n$ pixels into one:
 
 $$
-v'(i, j) = \operatorname{stat}\lbrace v(k, l) : ni \le k < n(i + 1), \thinspace nj \le l < n(j + 1), \thinspace v(k, l) \thinspace \text{finite} \rbrace
+v'(i, j) = \mathrm{stat}\lbrace v(k, l) : ni \le k < n(i + 1), \thinspace nj \le l < n(j + 1), \thinspace v(k, l) \thinspace \text{finite} \rbrace
 $$
 
 Code: `engine/src/processes/geometry.cpp`, function `bin_samples`.
 Starbench's choice: samples without a value are left out, so a dead pixel does not make a hole.
 
-$\operatorname{stat}$ is the parameter `statistic`: the average, the median, the minimum or the
+$\mathrm{stat}$ is the parameter `statistic`: the average, the median, the minimum or the
 maximum. For an even number of samples the median is the mean of the two in the middle. Columns and
 rows at the right and bottom edge that do not fill a block are left out:
 $W' = \lfloor W/n \rfloor$ and $H' = \lfloor H/n \rfloor$.

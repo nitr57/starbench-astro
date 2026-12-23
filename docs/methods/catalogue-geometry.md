@@ -162,8 +162,8 @@ $$
 $$
 
 $$
-\alpha' = \operatorname{atan2}(r_y, r_x), \qquad
-\delta' = \operatorname{atan2}\left(r_z, \sqrt{r_x^2 + r_y^2}\right)
+\alpha' = \mathrm{atan2}(r_y, r_x), \qquad
+\delta' = \mathrm{atan2}\left(r_z, \sqrt{r_x^2 + r_y^2}\right)
 $$
 
 Code: `engine/src/catalogue/star_catalogue.cpp`, function `position_at_epoch`.

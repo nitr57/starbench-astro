@@ -223,7 +223,7 @@ of the cell. A cell counts only if at least a quarter of its pixels, and no fewe
 before and after the clipping. The pixels that are left in a cell give
 
 $$
-D_j = \operatorname{med}\left(g_p v_p - g_q v_q\right), \qquad
+D_j = \mathrm{med}\left(g_p v_p - g_q v_q\right), \qquad
 S_j = \frac{1.2533 \thinspace \sigma_j}{\sqrt{n_j}}
 $$
 
@@ -240,7 +240,7 @@ goes into one solution, with $B_p$ and $B_q$ taken at the centroid of the pixels
 $$
 \min \left( \sum_j \frac{\omega_j}{S_j^2} \left(B_p - B_q + D_j\right)^2 + \sum_f \sum_k
 \frac{b_{f,k}^2}{\left(P_k L_f\right)^2} \right), \qquad L_f = \max\left(\sigma_f, \thinspace
-\frac{\operatorname{med} \lvert v \rvert}{1000}, \thinspace 10^{-9}\right)
+\frac{\mathrm{med} \lvert v \rvert}{1000}, \thinspace 10^{-9}\right)
 $$
 
 Code: `engine/src/mosaic/match.cpp`, functions `solve_backgrounds` and `match_fields`.
@@ -300,8 +300,8 @@ colour index has no scale of its own).
 Per channel, the anchor of a field says how bright its stars are against their spectra:
 
 $$
-A_f = \operatorname{med}_s \ln \frac{F_{f,s}}{E_s}, \qquad
-\eta_f = \frac{1.2533 \cdot 1.4826}{\sqrt{m}} \operatorname{med}_s
+A_f = \mathrm{med}_s \ln \frac{F_{f,s}}{E_s}, \qquad
+\eta_f = \frac{1.2533 \cdot 1.4826}{\sqrt{m}} \thinspace \mathrm{med}_s
 \left\lvert \ln \frac{F_{f,s}}{E_s} - A_f \right\rvert
 $$
 
@@ -335,7 +335,7 @@ The step between two fields is given before and after the matching, in the units
 cells tell whether the correction fits:
 
 $$
-R = 1.4826 \thinspace \operatorname{med}_j \left\lvert \frac{B_p - B_q + D_j}{S_j} \right\rvert
+R = 1.4826 \thinspace \mathrm{med}_j \left\lvert \frac{B_p - B_q + D_j}{S_j} \right\rvert
 $$
 
 Code: `engine/src/mosaic/match.cpp`, function `match_fields`; `engine/src/mosaic/least_squares.h`,

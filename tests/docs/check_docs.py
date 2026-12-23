@@ -810,18 +810,21 @@ def check_checker(repository):
 FENCE_OR_SPAN = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$|`[^`\n]*`",
                            re.MULTILINE | re.DOTALL)
 FORMULA = re.compile(r"\$\$(.+?)\$\$|(?<![$\\])\$(?!\$)([^$\n]+?)\$", re.DOTALL)
-ESCAPED = re.compile(r"\\[^A-Za-z\s]")
+FORMULA_PROBLEM = re.compile(r"\\(?:[^A-Za-z\s]|operatorname(?![A-Za-z]))")
 
 
-def escaped_in_formulas(text):
-    """The places where a formula has a backslash before a character that is no letter."""
+def formula_problems(text):
+    """Escapes Markdown can change and commands GitHub rejects in formulas."""
     plain = FENCE_OR_SPAN.sub(lambda found: re.sub(r"[^\n]", " ", found[0]), text)
     problems = []
     for formula in FORMULA.finditer(plain):
-        for found in ESCAPED.finditer(formula[0]):
+        for found in FORMULA_PROBLEM.finditer(formula[0]):
             line = plain.count("\n", 0, formula.start() + found.start()) + 1
-            problems.append((line, f"the formula has {found[0]}, which Markdown can change; "
-                                   "use a command made of letters"))
+            if found[0] == r"\operatorname":
+                problems.append((line, r"GitHub rejects \operatorname in formulas. Use \mathrm"))
+            else:
+                problems.append((line, f"the formula has {found[0]}, which Markdown can change; "
+                                       "use a command made of letters"))
     return problems
 
 
@@ -1298,7 +1301,7 @@ def check_state(repository, name, page, template):
             line = page.line(at)
             if line not in generated and not any(start <= at < end for start, end in kept):
                 problems.append((line, f"{place} is left from the template"))
-    problems += escaped_in_formulas(page.text)
+    problems += formula_problems(page.text)
     return state, problems
 
 

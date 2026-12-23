@@ -282,7 +282,7 @@ q = \frac{Q - \min Q}{\max Q - \min Q}
 $$
 
 $$
-x_{\text{new}} = x - 10 f \left(q - \operatorname{med} q\right)
+x_{\text{new}} = x - 10 f \left(q - \mathrm{med} \thinspace q\right)
 $$
 
 Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `correct_fine` and

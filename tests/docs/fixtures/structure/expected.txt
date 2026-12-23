@@ -5,10 +5,12 @@ docs/alone.md:1: is not linked from docs/README.md
 docs/formats/README.md:15: the index names docs/formats/not-there.md, which does not exist
 docs/formats/empty.md:1: has no text and does not say "This page is not written yet."
 docs/formats/first-line.md:1: the first line is not <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-docs/formats/formulas.md:15: the formula has \,, which Markdown can change; use a command made of letters
-docs/formats/formulas.md:15: the formula has \{, which Markdown can change; use a command made of letters
-docs/formats/formulas.md:15: the formula has \}, which Markdown can change; use a command made of letters
-docs/formats/formulas.md:18: the formula has \\, which Markdown can change; use a command made of letters
+docs/formats/formulas.md:16: the formula has \,, which Markdown can change; use a command made of letters
+docs/formats/formulas.md:16: the formula has \{, which Markdown can change; use a command made of letters
+docs/formats/formulas.md:16: the formula has \}, which Markdown can change; use a command made of letters
+docs/formats/formulas.md:19: the formula has \\, which Markdown can change; use a command made of letters
+docs/formats/formulas.md:25: GitHub rejects \operatorname in formulas. Use \mathrm
+docs/formats/formulas.md:29: GitHub rejects \operatorname in formulas. Use \mathrm
 docs/formats/late.md:5: the title does not follow the first line
 docs/formats/lonely.md:1: is not linked from docs/formats/README.md
 docs/formats/mark.md:11: <!-- a mark --> is neither an origin mark (<!-- MOVED FROM <file> <lines> -->) nor a marker of a generated block

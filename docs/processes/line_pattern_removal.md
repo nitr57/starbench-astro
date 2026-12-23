@@ -160,9 +160,9 @@ R = I - B, \qquad E = R - o_i(t) - p_t(i)
 $$
 
 $$
-o_i = \operatorname{mean}_t \left(R - p_t(i) - G_i(t)\right), \qquad
-G_i(t) = \operatorname{mean}_{0 < \lvert l - i \rvert \le h} E_l(t), \qquad
-h = \max\left(4, \operatorname{round}(a / 4)\right)
+o_i = \mathrm{mean}_t \left(R - p_t(i) - G_i(t)\right), \qquad
+G_i(t) = \mathrm{mean}_{0 < \lvert l - i \rvert \le h} \thinspace E_l(t), \qquad
+h = \max\left(4, \mathrm{round}(a / 4)\right)
 $$
 
 Code: `engine/src/frames/line_pattern.cpp`, functions `residual`, `line_samples`, `level`,
@@ -205,8 +205,8 @@ single defective lines, so that such a line is not taken for an object. Pixels a
 value $\bar{E}$ stands out are masked, along with those within 3 pixels of them:
 
 $$
-\bar{E} > \operatorname{median}(\bar{E}) + k \thinspace \sigma_{\bar{E}} \qquad \text{or} \qquad
-\bar{E} < \operatorname{median}(\bar{E}) - 2 k \thinspace \sigma_{\bar{E}}
+\bar{E} > \mathrm{median}(\bar{E}) + k \thinspace \sigma_{\bar{E}} \qquad \text{or} \qquad
+\bar{E} < \mathrm{median}(\bar{E}) - 2 k \thinspace \sigma_{\bar{E}}
 $$
 
 Code: `engine/src/frames/line_pattern.cpp`, function `build_mask`.

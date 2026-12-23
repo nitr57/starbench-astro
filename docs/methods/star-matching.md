@@ -193,7 +193,7 @@ transformation is the one with the smallest $\sum_i w_i d_i^2$, found with
 the pairs:
 
 $$
-r' = \min\left(\max\left(\frac{5 \operatorname{median}_i d_i}{\sqrt{2 \ln 2}}, 0.5\right), r\right)
+r' = \min\left(\max\left(\frac{5 \thinspace \mathrm{median}_i \thinspace d_i}{\sqrt{2 \ln 2}}, 0.5\right), r\right)
 $$
 
 Code: `engine/src/frames/star_matching.cpp`, function `match_stars`.
