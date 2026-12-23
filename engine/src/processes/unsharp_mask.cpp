@@ -89,16 +89,16 @@
 //     v  = f + a sign(d) max(|d| - threshold, 0), then the deringing with its own s and e
 //
 // The share decides, not the size: a star makes up most of the value of its core (0.75 to 0.9 on
-// sky 0.1), faint nebula detail little (below 0.3 for 0.08 on a nebula of 0.25). Where W = 1 the
-// star's own part of the mask, sp - G * sp, is gone: its peak does not rise, its own dark ring
-// goes, and its flux stays, since p - G * p sums to 0. Only the sharpening of what lies under it
-// remains. The floor of 8 pixels lets the square pass over the white core of a saturated star of
-// up to about 7 pixels' radius, and the spread over 9 x 9 makes W constant over the core, so
-// that no ring of the star's flank is sharpened alone. Taking p out before the threshold leaves
-// the threshold to act on the rest. The opening and the top-hat are the standard morphology
-// cited above; the weight by share and the removal of the protected part's own mask are
-// Starbench's own rule, chosen in a study on synthetic scenes among rules that limit the result
-// to a local maximum, hold the compact part without a weight, or blend instead of removing.
+// sky 0.1), faint nebula detail little (below 0.3 for 0.08 on a nebula of 0.25). Where P = 1, and
+// W = 1 as far as the blur reaches, the star's own part of the mask, sp - G * sp, is gone: its peak
+// does not rise, its own dark ring goes, and its flux stays, since p - G * p sums to 0. Only the
+// sharpening of what lies under it remains. The floor of 8 pixels lets the square pass over the
+// white core of a saturated star of up to about 7 pixels' radius, and the spread over 9 x 9 makes W
+// constant over the core, so that no ring of the star's flank is sharpened alone. Taking p out
+// before the threshold leaves the threshold to act on the rest. The opening and the top-hat are the
+// standard morphology cited above; the weight by share and the removal of the protected part's own
+// mask are Starbench's own rule, chosen in a study on synthetic scenes among rules that limit the
+// result to a local maximum, hold the compact part without a weight, or blend instead of removing.
 // Measured on synthetic stars of width 1.7 and 4 on sky 0.1 and on a nebula of 0.25 +- 0.08
 // (amount 0.5 and 1, threshold 0 and 0.01, deringing 0 and 1, radius 1.5 to 20, P = 1), for
 // stars that make up at least 0.7 of their core: the peak rises by a factor 0.99 to 1.00, no
