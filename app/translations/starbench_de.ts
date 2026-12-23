@@ -28501,6 +28501,10 @@ Nach Wert skalieren multipliziert die Auswahl mit dem Wert, sodass innerhalb des
         <translation>Sensor</translation>
     </message>
     <message>
+        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
+    </message>
+    <message>
         <source>Red</source>
         <translation>Rot</translation>
     </message>
@@ -28719,10 +28723,6 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
     <message>
         <source>The colour sensor the stars are to look as if taken with, by maker and model. The curves of a colour sensor are the response of its red, green and blue pixels as the makers of cameras with that sensor publish them: the colour filters of the pixels and the sensor&apos;s efficiency together, so no sensor curve is added. The collection does not say which glass was in front when they were measured; where a curve ends (many end at about 700 nm, where the published graph ends) it counts as 0 beyond, as if a UV/IR cut were in front. Used with Camera: Colour camera.</source>
         <translation>Der Farbsensor, mit dem die Sterne aufgenommen aussehen sollen, nach Hersteller und Modell. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas bei der Messung davor war; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als wäre ein UV/IR-Sperrfilter davor. Wird bei Kamera: Farbkamera verwendet.</translation>
-    </message>
-    <message>
-        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
-        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
     <message>
         <source>The quantum efficiency of the mono sensor the stars are to look as if taken with; Not known for a flat efficiency. Used with Camera: Mono camera with filters.</source>
@@ -30232,8 +30232,8 @@ Das Protokoll speichert die gemessenen Gewichte, die Weichzeichnung und den Ante
         <translation>Der Sensor eines farbigen Kontinuumbildes, dessen Kurven die Empfindlichkeit seiner Kanäle für die Linie ergeben.</translation>
     </message>
     <message>
-        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
-        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
+        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
     <message>
         <source>Line share</source>
@@ -32410,6 +32410,10 @@ Verwenden Sie ihn auf dem linearen Bild nach Gradientenentfernung und Farbkalibr
         <translation>Kamera</translation>
     </message>
     <message>
+        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
+    </message>
+    <message>
         <source>The curve may have been removed or imported on another computer: import it again (Import Curve in the window, &apos;starbench-cli curves --import&apos; or starbench.import_spectral_curve), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
         <translation>Die Kurve wurde womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie sie erneut (Kurve importieren im Fenster, &apos;starbench-cli curves --import&apos; oder starbench.import_spectral_curve), oder wählen Sie eine andere. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
@@ -32524,10 +32528,6 @@ Koeffizienten gibt die sechs Empfindlichkeiten direkt an. Ihre Standardwerte neh
     <message>
         <source>The colour camera&apos;s sensor, by maker and model: one choice for the curves of its red, green and blue pixels. The curves of a colour sensor are the response of its red, green and blue pixels as the makers of cameras with that sensor publish them: the colour filters of the pixels and the sensor&apos;s efficiency together, so no sensor curve is added. The collection does not say which glass was in front when they were measured; where a curve ends (many end at about 700 nm, where the published graph ends) it counts as 0 beyond, as if a UV/IR cut were in front. Used with Kind of camera: Colour camera.</source>
         <translation>Der Sensor der Farbkamera, nach Hersteller und Modell: eine Wahl für die Kurven ihrer roten, grünen und blauen Pixel. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas bei der Messung davor war; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als wäre ein UV/IR-Sperrfilter davor. Wird bei Kameraart: Farbkamera verwendet.</translation>
-    </message>
-    <message>
-        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
-        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
     <message>
         <source>Protective glass</source>
@@ -33297,14 +33297,6 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Sensor</translation>
     </message>
     <message>
-        <source>The colour camera&apos;s sensor, by maker and model: one choice for the curves of its red, green and blue pixels. The curves of a colour sensor are the response of its red, green and blue pixels as the makers of cameras with that sensor publish them: the colour filters of the pixels and the sensor&apos;s efficiency together, so no sensor curve is added. The collection does not say which glass was in front when they were measured; where a curve ends (many end at about 700 nm, where the published graph ends) it counts as 0 beyond, as if a UV/IR cut were in front. Your own camera&apos;s three curves, imported as NAME_red, NAME_green and NAME_blue, are listed as NAME under Imported. Used with Kind of camera: Colour camera.</source>
-        <translation>Der Sensor der Farbkamera, nach Hersteller und Modell: eine Wahl für die Kurven seiner roten, grünen und blauen Pixel. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas beim Messen davor saß; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als säße ein UV/IR-Sperrfilter davor. Die drei Kurven Ihrer eigenen Kamera, importiert als NAME_red, NAME_green und NAME_blue, werden als NAME unter Imported aufgeführt. Wird bei Kameraart: Farbkamera verwendet.</translation>
-    </message>
-    <message>
-        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
-        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
-    </message>
-    <message>
         <source>The quantum efficiency of the mono camera&apos;s sensor, by maker and model; Not known for a flat efficiency. Used with Kind of camera: Mono camera with filters.</source>
         <translation>Die Quanteneffizienz des Sensors der Monokamera, nach Hersteller und Modell; Unbekannt für eine flache Effizienz. Wird bei Kameraart: Monokamera mit Filtern verwendet.</translation>
     </message>
@@ -33371,6 +33363,14 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
     <message>
         <source>The transmission of the red filter, by maker and model: the red filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves.</source>
         <translation>Die Transmission des Rotfilters, nach Hersteller und Modell: die Rotfilter von Filtersätzen und importierte Kurven, jeder andere Filter unter Weitere. Wird bei Filter: Filterkurven verwendet.</translation>
+    </message>
+    <message>
+        <source>The colour camera&apos;s sensor, by maker and model: one choice for the curves of its red, green and blue pixels. The curves of a colour sensor are the response of its red, green and blue pixels as the makers of cameras with that sensor publish them: the colour filters of the pixels and the sensor&apos;s efficiency together, so no sensor curve is added. The collection does not say which glass was in front when they were measured; where a curve ends (many end at about 700 nm, where the published graph ends) it counts as 0 beyond, as if a UV/IR cut were in front. Your own camera&apos;s three curves, imported as channels of a colour sensor and named NAME_red, NAME_green and NAME_blue, are listed as NAME under Imported. Used with Kind of camera: Colour camera.</source>
+        <translation>Der Sensor der Farbkamera, nach Hersteller und Modell: eine Wahl für die Kurven seiner roten, grünen und blauen Pixel. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas beim Messen davor saß; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als säße ein UV/IR-Sperrfilter davor. Die drei Kurven Ihrer eigenen Kamera, importiert als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue, werden als NAME unter Imported aufgeführt. Wird bei Kameraart: Farbkamera verwendet.</translation>
+    </message>
+    <message>
+        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
     <message>
         <source>The transmission of the green filter, by maker and model: the green filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves.</source>
@@ -39740,6 +39740,14 @@ Zuschneiden lässt ein Feld auf seinem Raster; Drehen und Neu abtasten nehmen es
         <translation>Sensor</translation>
     </message>
     <message>
+        <source>The colour camera&apos;s sensor, by maker and model: one choice for the curves of its red, green and blue pixels. The curves of a colour sensor are the response of its red, green and blue pixels as the makers of cameras with that sensor publish them: the colour filters of the pixels and the sensor&apos;s efficiency together, so no sensor curve is added. The collection does not say which glass was in front when they were measured; where a curve ends (many end at about 700 nm, where the published graph ends) it counts as 0 beyond, as if a UV/IR cut were in front. Your own camera&apos;s three curves, imported as channels of a colour sensor and named NAME_red, NAME_green and NAME_blue, are listed as NAME under Imported. Used with Kind of camera: Colour camera.</source>
+        <translation>Der Sensor der Farbkamera, nach Hersteller und Modell: eine Wahl für die Kurven seiner roten, grünen und blauen Pixel. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas beim Messen davor saß; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als säße ein UV/IR-Sperrfilter davor. Die drei Kurven Ihrer eigenen Kamera, importiert als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue, werden als NAME unter Imported aufgeführt. Wird bei Kameraart: Farbkamera verwendet.</translation>
+    </message>
+    <message>
+        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
+    </message>
+    <message>
         <source>Filter in front</source>
         <translation>Vorgesetzter Filter</translation>
     </message>
@@ -39970,14 +39978,6 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
     <message>
         <source>A mono camera that took red, green and blue through three filters: the sensor&apos;s efficiency and the filters&apos; curves, or narrowband lines.</source>
         <translation>Eine Monokamera, die Rot, Grün und Blau durch drei Filter aufgenommen hat: die Effizienz des Sensors und die Kurven der Filter, oder Schmalbandlinien.</translation>
-    </message>
-    <message>
-        <source>The colour camera&apos;s sensor, by maker and model: one choice for the curves of its red, green and blue pixels. The curves of a colour sensor are the response of its red, green and blue pixels as the makers of cameras with that sensor publish them: the colour filters of the pixels and the sensor&apos;s efficiency together, so no sensor curve is added. The collection does not say which glass was in front when they were measured; where a curve ends (many end at about 700 nm, where the published graph ends) it counts as 0 beyond, as if a UV/IR cut were in front. Your own camera&apos;s three curves, imported as NAME_red, NAME_green and NAME_blue, are listed as NAME under Imported. Used with Kind of camera: Colour camera.</source>
-        <translation>Der Sensor der Farbkamera, nach Hersteller und Modell: eine Wahl für die Kurven seiner roten, grünen und blauen Pixel. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas beim Messen davor saß; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als säße ein UV/IR-Sperrfilter davor. Die drei Kurven Ihrer eigenen Kamera, importiert als NAME_red, NAME_green und NAME_blue, werden als NAME unter Imported aufgeführt. Wird bei Kameraart: Farbkamera verwendet.</translation>
-    </message>
-    <message>
-        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
-        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
     <message>
         <source>The quantum efficiency of the mono camera&apos;s sensor, by maker and model; Not known for a flat efficiency. Used with Kind of camera: Mono camera with filters.</source>

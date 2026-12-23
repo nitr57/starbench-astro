@@ -354,6 +354,26 @@ TEST_CASE("camera: a colour sensor is one choice for its three channels", "[came
     CHECK(starbench::colour_sensor_of_curves("flat_qe", names) == "mycam");
     // The channels themselves are listed for a mono camera's filters too.
     CHECK(offer_of(options_of(spcc(), "red_filter"), "mycam_red") == OptionOffer::listed);
+
+    // Imported as channels they stay that sensor; as filters, which lack the sensor's efficiency,
+    // they are none, one of them is enough, and they are filters still.
+    const auto import_as = [&](std::size_t c, starbench::CurveResponse response) {
+        starbench::CurveImportOptions import;
+        import.response = response;
+        starbench::import_curve_file(
+            gaussian_filter_file(folder / "files", names[c], centres[c], 40.0), import, true);
+    };
+    for (std::size_t c = 0; c < 3; ++c) {
+        import_as(c, starbench::CurveResponse::colour_sensor);
+    }
+    CHECK(option_of(options_of(spcc(), "colour_sensor"), "mycam"));
+    for (std::size_t c = 0; c < 3; ++c) {
+        import_as(c, starbench::CurveResponse::filter);
+        CAPTURE(c);
+        CHECK_FALSE(option_of(options_of(spcc(), "colour_sensor"), "mycam"));
+    }
+    CHECK(starbench::colour_sensor_of_curves("flat_qe", names) != "mycam");
+    CHECK(offer_of(options_of(spcc(), "red_filter"), "mycam_red") == OptionOffer::listed);
 }
 
 TEST_CASE("camera: the same camera gives the same factors bit for bit", "[camera][spcc]") {

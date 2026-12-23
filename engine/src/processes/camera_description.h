@@ -13,7 +13,8 @@
 // A colour sensor is named by the identifier of its model: for a sensor of the collections the
 // identifier its channels' curves share before their last part ("spcc.sony_imx571" for
 // "spcc.sony_imx571.red", ".green", ".blue"); for imported curves the identifier that three
-// imported filter curves share before "_red", "_green" and "_blue" (or with '.' or '-'), so that
+// imported curves of the kind filter share before "_red", "_green" and "_blue" (or with '.' or
+// '-'), except those whose import said that they are filters (CurveResponse::filter), so that
 // a user's own colour camera, imported as three curves "mycam_red", "mycam_green" and
 // "mycam_blue", is one entry "mycam"; and "ideal" for the ideal bands of Starbench
 // (ideal_red, ideal_green, ideal_blue), the sensor that is not known.

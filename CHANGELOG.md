@@ -337,9 +337,9 @@ Help › What's New.
   refused; it counted as 100 without a word.
 - Import Curve asks whether a curve is a filter or a channel of a colour sensor, also on the command
   line (--response) and in Python. Spectrophotometric Colour Calibration then refuses imported
-  channels together with a curve under Sensor, which would count the sensor twice. For three curves
-  imported before and named like channels it gives a warning; import them again to say what they
-  are.
+  channels together with a curve under Sensor, which would count the sensor twice. Curves imported
+  as filters do not stand in the list of colour sensors. For three curves imported before and named
+  like channels it gives a warning; import them again to say what they are.
 
 ## [0.2.0] - 2026-12-21
 

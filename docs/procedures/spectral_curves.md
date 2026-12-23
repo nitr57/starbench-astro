@@ -54,8 +54,8 @@ where you import a sensor, and it says so if the stored file of the old curve is
 colour sensor import three curves with Colour Sensor Channel..., from files whose names differ
 only in their ends `_red`, `_green` and `_blue`; the list then shows them as one sensor. Of curves
 imported before version 0.2.1 Starbench does not know whether they are filters or channels; import them
-again and choose **Replace** to say it. Three filters with such names stand in the list of colour
-sensors too; for a mono camera choose them as its filters, not there.
+again and choose **Replace** to say it. Until then three curves with such names count as a sensor;
+curves imported as filters do not stand in the list of colour sensors.
 
 **The camera from the header.** If the header of the image names the camera or its filters, the
 windows of Spectrophotometric Colour Calibration, Dual-Band Separation and Flux Calibration say so, and
