@@ -23,6 +23,7 @@
 
 #include <starbench/colour_filter_array.h>
 #include <starbench/drizzle.h>
+#include <starbench/flux_scale.h>
 #include <starbench/frame_commands.h>
 #include <starbench/gpu.h>
 #include <starbench/image.h>
@@ -2498,12 +2499,17 @@ TEST_CASE("the drizzle's header carries the solution scaled and the history", "[
     solution.reference = {150.0, 30.0};
     solution.reference_pixel = {48.0, 40.0};
     solution.matrix = {-2e-4, 0.0, 0.0, 2e-4};
+    starbench::FluxScale flux;
+    flux.channels = {
+        {.zero_point = 21.5, .zero_point_error = 0.01, .pivot_wavelength = 550.0, .passband = "V"}};
+    flux.pixel_scale = 0.72;
     for (Image& frame : set.frames) {
         starbench::write_world_coordinates(frame.metadata(), solution);
         starbench::test::set_keyword(frame, "XPIXSZ", 3.76);
         starbench::test::set_keyword(frame, "NCOMBINE", 1.0);
         starbench::test::set_keyword(frame, "EXPTIME", 90.0);
         starbench::test::set_keyword(frame, "PSFFLX00", 12.0);
+        starbench::write_flux_scale(frame.metadata(), flux);
     }
     const auto folder = starbench::test::fresh_directory("drizzle_header");
     const auto record = starbench::test::write_scene_record(folder, set.frames, set.transforms, 0);
@@ -2535,6 +2541,13 @@ TEST_CASE("the drizzle's header carries the solution scaled and the history", "[
         CHECK(std::get<double>(exposure->value) == seconds);
     }
     CHECK(keyword(result.image, "PSFFLX00") == nullptr);
+    // The flux calibration was that of the reference frame alone, and the report says that it went.
+    CHECK_FALSE(starbench::holds_flux_scale(result.image.metadata()));
+    CHECK_FALSE(starbench::holds_flux_scale(result.weight_map->metadata()));
+    CHECK(std::count_if(result.report.warnings.begin(), result.report.warnings.end(),
+                        [](const std::string& warning) {
+                            return warning.find("flux calibration") != std::string::npos;
+                        }) == 1);
     std::size_t drizzle_history = 0;
     for (const auto& k : result.image.metadata().keywords) {
         if (k.name == "HISTORY" && k.comment.find("drizzle") != std::string::npos) {

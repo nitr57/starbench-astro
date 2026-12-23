@@ -105,6 +105,8 @@ for one frame only is replaced:
 - NOISE00, NOISE01 … hold the [noise of the result](#noise-of-the-result), and MNOISE00, MNOISE01 … the
   noise measured on it. Both are left out if `evaluate_noise` is off.
 - Weights stored in a frame, its PSF signal and mean times such as DATE-AVG are removed.
+- The keywords of [Flux Calibration](../processes/flux_calibration.md) are removed, because their zero
+  points hold for the reference frame alone. The report says so; calibrate the result instead.
 - The astrometric solution follows the rule for
   [images made from images](../methods/world-coordinates.md#images-made-from-images). A rectangle
   smaller than the frame has none.
@@ -424,7 +426,9 @@ The pages named above give the accuracy of the rejection, the normalisation and 
 that is in the list twice, a gain, offset, binning or temperature that differs from the reference,
 with the weights `none` and `keyword` also an exposure that does, a sensor model that is off by more
 than a factor of 2, missing local data that made the run fall back to the normalisation of whole
-frames, and frames without a common area.
+frames, local data [made from other samples](../formats/local-normalisation.md#what-integration-checks)
+than the frame holds now, a flux calibration of the reference that was not kept, and frames without a
+common area.
 
 ## GPU
 

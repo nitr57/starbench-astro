@@ -221,6 +221,11 @@ dominant_weight_warnings(IntegrationWeighting weighting, const std::vector<Integ
     const IntegrationOptions& options, const std::vector<IntegratedFrame>& frames,
     const FrameWeighing& weighing, std::span<const std::filesystem::path> paths);
 
+/// Removes the flux calibration from the header a stack takes over from one of its frames: the
+/// zero points hold for that frame, not for a mean of normalised frames. Returns the note for the
+/// report; none where the header holds no flux calibration.
+[[nodiscard]] std::optional<std::string> remove_frame_flux_scale(ImageMetadata& metadata);
+
 /// The warning that the PSF signal of frames used comes from their headers and was measured with
 /// an earlier profile than psf_signal_profile; none where no frame's was.
 [[nodiscard]] std::optional<std::string>

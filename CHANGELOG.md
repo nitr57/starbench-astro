@@ -70,6 +70,7 @@ Help › What's New.
 - Python: `starbench.apply` warns when a step removes the flux calibration.
 - Broadband Star Colour warns when the white reference that the header names is missing.
 - Local Normalisation rejects a trail in a reference of 6 to 9 frames; such references change.
+- Integration and Drizzle Integration drop the flux calibration of the reference frame and say so.
 
 ### Fixed
 

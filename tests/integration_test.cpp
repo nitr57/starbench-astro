@@ -15,6 +15,7 @@
 #include "frames/acquisition.h"
 #include "frames/integration_pixel.h"
 
+#include <starbench/flux_scale.h>
 #include <starbench/frame_combination.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
@@ -2349,6 +2350,33 @@ TEST_CASE("Integration writes its keywords", "[integration]") {
     CHECK(result.report.reference == 2);
     CHECK(result.report.frames[2].weight[0] == 1.0);
     CHECK(result.report.frames[2].output_scale[0] == 1.0);
+}
+
+TEST_CASE("An integration drops the flux calibration of its reference frame", "[integration]") {
+    const auto directory = starbench::test::fresh_directory("integration_flux_scale");
+    std::vector<Image> images = outlier_stack(4, 64, 64, 1, 31);
+    IntegrationOptions options;
+    options.reference_frame = 1;
+    const auto notes = [](const starbench::Integration& result) {
+        return std::count_if(result.report.warnings.begin(), result.report.warnings.end(),
+                             [](const std::string& warning) {
+                                 return warning.find("flux calibration") != std::string::npos;
+                             });
+    };
+    CHECK(notes(starbench::integrate_frames(save_all(directory / "without", images), options)) ==
+          0);
+    starbench::FluxScale scale;
+    scale.channels = {
+        {.zero_point = 21.5, .zero_point_error = 0.01, .pivot_wavelength = 550.0, .passband = "V"}};
+    scale.pixel_scale = 1.2;
+    scale.samples_scaled = true;
+    starbench::write_flux_scale(images[1].metadata(), scale);
+    REQUIRE(starbench::holds_flux_scale(images[1].metadata()));
+    const auto result = starbench::integrate_frames(save_all(directory / "with", images), options);
+    CHECK_FALSE(starbench::holds_flux_scale(result.image.metadata()));
+    REQUIRE(result.low_rejection_map);
+    CHECK_FALSE(starbench::holds_flux_scale(result.low_rejection_map->metadata()));
+    CHECK(notes(result) == 1);
 }
 
 TEST_CASE("The header of an integration holds its total exposure and the time it spans",

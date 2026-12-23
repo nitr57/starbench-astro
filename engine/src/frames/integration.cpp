@@ -45,6 +45,7 @@
 #include "process/parallel.h"
 #include "statistics_range.h"
 
+#include <starbench/flux_scale.h>
 #include <starbench/image_io.h>
 #include <starbench/psf_signal.h>
 #include <starbench/result_metadata.h>
@@ -2012,6 +2013,16 @@ std::optional<std::string> replaced_reference_warning(
            detail::path_text(paths[weighing.reference]) + ", is the reference instead";
 }
 
+std::optional<std::string> remove_frame_flux_scale(ImageMetadata& metadata) {
+    if (!holds_flux_scale(metadata)) {
+        return std::nullopt;
+    }
+    remove_flux_scale(metadata);
+    return "the flux calibration in the header of the reference frame (PHOTZP and the keywords "
+           "with it) holds for that frame, not for the stack, and is not kept; calibrate the "
+           "stack instead";
+}
+
 std::optional<std::string> earlier_profile_warning(const std::vector<IntegratedFrame>& frames,
                                                    const std::vector<std::size_t>& used) {
     // Frames that all name one earlier profile keep their values, which are of one method; the
@@ -3527,6 +3538,9 @@ Integration integrate(std::span<const std::filesystem::path> paths,
         remove_world_coordinates(metadata);
     }
     report.warnings.insert(report.warnings.end(), carried.notes.begin(), carried.notes.end());
+    if (auto note = detail::remove_frame_flux_scale(metadata)) {
+        report.warnings.push_back(std::move(*note));
+    }
     std::erase_if(metadata.keywords, [](const HeaderKeyword& keyword) {
         return is_weight_keyword(keyword.name) || keyword.name == "NCOMBINE" ||
                is_noise_keyword(keyword.name) ||

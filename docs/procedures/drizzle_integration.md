@@ -106,6 +106,8 @@ reference. The weight map has the same size and says how much reached each outpu
 
 - The astrometric solution and the pixel size are carried over to the finer grid.
 - BAYERPAT, XBAYROFF and YBAYROFF are removed.
+- The keywords of [Flux Calibration](../processes/flux_calibration.md) are removed, as by Integration, and
+  the report says so.
 - NCOMBINE, the exposure, the times of the observation and the keywords that start with CAREA are
   written as by [Integration](integration.md#frames-and-files).
 - There are no keywords NOISE00 and so on. The noise of neighbouring output pixels is not independent,

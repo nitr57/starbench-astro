@@ -199,7 +199,10 @@ reduction, deconvolution and star removal.
 Every other process that changes samples removes it: stretches, curves, colour calibrations, LRGB
 Combination, Add Narrowband. Image Header, which changes no sample, and the processes that make a
 selection leave it alone. Of the [astronomy tools](../procedures/astronomy_tools.md), HDR Composition,
-Narrowband Studio, Split Stack and Comet Stacking remove it from their results too.
+Narrowband Studio, Split Stack and Comet Stacking remove it from their results too. So do
+[Integration](../procedures/integration.md) and [Drizzle Integration](../procedures/drizzle_integration.md),
+whose result starts from the header of one frame: its zero points hold for that frame, not for the
+stack. The report says so. Calibrate the stack instead.
 
 A document and the command line say so when a step has removed the scale, and Python's
 `starbench.apply` gives a `UserWarning`. Undo brings the keywords back with the step. In a document the scale
@@ -215,9 +218,6 @@ layers, do not rely on the scale.
   Images with another number of channels than one or three have no flux scale.
 - A sample at or below 0 has no surface brightness; the logarithm does not exist.
 - A `BUNIT` with another unit is left as it is when the scale is removed.
-- Integration and Drizzle Integration are not processes in this sense. Their result starts from the
-  header of one frame, normally the reference, and flux keywords in it are kept. They were found for
-  that frame, not for the stack.
 - In a FITS file of 16-bit integers the samples are stored times 65535. A program that takes the
   stored numbers has to add 12.04 to the zero points. Starbench reads its own files back correctly
   and does not write this number.

@@ -2563,6 +2563,9 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
         detail::move_header(metadata, record.reference_width, record.reference_height, plan,
                             "Drizzle integration", context);
     }
+    if (auto note = detail::remove_frame_flux_scale(metadata)) {
+        report.warnings.push_back(std::move(*note));
+    }
     std::erase_if(metadata.keywords, [](const HeaderKeyword& keyword) {
         return is_weight_keyword(keyword.name) || keyword.name == "NCOMBINE" ||
                detail::is_integration_noise_keyword(keyword.name) || keyword.name == "BAYERPAT" ||
