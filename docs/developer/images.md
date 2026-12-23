@@ -190,11 +190,12 @@ it, and the context gets one caution and the findings. The commands that write i
 count for each frame. What the user sees is in
 [Value ranges](../methods/value-ranges.md#what-starbench-reports).
 
-**XISF.** A library writes the file. It has no display function and no weights of the channels, so
-`engine/src/io/xisf_format.cpp` adds these elements to the header on the way to the file and moves
-the attached blocks. If a display function was added, the header is read back with the checks of the
-reader and the display function compared. The numbers of the display function are written in the
-shortest text that reads back as the same double.
+**XISF.** A library writes the file. It has no display function, no weights of the channels and no
+checksums, so `engine/src/io/xisf_format.cpp` adds these to the header on the way to the file and
+moves the attached blocks. The checksum of the samples is taken as they pass and is put into the
+header last. If a display function or checksums were added, the header is read back with the checks
+of the reader, and the display function is compared. The numbers of the display function are
+written in the shortest text that reads back as the same double.
 
 ### Progress and the disk
 

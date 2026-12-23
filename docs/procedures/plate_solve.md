@@ -129,7 +129,7 @@ The search itself has six steps:
 
 1. **Stars.** The stars of the image are found and measured as
    [Star detection](../methods/star-detection.md) and [Star profiles](../methods/star-profiles.md)
-   describe. Spots much longer than wide are left out, unless fewer than 8 stars would remain. The
+   describe. Spots much longer than wide are left out, unless fewer than 9 stars would remain. The
    25 brightest form triangles; up to 600 check and fit a solution.
 2. **Trial fields.** The search starts at the centre given (the hint). If the image does not match
    there, trial centres on rings around it follow, out to the search radius. Every scale in question
@@ -220,10 +220,10 @@ extra stars, mirroring, poles, RA 0, distortion up to order 4 and proper motion.
 
 **Time.** A run has a budget of 120 seconds unless the command line or Python sets another. It starts
 when the stars of the image have been found. It covers the blind solver too, which gets at most 30
-seconds of it, plus a minute for its own start. If it runs out during the search, the run fails. If it
-runs out during the last fit, no further round follows: what the finished rounds gave is taken if it
-passes the checks, otherwise the fit of the last finished round counts, and without one the solution
-of the search stands. A request that is under way is not interrupted by it.
+seconds of it, plus a minute for its own start. If it runs out during the search, the run fails.
+If it runs out during the last fit, no further round follows: the fit of the last finished round is
+taken if it passes the checks. Otherwise, and without a finished round, the solution of the search
+stands. A request that is under way is not interrupted by it.
 
 Process › Astrometry › Plate Solve opens a window in the workspace with the hint (centre in
 sexagesimal form; pixel scale, or focal length and pixel size, prefilled from the header or an

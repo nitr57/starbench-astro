@@ -124,8 +124,8 @@ pixels it covers.
 
 - **Astrometric solution.** A solution that Starbench can read is scaled with the pixels, with its
   distortion. World coordinates it cannot read are removed if the size changes, and a caution says
-  so; solve the result again. See [When the pixels
-  move](../methods/world-coordinates.md#when-the-pixels-move).
+  so; solve the result again. See
+  [When the pixels move](../methods/world-coordinates.md#when-the-pixels-move).
 - **Flux calibration.** The zero points and the pixel scale written beside them (`PHOTZP`,
   `FLUXPSCL`) follow the new pixels, with or without an astrometric solution: after a reduction to
   half the width and height the zero points are 1.505 magnitudes lower. Magnitudes of stars from the

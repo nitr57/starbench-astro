@@ -270,8 +270,8 @@ can bend the line, and the message names clipping too.
   noise ratio below `lowest_signal_to_noise`.
 - A star without a spectrum that is bluer or redder than the stars that made the relation is left
   out, and does not count for `fewest_stars`. In a field with few spectra too few stars can be left,
-  and the process stops. The list of stars in Python names the reason as `colour outside the
-  relation`.
+  and the process stops. The list of stars in Python names the reason as
+  `colour outside the relation`.
 - If most of the stars used are without a spectrum, turn off **Use stars without a spectrum** and
   see whether enough stars remain and the zero points stay.
 - With Measurement at Fit, the process stops if there is no astrometric solution (with **Solve

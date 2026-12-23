@@ -53,7 +53,8 @@ the status line and the console say how many; see [Value ranges](../methods/valu
 
 For a file chosen in Save As, Starbench asks before it replaces an existing one. A later Save writes
 over the same file without that question, but Starbench warns if the file on disk changed since you
-opened or saved it. The same warning names what else would be lost:
+opened or saved it, or if more than the image would be lost with it. The question and the warning
+name what would be lost:
 
 - several images in the file, or tables beside its image, whichever file you replace,
 - the layers of another Starbench project,

@@ -581,7 +581,7 @@ exception of `progress` cancels the run.
 
 | In Python | See |
 |---|---|
-| Processes, `combine_frames`, `integrate_frames` and `preprocess` take `device=None` for the CPU; nothing picks a GPU by itself. Statistics and the other frame runs have no `device` | |
+| Processes, `combine_frames`, `integrate_frames`, `normalise_frames_locally`, `drizzle_frames` and `preprocess` take `device=None` for the CPU; nothing picks a GPU by itself. Statistics and the other frame runs have no `device` | |
 | `convolution` refuses `kernel="image"`; use `convolve_with_image` | [Convolution](processes/convolution.md) |
 | Broadband Star Colour has no catalogue, so it takes measured colours only | [Broadband Star Colour](processes/broadband_star_colour.md) |
 | `pixel_math` refuses a formula that names other images; use `pixel_math_images` | [Pixel Math](processes/pixel_math.md) |

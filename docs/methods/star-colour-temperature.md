@@ -241,7 +241,8 @@ The description above is that of Spectrophotometric Colour Calibration. There th
 
 - [Flux Calibration](../processes/flux_calibration.md) needs the brightness of a star, not only its
   colour. It fits the same kind of curve to the difference between the flux from the spectrum and
-  the one estimated from the black body and $G$. Without the relation it does not use these stars.
+  the one estimated from the black body and $G$. Without the relation it does not use these stars,
+  nor one that is bluer or redder than the stars that made the relation.
 - [Broadband Star Colour](../processes/broadband_star_colour.md) uses the relation in the same way. It
   can also estimate a temperature from the star's colour in the image itself, which is described
   there.

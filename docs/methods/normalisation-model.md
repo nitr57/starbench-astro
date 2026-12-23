@@ -465,7 +465,8 @@ memory budget (`tests/integration_test.cpp`, `tests/local_normalisation_test.cpp
 | `engine/src/frames/integration.comp` | Integration and Masters, which apply the normalisation to each sample on the device | bit-equal; `tests/integration_gpu_test.cpp` compares each global normalisation and the local map, `tests/frame_combination_gpu_test.cpp` those of Masters |
 
 Medians, scales, backgrounds, star ratios and the frames that Local Normalisation writes are
-computed on the CPU only. Drizzle Integration applies the normalisation on the CPU as well.
+computed on the CPU only. Drizzle Integration applies the normalisation on the CPU as well, except
+in its first result, which a device can combine with the same kernel.
 
 On synthetic frames `tests/integration_test.cpp` allows an error of 2 % for the factors of
 `additive_with_scaling`. `tests/local_normalisation_test.cpp` allows 0.3 % for a brightness scale

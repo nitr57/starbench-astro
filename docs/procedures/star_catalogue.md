@@ -259,7 +259,7 @@ whole pixels of order 12, of which it has 4096. The pixels share a request by th
 $c$ the stars of the pixel in the answer times the factor that is larger, $n(G) / n(G')$ or the stars
 expected in the tile over those of the answer, but at least 1. A part that reaches the limit is split
 again. When all parts are there, the tile is complete down to $G$. If a single pixel of order 12
-reaches the limit, the tile stays complete only down to the $G'$ of that pixel.
+reaches the limit, the tile stays complete only for stars brighter than the $G'$ of that pixel.
 
 Code: `engine/src/catalogue/star_catalogue.cpp`, functions `split_range` and `fetch_in_parts`.
 Starbench's choice: 12 is the finest order that `source_id` holds.

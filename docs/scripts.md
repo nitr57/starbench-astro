@@ -151,8 +151,8 @@ Import a module by its name, as above, not by the path of its file (`runpy.run_p
 file can have changed.
 
 Compiled modules (`.so`, `.pyd`, `.pyc`) in the script folder are not imported, since they cannot be
-shown: install them as a package of your Python. So is a module larger than 1 MiB, and what goes
-beyond 500 modules or 16 MiB for one script.
+shown: install them as a package of your Python. Nor is a module larger than 1 MiB imported, nor
+what goes beyond 500 modules or 16 MiB for one script.
 
 A script can change into its folder and start further processes, for example with `multiprocessing`.
 With Python 3.10 or older, such a process can load a file of the folder that was not shown: use 3.11
