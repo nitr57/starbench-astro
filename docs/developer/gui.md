@@ -547,6 +547,10 @@ exact pass replaces. One computation runs at a time; changes that come meanwhile
 nothing is counted while the panel is hidden. `HistogramPlot` draws the plot here and in the
 editors.
 
+The panel and the curve editor each hold a `ClippingBar` with the switches of the clipping warnings.
+`LiveHistogram` keeps for each warning the bar that switched it on. The warning ends when that bar
+is hidden, destroyed or follows another image; the other bar shows the same state meanwhile.
+
 ## Process windows and editors of parameters
 
 Files: `app/src/process_window.{h,cpp}`, `app/src/parameter_form.{h,cpp}`,
