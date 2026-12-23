@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Ordered cumulative sums for adaptive_histogram_equalisation.cpp (Pizer et al., 1987,
+// section 4.2). One invocation per node. The exact integer sums for full equalisation and
+// the identity for an empty window need no rounding. Otherwise round both additions separately
+// in the CPU's order. Keep both words of every sum for the parallel divisions. Tolerance 0.
+
+#version 450
+
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer Tables { uint words[]; };
+layout(std430, binding = 1) buffer Scratch { uint work[]; };
+
+layout(push_constant) uniform Parameters {
+    uint first;
+    uint bins;
+    uint tables;
+    uint nodes;
+} p;
+
+void main() {
+    uint node = gl_GlobalInvocationID.x;
+    if (node >= p.nodes) {
+        return;
+    }
+    uint table = p.tables + (p.first + node) * (p.bins + 1u);
+    uint state = node * (p.bins + 4u);
+    uint flags = work[state];
+    uvec2 clip = uvec2(work[state + 1u], work[state + 2u]);
+    uvec2 raise = uvec2(work[state + 3u], work[state + 4u]);
+    uvec2 sum = uvec2(0u);
+    uint prefix = 0u;
+    for (uint k = 1u; k < p.bins; ++k) {
+        uint h = words[table + k];
+        if ((flags >> 31u) == 0u) {
+            prefix += flags == 0u ? 1u : h;
+            sum = f64_from_float(floatBitsToUint(float(prefix)));
+        } else {
+            uvec2 height = f64_from_float(floatBitsToUint(float(h)));
+            sum = f64_add(sum, f64_add(f64_min(height, clip), raise));
+        }
+        words[table + k] = sum.y;
+        work[state + 4u + k] = sum.x;
+    }
+    words[table + p.bins] = 0x3F800000u;
+}

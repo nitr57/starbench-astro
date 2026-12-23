@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Node histograms and clipping for adaptive_histogram_equalisation.cpp (Pizer et al., 1987,
+// section 4.2). One group sums the intersecting blocks, using the destination table for h.
+// With A = fl(S N), find the greatest integer t with F(t) = sum max(h,t) <= A. This is the
+// floor of the exact threshold for A. At the CPU's stopping point the removed heights exceed
+// that threshold and the rest are at most it (see node_table's rounding argument). Thus h > t
+// picks exactly the same prefix even one double below a whole height. The last subtraction and
+// division use the CPU's operands, with the prelude's rounding. Tolerance 0.
+
+#version 450
+
+layout(local_size_x = 128) in;
+layout(std430, binding = 0) readonly buffer Blocks { uint counts[]; };
+layout(std430, binding = 1) writeonly buffer Tables { uint words[]; };
+layout(std430, binding = 2) writeonly buffer Scratch { uint work[]; };
+
+layout(push_constant) uniform Parameters {
+    uint first;
+    uint bins;
+    uint tables;
+    uint blocks_x;
+    uint blocks_y;
+    uint plane_nodes;
+    uint limit_low;
+    uint limit_high;
+} p;
+
+shared uvec2 partial[128];
+shared uint target;
+
+// Both components are integer sums. The last barrier protects readers on the next call.
+uvec2 reduce_pair(uvec2 pair) {
+    uint lane = gl_LocalInvocationID.x;
+    partial[lane] = pair;
+    barrier();
+    for (uint half_size = 64u; half_size > 0u; half_size >>= 1u) {
+        if (lane < half_size) {
+            partial[lane] += partial[lane + half_size];
+        }
+        barrier();
+    }
+    uvec2 result = partial[0];
+    barrier();
+    return result;
+}
+
+// Every count and prefix is <= 2^24, hence exactly representable even as a float.
+uvec2 number(uint v) { return f64_from_float(floatBitsToUint(float(v))); }
+
+// 0 <= A < 2^28. Discard its fractional part only for testing F(t), an integer.
+uint whole(uvec2 a) {
+    uint exponent = a.y >> 20u;
+    if (exponent < 1023u) {
+        return 0u;
+    }
+    return u64_shift_right(uvec2(a.x, 0x100000u | (a.y & 0xFFFFFu)), 1075u - exponent).x;
+}
+
+void main() {
+    uint lane = gl_LocalInvocationID.x;
+    uint node = p.first + gl_WorkGroupID.x;
+    uint index = node % p.plane_nodes;
+    uint x = index % (p.blocks_x + 3u);
+    uint y = index / (p.blocks_x + 3u);
+    uint start = (node / p.plane_nodes) * p.blocks_y * p.blocks_x;
+    uint table = p.tables + node * (p.bins + 1u);
+    uint state = gl_WorkGroupID.x * (p.bins + 4u);
+    uint heights[32];
+    uint subtotal = 0u;
+    for (uint k = lane; k < p.bins; k += 128u) {
+        uint h = 0u;
+        for (uint j = max(3u, y) - 3u; j <= y && j < p.blocks_y; ++j) {
+            for (uint i = max(3u, x) - 3u; i <= x && i < p.blocks_x; ++i) {
+                h += counts[(start + j * p.blocks_x + i) * p.bins + k];
+            }
+        }
+        heights[k / 128u] = h;
+        subtotal += h;
+        words[table + k + 1u] = h;
+    }
+    uint total = reduce_pair(uvec2(subtotal, 0u)).x;
+    uvec2 scaled = uvec2(0u);
+    if (lane == 0u) {
+        scaled = f64_mul(uvec2(p.limit_low, p.limit_high), number(total));
+        target = whole(scaled);
+    }
+    barrier();
+    // F(0) = N <= A, F(t) >= n t, so t < high. At most 16 bisections where n and N come from
+    // one region size W: floor(C) <= 40960 for W >= 256 (n = 4096, N <= W^2 <= 2^24) and C < 320
+    // below; the loop itself does not rely on it. No sum exceeds N + floor(A) <= 11 * 2^24.
+    uint low = 0u;
+    uint high = target / p.bins + 1u;
+    while (high - low > 1u) {
+        uint mid = (low + high) / 2u;
+        uint sum = 0u;
+        for (uint i = 0u; i < p.bins / 128u; ++i) {
+            sum += max(heights[i], mid);
+        }
+        if (reduce_pair(uvec2(sum, 0u)).x <= target) {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    uvec2 above = uvec2(0u);
+    for (uint i = 0u; i < p.bins / 128u; ++i) {
+        if (heights[i] > low) {
+            above += uvec2(heights[i], 1u);
+        }
+    }
+    uvec2 prefix = reduce_pair(above);
+    if (lane == 0u) {
+        uvec2 cap = f64_div(scaled, number(p.bins));
+        uvec2 clip = cap;
+        if (prefix.y != 0u) {
+            uvec2 level = f64_div(f64_sub(scaled, number(prefix.x)), number(p.bins - prefix.y));
+            clip = f64_clamp(level, uvec2(0u), cap);
+        }
+        uvec2 raise = f64_sub(cap, clip);
+        // A non-empty prefix can still give clip == cap after division rounds. Preserve
+        // the branch separately from the value of raise. The count takes at most 25 bits.
+        work[state] = total | (prefix.y != 0u ? 0x80000000u : 0u);
+        work[state + 1u] = clip.x;
+        work[state + 2u] = clip.y;
+        work[state + 3u] = raise.x;
+        work[state + 4u] = raise.y;
+        words[table] = 0u;
+    }
+}

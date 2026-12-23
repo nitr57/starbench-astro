@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Column and row weights of adaptive_histogram_equalisation.cpp. Repeat axis_places with
+// correctly rounded doubles in its order (uniform cubic B-splines, tolerance 0). The first
+// node is x / D: (x + 0.5) / D is at least 1 / (2 D) from an integer, much more than its
+// rounding error as 9 words per place limit x to less than 2^27.
+
+#version 450
+
+layout(local_size_x = 128) in;
+layout(std430, binding = 0) writeonly buffer Constants { uint words[]; };
+layout(push_constant) uniform Parameters {
+    uint first;
+    uint width;
+    uint step_size;
+    uint count;
+} p;
+
+uvec2 number(uint v) { return f64_from_float(floatBitsToUint(float(v))); }
+
+void weight(uint offset, uvec2 numerator) {
+    uvec2 value = f64_div(numerator, number(6u));
+    words[offset] = value.x;
+    words[offset + 1u] = value.y;
+}
+
+void main() {
+    if (gl_GlobalInvocationID.x >= p.count) {
+        return;
+    }
+    uint place = p.first + gl_GlobalInvocationID.x;
+    uint x = place < p.width ? place : place - p.width;
+    uint i = x / p.step_size;
+    // Convert x in two exactly representable parts. i is below 2^24.
+    uvec2 column = f64_add(number(x & 0xFFFF0000u), number(x & 0xFFFFu));
+    uvec2 u = f64_div(f64_add(column, uvec2(0u, 0x3FE00000u)), number(p.step_size));
+    uvec2 t = f64_sub(u, number(i));
+    uvec2 s = f64_sub(number(1u), t);
+    uvec2 t2 = f64_mul(t, t);
+    uvec2 t3 = f64_mul(t2, t);
+    uint base = place * 9u;
+    words[base] = i;
+    weight(base + 1u, f64_mul(f64_mul(s, s), s));
+    weight(base + 3u, f64_add(f64_sub(f64_mul(number(3u), t3), f64_mul(number(6u), t2)),
+                              number(4u)));
+    uvec2 a = f64_add(f64_mul(f64_negate(number(3u)), t3), f64_mul(number(3u), t2));
+    weight(base + 5u, f64_add(f64_add(a, f64_mul(number(3u), t)), number(1u)));
+    weight(base + 7u, t3);
+}

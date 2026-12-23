@@ -121,10 +121,10 @@ passes them to `validation_message_handler`.
 ## Memory of the device
 
 **Allowance.** Everything that sizes buffers by the device's memory asks `gpu_memory_allowance` when
-the run starts: the tile loop, Masked Stretch, Dynamic Range Compression and the combination of
-frames. Where the driver reports what is free on the device's own heaps, the allowance is what is
-free less a reserve. The reserve is 10 % of the device's memory, at least 512 MiB. Elsewhere the
-allowance is half of the device's memory.
+the run starts: the tile loop, Masked Stretch, Dynamic Range Compression, Adaptive Histogram
+Equalisation and the combination of frames. Where the driver reports what is free on the device's own
+heaps, the allowance is what is free less a reserve. The reserve is 10 % of the device's memory, at
+least 512 MiB. Elsewhere the allowance is half of the device's memory.
 
 **Reservations.** Runs of the program on one device share the allowance through a ledger
 (`reserve_gpu_memory`). A run states the least it needs and what it would like, and reserves before it
@@ -200,6 +200,15 @@ The local group has a depth of 1 and at most 128 invocations. A run with more gr
 allows is split into runs with different origins. The passes before the last cover the padded tile,
 the last one covers the core. A pass can be compiled with `#define` lines of its own
 (`TileKernel::variants`).
+
+### Input that is on the device already
+
+A kernel of one pass without margin, scratch planes or constants of its own can take the whole image
+and its constants from an earlier step on the device (`TileRunOptions::resident`, type
+`ResidentTileInput`). Nothing is copied to the device then. The header of each tile gives the whole
+image as the padded rectangle, and only the output is divided into tiles. The caller holds the
+reservation for both buffers and at least one pixel of output; the rest of it limits the size of a
+tile. An input that does not meet these conditions throws `std::invalid_argument`.
 
 ### Consecutive adjustments
 
@@ -453,6 +462,33 @@ selection in four passes of 8 bits that gives the CPU's median. The power, the c
 come from a logarithm and an exponential in double-double arithmetic; with them the result is within
 the declared tolerance, without them it has the CPU's bits. Smoothing by medians has no device path.
 
+**Adaptive Histogram Equalisation** (`adaptive_histogram_equalisation.comp` and five kernels for the
+tables). The tables of all nodes must be complete before the first sample is computed. The path
+depends on the memory (`equalisation_plan` and `adaptive_histogram_equalisation_on_processor` in
+`engine/src/processes/adaptive_histogram_equalisation.cpp`):
+
+| What fits | What runs on the device |
+|---|---|
+| the whole image, the tables and the working memory | the tables and the samples; the image is uploaded once and stays for the sample kernel |
+| the tables and a tile | the samples, tile by tile, with tables from the CPU as constants |
+| less | nothing |
+
+The kernels for the tables run one after the other (`equalisation_buffers` in
+`engine/src/processes/adaptive_histogram_equalisation_device.cpp`):
+
+1. `equalisation_places.comp`: the place of each column and row between the nodes, with its weights.
+2. `equalisation_blocks.comp`: the histogram of each block of D × D pixels, with atomic additions of
+   whole numbers, which are exact in any order.
+3. `equalisation_nodes.comp`: the sum of the up to 16 blocks of a node, and the height at which its
+   bins are cut. The CPU goes over groups of equal counts. The kernel halves an interval of whole
+   heights, compares whole numbers and divides once, which gives the same double.
+4. `equalisation_sums.comp`: the running sums of a node, one after the other in the order of the CPU.
+5. `equalisation_tables.comp`: the division and the rounding to float, in parallel.
+
+Blocks and nodes belong to the image and never to a tile. Every submission has bounded work: at most
+2^22 samples of blocks, 2^22 bins of nodes or 2^18 places, and 3 × 2^24 samples of the result
+(`adaptive_histogram_equalisation_tile_limit`). The noise for Brightness is measured on the CPU.
+
 **Where a comment says why there is no kernel.** The top of `engine/src/processes/pixel_math.cpp`
 gives the reason for expressions. The comment in
 `engine/src/processes/dynamic_range_compression.cpp` gives it for the median smoothing: the ranks and
@@ -548,6 +584,7 @@ continuous integration sets them on Linux.
 | `tests/float64_gpu_test.cpp` | each `f64_` operation in each way against the CPU, and the self-test |
 | `tests/spirv_float_controls_test.cpp` | the float controls in the compiled module, and whether each kernel divides as declared; needs no device |
 | `tests/exact_gpu_processes_test.cpp` | the bits of reference paths with a tolerance of 0 |
+| `tests/adaptive_histogram_equalisation_gpu_test.cpp` | the bits of Adaptive Histogram Equalisation: results, tables and cut heights; its memory plan and the bounds on a submission |
 | `tests/midtone_transfer_gpu_test.cpp`, `tests/arcsinh_stretch_gpu_test.cpp`, `tests/dynamic_range_compression_gpu_test.cpp` | reference paths with a tolerance |
 | `tests/fast_gpu_processes_test.cpp`, `tests/masked_stretch_fast_test.cpp` | the fast variants |
 | `tests/process_test.cpp` | for each process with a GPU path: tolerance on difficult images, tiles, progress, cancellation, failures |

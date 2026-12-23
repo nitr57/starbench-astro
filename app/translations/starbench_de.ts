@@ -27421,6 +27421,105 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     </message>
 </context>
 <context>
+    <name>starbench::app::processes::adaptive_histogram_equalisation</name>
+    <message>
+        <source>Adaptive Histogram Equalisation</source>
+        <translation>Adaptiver Histogrammausgleich</translation>
+    </message>
+    <message>
+        <source>Brings out local contrast by contrast-limited adaptive histogram equalisation (CLAHE): every place gets a tone curve from the histogram of its surroundings.</source>
+        <translation>Holt lokalen Kontrast durch kontrastbegrenzten adaptiven Histogrammausgleich (CLAHE) hervor: Jede Stelle erhält eine Tonwertkurve aus dem Histogramm ihrer Umgebung.</translation>
+    </message>
+    <message>
+        <source>Gives every place of a stretched image a tone curve of its own, made from the histogram of the square region around it: the tones that are common there spread over a wider range, so faint structure in a nebula or in the arms of a galaxy gains contrast against its surroundings, in bright and dark parts of the image alike. This is contrast-limited adaptive histogram equalisation (CLAHE). Contrast Limit caps how steep a curve may become, so that smooth areas are not torn apart. Region Size sets the size of the surroundings: structures up to about that size gain contrast, larger ones gain little. The curves of neighbouring regions blend smoothly, without visible tiles.
+
+Use it on a stretched image, after noise reduction: on a linear image almost everything lies in the darkest tones. It has no noise threshold, so with Amount 1 the noise of the sky grows by about the contrast limit, as faint detail does. Around bright extended objects the sky can become darker over about the region size, and local peaks such as the cores of galaxies can be raised towards white. Where stars or the sky should stay as they are, protect them with a selection. Amount mixes the result with the image. With a Contrast Limit above 1 and an Amount above 0 the result no longer counts as linear data and a flux calibration in the header is removed; Contrast Limit 1 or Amount 0 change nothing.
+
+In a colour image Brightness equalises the mean of red, green and blue and keeps the colours; no channel is raised above 1 (white). Each channel equalises red, green and blue on their own and can shift the colour balance locally. Values at or below 0 and at or above 1 keep their values (with Brightness: pixels whose mean is there); they count in the histograms as 0 and 1. A sample without a value (NaN) or with an infinite value keeps it and does not count; with Each channel the other channels of its pixel are equalised as usual, with Brightness the whole pixel keeps its values and does not count. Previews are computed on the whole image.</source>
+        <translation>Weist jeder Stelle eines gestretchten Bildes eine eigene Tonwertkurve zu, gebildet aus dem Histogramm des quadratischen Bereichs um sie: Die Tonwerte, die dort häufig sind, verteilen sich über eine größere Spanne, sodass schwache Strukturen in einem Nebel oder in den Armen einer Galaxie gegenüber ihrer Umgebung an Kontrast gewinnen, in hellen und dunklen Teilen des Bildes gleichermaßen. Das ist der kontrastbegrenzte adaptive Histogrammausgleich (CLAHE). Kontrastgrenze legt fest, wie steil eine Kurve werden darf, damit glatte Flächen nicht zerrissen werden. Bereichsgröße legt die Größe der Umgebung fest: Strukturen bis etwa dieser Größe gewinnen Kontrast, größere nur wenig. Die Kurven benachbarter Bereiche gehen glatt ineinander über, ohne sichtbare Kacheln.
+
+Verwenden Sie ihn auf einem gestretchten Bild, nach der Rauschminderung: Auf einem linearen Bild liegt fast alles in den dunkelsten Tonwerten. Er hat keine Rauschschwelle, daher wird das Rauschen des Himmels mit Menge 1 um etwa den Faktor der Kontrastgrenze verstärkt, ebenso wie schwache Details. Um helle ausgedehnte Objekte kann der Himmel über eine Entfernung von etwa der Bereichsgröße dunkler werden, und lokale Spitzen wie die Kerne von Galaxien können zu Weiß hin angehoben werden. Schützen Sie Sterne oder den Himmel mit einer Auswahl, wenn sie unverändert bleiben sollen. Menge mischt das Ergebnis mit dem Bild. Mit einer Kontrastgrenze über 1 und einer Menge über 0 zählt das Ergebnis nicht mehr als lineare Daten, und eine Flusskalibrierung im Header wird entfernt; Kontrastgrenze 1 oder Menge 0 ändern nichts.
+
+In einem Farbbild gleicht Helligkeit das Mittel aus Rot, Grün und Blau aus und erhält die Farben; kein Kanal wird über 1 (Weiß) angehoben. Jeder Kanal gleicht Rot, Grün und Blau für sich aus und kann die Farbbalance lokal verschieben. Werte bei oder unter 0 und bei oder über 1 behalten ihren Wert (mit Helligkeit: Pixel, deren Mittel dort liegt); sie zählen in den Histogrammen als 0 und 1. Ein fehlender (NaN) oder unendlicher Kanalwert bleibt, wie er ist, und zählt nicht mit; bei Jeder Kanal werden die anderen Kanäle seines Pixels wie üblich ausgeglichen, bei Helligkeit behält das ganze Pixel seine Werte und zählt nicht mit. Vorschauen werden auf dem ganzen Bild berechnet.</translation>
+    </message>
+    <message>
+        <source>Region</source>
+        <translation>Bereich</translation>
+    </message>
+    <message>
+        <source>How the size of the regions is set. Fixed (the default) takes Region Size. Automatic takes one eighth of the shorter side of the image, rounded to a multiple of 4 pixels and kept within 64 to 4096 pixels.</source>
+        <translation>Wie die Größe der Bereiche festgelegt wird. Bei Fest (Standard) gilt die Bereichsgröße. Bei Automatisch gilt ein Achtel der kürzeren Seite des Bildes, gerundet auf ein Vielfaches von 4 Pixeln und auf 64 bis 4096 Pixel begrenzt.</translation>
+    </message>
+    <message>
+        <source>Fixed</source>
+        <translation>Fest</translation>
+    </message>
+    <message>
+        <source>Region Size gives the size.</source>
+        <translation>Es gilt die eingestellte Bereichsgröße.</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>One eighth of the shorter side of the image, from 64 to 4096 pixels.</source>
+        <translation>Ein Achtel der kürzeren Seite des Bildes, von 64 bis 4096 Pixel.</translation>
+    </message>
+    <message>
+        <source>Region Size</source>
+        <translation>Bereichsgröße</translation>
+    </message>
+    <message>
+        <source>The side of the square region whose histogram sets the tone curve at each place, in pixels, a multiple of 4: structures up to about this size gain contrast against their surroundings, larger ones gain little. Used with Region Fixed.</source>
+        <translation>Die Seitenlänge des quadratischen Bereichs, dessen Histogramm die Tonwertkurve an jedem Ort bestimmt, in Pixeln, ein Vielfaches von 4: Strukturen bis etwa dieser Größe gewinnen Kontrast gegenüber ihrer Umgebung, größere nur wenig. Verwendet bei Bereich Fest.</translation>
+    </message>
+    <message>
+        <source>px</source>
+        <translation>px</translation>
+    </message>
+    <message>
+        <source>Contrast Limit</source>
+        <translation>Kontrastgrenze</translation>
+    </message>
+    <message>
+        <source>The steepest a tone curve may become, as a factor on the contrast. On the sky, whose tones are the most common in their region, the noise grows by about this factor with Amount 1, as faint structure does. 1 changes nothing, 2 (the default) is moderate, 4 and more are strong.</source>
+        <translation>Die größte Steigung, die eine Tonwertkurve annehmen darf, als Faktor auf den Kontrast. Am Himmel, dessen Tonwerte in ihrem Bereich am häufigsten sind, wird das Rauschen mit Menge 1 um etwa diesen Faktor verstärkt, ebenso wie der Kontrast schwacher Struktur. 1 ändert nichts, 2 (Standard) ist moderat, 4 und mehr sind stark.</translation>
+    </message>
+    <message>
+        <source>Amount</source>
+        <translation>Menge</translation>
+    </message>
+    <message>
+        <source>How much of the equalised result replaces the image: 1 all of it, 0.5 (the default) half, 0 nothing.</source>
+        <translation>Wie viel des ausgeglichenen Ergebnisses das Bild ersetzt: 1 alles, 0.5 (Standard) die Hälfte, 0 nichts.</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>Farbe</translation>
+    </message>
+    <message>
+        <source>How a colour image is equalised. Brightness (the default) equalises the mean of red, green and blue and keeps the colour: in bright pixels the ratios of the channels, near black their differences, so that colour noise does not grow; no channel is raised above 1. Each channel equalises red, green and blue on their own, which can shift the colour balance locally. Mono images and images with other than three channels are always equalised channel by channel.</source>
+        <translation>Wie ein Farbbild ausgeglichen wird. Helligkeit (Standard) gleicht das Mittel aus Rot, Grün und Blau aus und erhält die Farbe: bei hellen Pixeln die Verhältnisse der Kanäle, nahe Schwarz ihre Differenzen, damit das Farbrauschen nicht wächst; kein Kanal wird über 1 angehoben. Jeder Kanal gleicht Rot, Grün und Blau für sich aus, was die Farbbalance lokal verschieben kann. Monobilder und Bilder mit einer anderen Kanalzahl als drei werden immer kanalweise ausgeglichen.</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <translation>Helligkeit</translation>
+    </message>
+    <message>
+        <source>Equalises the mean of red, green and blue and keeps the colours.</source>
+        <translation>Gleicht das Mittel aus Rot, Grün und Blau aus und erhält die Farben.</translation>
+    </message>
+    <message>
+        <source>Each channel</source>
+        <translation>Jeder Kanal</translation>
+    </message>
+    <message>
+        <source>Equalises red, green and blue each on its own.</source>
+        <translation>Gleicht Rot, Grün und Blau jeweils für sich aus.</translation>
+    </message>
+</context>
+<context>
     <name>starbench::app::processes::add_narrowband</name>
     <message>
         <source>Add Narrowband</source>

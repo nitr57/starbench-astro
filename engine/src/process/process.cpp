@@ -360,6 +360,18 @@ void Process::apply(Image& image, const ParameterSet& parameters,
     if (caller_use != nullptr) {
         watched.gpu.use = &own;
     }
+    // The highest fraction reported by a run that may compute on the device, from which the CPU
+    // goes on where it takes over below, so that the progress does not go back (progress is
+    // reported on this thread only). The reports go on through watched's own copy of the
+    // caller's function, as in every other run.
+    double reported = 0.0;
+    if (watched.progress && context.gpu.device != nullptr &&
+        (fast || computes_on_gpu(parameters))) {
+        watched.progress = [&reported, forward = std::move(watched.progress)](double fraction) {
+            reported = std::max(reported, fraction);
+            forward(fraction);
+        };
+    }
     bool left_device = false;
     std::optional<Image> computed;
     try {
@@ -380,6 +392,7 @@ void Process::apply(Image& image, const ParameterSet& parameters,
                                ".");
         ExecutionContext on_cpu = context;
         on_cpu.gpu = {};
+        on_cpu.progress = context.part(reported, 1.0).progress;
         computed.emplace(compute(image, parameters, on_cpu));
         left_device = true;
     }

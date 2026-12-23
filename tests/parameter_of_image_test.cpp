@@ -32,6 +32,7 @@ namespace {
 /// The parameters of every process in the order of their declarations; "*" marks one of one
 /// image, "?" one whose values decide it each.
 const std::map<std::string, std::string, std::less<>> decided = {
+    {"adaptive_histogram_equalisation", "region region_size contrast_limit amount colour"},
     {"add_narrowband", "*source hue strength blend background saturation"},
     {"annotate",
      "style labels text_size deep_sky stars name_rule messier_first star_limit *hide catalogues "

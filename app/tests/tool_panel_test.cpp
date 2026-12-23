@@ -343,7 +343,8 @@ TEST_CASE("tool panel: every process in one group, the others under Other", "[ap
               "detail_preserving_stretch", "masked_stretch", "midtone_stretch", "arcsinh_stretch",
               "generalised_hyperbolic_stretch", "star_stretch", "faint_stars"});
     CHECK(identifiers_of(groups[8].entries) ==
-          std::vector<std::string>{"curves", "dynamic_range_compression", "invert"});
+          std::vector<std::string>{"curves", "dynamic_range_compression",
+                                   "adaptive_histogram_equalisation", "invert"});
     // No command has the identifier of a process, so that an identifier names one entry.
     for (const auto& given : starbench::app::catalogue_commands()) {
         CAPTURE(std::string(given.identifier));
@@ -400,10 +401,17 @@ TEST_CASE("tool panel: the search filters by label, identifier and summary", "[a
                                    "balanced_stretch", "detail_preserving_stretch",
                                    "masked_stretch", "midtone_stretch", "arcsinh_stretch",
                                    "generalised_hyperbolic_stretch", "star_stretch"});
-    // The stretch set on the histogram is found as such.
+    // The stretch set on the histogram is found as such, and so is the equalisation of local
+    // histograms, also by its short name.
     CHECK(identifiers_of(
               all_of(starbench::app::filter_groups(groups, QStringLiteral("histogram")))) ==
-          std::vector<std::string>{"midtone_stretch"});
+          std::vector<std::string>{"midtone_stretch", "adaptive_histogram_equalisation"});
+    for (const char* words : {"clahe", "CLAHE"}) {
+        CAPTURE(words);
+        CHECK(identifiers_of(all_of(starbench::app::filter_groups(
+                  groups, QString::fromLatin1(words)))) ==
+              std::vector<std::string>{"adaptive_histogram_equalisation"});
+    }
     CHECK(starbench::app::filter_groups(groups, QStringLiteral("xyzzy")).empty());
 
     TestSettings settings(QStringLiteral("tool-panel-search"));

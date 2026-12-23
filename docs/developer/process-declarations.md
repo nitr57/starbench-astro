@@ -212,8 +212,9 @@ word:
   light or keep the luminance.
 
 `changes_linearity_with` names the settings of a process that are an exception, such as those of
-Convolution. `keeps_linearity_with` takes both together. `starbench-cli apply` drops the display
-function of its output by it, and `describe` and Python show it.
+Convolution, or all but the neutral ones of Adaptive Histogram Equalisation. `keeps_linearity_with`
+takes both together. `starbench-cli apply` drops the display function of its output by it, and
+`describe` and Python show it.
 
 `stretches` is narrower. It marks the processes that take an image to the tones it is looked at with.
 Curves and Invert do not keep linearity either, but they are no stretches. The engine does nothing with

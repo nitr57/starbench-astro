@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Distribution functions for adaptive_histogram_equalisation.cpp (Pizer et al., 1987,
+// section 4.2). The end points already hold 0 and 1. Divide each double sum by N (k by n
+// for an empty window), then round once to float as in node_table. Tolerance 0 in either
+// way of the prelude. Each group handles one table.
+
+#version 450
+
+layout(local_size_x = 128) in;
+layout(std430, binding = 0) buffer Tables { uint words[]; };
+layout(std430, binding = 1) readonly buffer Scratch { uint work[]; };
+
+layout(push_constant) uniform Parameters {
+    uint first;
+    uint bins;
+    uint tables;
+    uint nodes;
+} p;
+
+void main() {
+    uint node = gl_WorkGroupID.x;
+    uint table = p.tables + (p.first + node) * (p.bins + 1u);
+    uint state = node * (p.bins + 4u);
+    uint total = work[state] & 0x7FFFFFFFu;
+    uvec2 count = f64_from_float(floatBitsToUint(float(total == 0u ? p.bins : total)));
+    for (uint k = gl_LocalInvocationID.x + 1u; k < p.bins; k += 128u) {
+        uvec2 sum = uvec2(work[state + 4u + k], words[table + k]);
+        words[table + k] = f64_to_float(f64_div(sum, count));
+    }
+}

@@ -317,6 +317,38 @@ int to_int(std::int64_t value) {
                                                      std::numeric_limits<int>::max()));
 }
 
+/// The value of an integer parameter nearest to a slider's value among the grid of the
+/// parameter's steps, minimum + k step, and the maximum: a logarithmic slider does not move in
+/// steps, and a value off that grid would not be one the spin box reaches with its arrows. The
+/// maximum counts even where it is off the grid or the step is wider than the range, so that the
+/// last position of the slider gives it and the first the minimum. Computed on the bounds of the
+/// spin box (to_int), whose difference cannot overflow. A value typed off the grid stays as
+/// typed; the first move of the slider after it goes to the nearest of these values, which can
+/// lie on the other side of the typed one.
+std::int64_t on_step_grid(double value, std::int64_t minimum, std::int64_t maximum,
+                          std::int64_t step) {
+    const std::int64_t low = to_int(minimum);
+    const std::int64_t high = std::max(low, std::int64_t{to_int(maximum)});
+    const double clamped =
+        std::clamp(value, static_cast<double>(low), static_cast<double>(high));
+    if (step <= 1 || high == low) {
+        return std::clamp<std::int64_t>(std::llround(clamped), low, high);
+    }
+    // At most 2^32 - 1, so that neither this nor minimum + k step overflows.
+    const std::int64_t span = high - low;
+    const std::int64_t width = std::min(step, span);
+    const std::int64_t last = span / width;
+    const auto k = std::clamp<std::int64_t>(
+        std::llround((clamped - static_cast<double>(low)) / static_cast<double>(width)), 0,
+        last);
+    const std::int64_t on_grid = low + k * width;
+    // The maximum, where the grid stops short of it, if it is nearer.
+    return std::abs(static_cast<double>(high) - clamped) <
+                   std::abs(static_cast<double>(on_grid) - clamped)
+               ? high
+               : on_grid;
+}
+
 /// The group of the section of the advanced parameters that have none, as the memory of folded
 /// sections keeps it; its title is translated.
 constexpr const char* fine_tuning_group = "Fine tuning";
@@ -1395,11 +1427,14 @@ int ParameterForm::add_control(const ParameterDeclaration& parameter, QGridLayou
                 watch_for_help(slider, help);
                 watch_for_help(spin, help);
                 auto from_slider = std::make_shared<bool>(false);
-                connect(slider, &QSlider::valueChanged, spin, [spin, scale, from_slider](int p) {
-                    *from_slider = true;
-                    spin->setValue(static_cast<int>(std::lround(scale.value(p))));
-                    *from_slider = false;
-                });
+                connect(slider, &QSlider::valueChanged, spin,
+                        [spin, scale, from_slider, minimum = kind.minimum, maximum = kind.maximum,
+                         step = kind.step](int p) {
+                            *from_slider = true;
+                            spin->setValue(
+                                to_int(on_step_grid(scale.value(p), minimum, maximum, step)));
+                            *from_slider = false;
+                        });
                 connect(spin, &QSpinBox::valueChanged, this,
                         [this, slider, scale, from_slider](int v) {
                             if (!*from_slider) {

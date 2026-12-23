@@ -15,7 +15,6 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
-#include <bit>
 #include <chrono>
 #include <cstring>
 #include <limits>
@@ -116,7 +115,8 @@ void measure_tile_runs(TileRunTimes* sink) noexcept { measured_runs.store(sink);
 namespace {
 
 /// The declarations, in alphabetical order (float64_declarations).
-constexpr std::array<Float64Declaration, 14> declarations{{
+constexpr std::array<Float64Declaration, 20> declarations{{
+    {"adaptive_histogram_equalisation", Float64Arithmetic::with_division},
     {"arcsinh_stretch", Float64Arithmetic::with_division},
     {"channel_scale", Float64Arithmetic::without_division},
     {"colour_ranges", Float64Arithmetic::with_division},
@@ -124,6 +124,11 @@ constexpr std::array<Float64Declaration, 14> declarations{{
     {"curves", Float64Arithmetic::with_division},
     {"dynamic_range_compression", Float64Arithmetic::with_division},
     {"dynamic_range_compression_image", Float64Arithmetic::with_division},
+    {"equalisation_blocks", Float64Arithmetic::with_division},
+    {"equalisation_nodes", Float64Arithmetic::with_division},
+    {"equalisation_places", Float64Arithmetic::with_division},
+    {"equalisation_sums", Float64Arithmetic::without_division},
+    {"equalisation_tables", Float64Arithmetic::with_division},
     {"gaussian_smoothing", Float64Arithmetic::with_division},
     {"green_cast_removal", Float64Arithmetic::with_division},
     {"integration", Float64Arithmetic::without_division},
@@ -332,7 +337,25 @@ Image run_tiles(const Image& input, const TileKernel& kernel,
                      std::to_string(channels));
     }
     // Reserved once, when the run decides its tiles; held until its buffers are gone.
-    const TileMemory memory = reserve_tile_memory(context, width, height, channels, kernel);
+    const ResidentTileInput* resident = options.resident;
+    TileMemory memory;
+    if (resident) {
+        const std::uint64_t used =
+            (std::uint64_t{resident->image.size()} + resident->constants.size()) * sizeof(float);
+        if (!following.empty() || kernel.passes != 1 || kernel.margin != 0 ||
+            kernel.scratch_planes != 0 || !kernel.constants.empty() ||
+            resident->image.size() != input.sample_count() || !resident->reservation.granted() ||
+            resident->reservation.bytes() < used + channels * sizeof(float)) {
+            throw std::invalid_argument("run_tile_kernel: incompatible resident input");
+        }
+        // Only the output varies with the tile size. The input already fits one buffer.
+        const auto room = (resident->reservation.bytes() - used) / (channels * sizeof(float));
+        const auto requested = context.gpu.max_tile_pixels;
+        memory.limit = static_cast<std::size_t>(
+            std::min<std::uint64_t>(room, requested != 0 ? requested : preferred_tile_pixels));
+    } else {
+        memory = reserve_tile_memory(context, width, height, channels, kernel);
+    }
     const TilePlan plan = plan_tiles({width, height, kernel.margin, memory.limit});
 
     TileRunTimes local_times;
@@ -342,11 +365,12 @@ Image run_tiles(const Image& input, const TileKernel& kernel,
     Stopwatch stopwatch(measuring);
 
     if (trace.enabled()) {
+        const auto& reservation = resident ? resident->reservation : memory.reservation;
         trace.sample("select FP64 tiles=" + std::to_string(plan.size()) +
-                     " runReservation=" + byte_size_text(memory.reservation.bytes()));
+                     " runReservation=" + byte_size_text(reservation.bytes()));
     }
     const bool scratch = kernel.scratch_planes != 0;
-    const bool constants = !kernel.constants.empty();
+    const bool constants = resident || !kernel.constants.empty();
     const std::size_t buffer_count = std::size_t{2} + (scratch ? 1U : 0U) + (constants ? 1U : 0U);
     std::vector<GpuKernel> compiled;
     const std::size_t count = variants.empty() ? 1 + following.size() : variants.size();
@@ -375,9 +399,12 @@ Image run_tiles(const Image& input, const TileKernel& kernel,
     const std::size_t largest_padded = plan.largest_padded_pixels();
     const std::size_t largest_core = plan.tile(0).core.pixel_count();
     trace.sample("allocate buffers");
-    GpuBuffer input_buffer = device.create_buffer(channels * largest_padded);
+    std::optional<GpuBuffer> input_buffer;
+    if (!resident) {
+        input_buffer.emplace(device.create_buffer(channels * largest_padded));
+    }
     GpuBuffer output_buffer = device.create_buffer(channels * largest_core);
-    std::vector<GpuBuffer*> buffers{&input_buffer, &output_buffer};
+    std::vector<GpuBuffer*> buffers{resident ? &resident->image : &*input_buffer, &output_buffer};
     std::optional<GpuBuffer> scratch_buffer;
     if (scratch) {
         scratch_buffer.emplace(
@@ -385,14 +412,18 @@ Image run_tiles(const Image& input, const TileKernel& kernel,
         buffers.push_back(&*scratch_buffer);
     }
     std::optional<GpuBuffer> constant_buffer;
-    if (constants) {
-        // The words go to the device as they are; float is only the type of the transfer.
-        std::vector<float> words(kernel.constants.size());
-        std::transform(kernel.constants.begin(), kernel.constants.end(), words.begin(),
-                       [](std::uint32_t word) { return std::bit_cast<float>(word); });
-        constant_buffer.emplace(device.create_buffer(words.size()));
+    if (resident) {
+        buffers.push_back(&resident->constants);
+    } else if (constants) {
+        // Copy the words straight into each transfer block, preserving every bit even where
+        // a word would be a signalling NaN as a float.
+        constant_buffer.emplace(device.create_buffer(kernel.constants.size()));
         trace.sample("upload constants");
-        constant_buffer->write(0, words);
+        write_buffer(*constant_buffer, 0, kernel.constants.size(),
+                     [&](std::size_t first, std::span<float> part) {
+                         std::memcpy(part.data(), kernel.constants.data() + first,
+                                     part.size_bytes());
+                     });
         buffers.push_back(&*constant_buffer);
     }
     trace.sample("allocate host output");
@@ -427,14 +458,19 @@ Image run_tiles(const Image& input, const TileKernel& kernel,
     if (context.cancel_requested()) {
         throw ProcessCancelled();
     }
-    trace.sample("upload");
-    write_tile(plan.tile(0));
+    if (!resident) {
+        trace.sample("upload");
+        write_tile(plan.tile(0));
+    }
     stopwatch.add_to(times.write);
     for (std::size_t index = 0; index < plan.size(); ++index) {
         if (context.cancel_requested()) {
             throw ProcessCancelled();
         }
-        const Tile tile = plan.tile(index);
+        Tile tile = plan.tile(index);
+        if (resident) {
+            tile.padded = {0, 0, width, height};
+        }
         const std::size_t core_pixels = tile.core.pixel_count();
 
         TileHeader header;
@@ -534,7 +570,7 @@ Image run_tiles(const Image& input, const TileKernel& kernel,
 
         // Cancellation is polled before each tile is copied to the device. (A buffer is destroyed
         // only once the kernel that uses it has finished.)
-        if (index + 1 < plan.size()) {
+        if (!resident && index + 1 < plan.size()) {
             if (context.cancel_requested()) {
                 throw ProcessCancelled();
             }

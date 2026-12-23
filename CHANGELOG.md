@@ -7,8 +7,25 @@ Help › What's New.
 
 ## [Unreleased]
 
+### Added
+
+- New process Adaptive Histogram Equalisation in the Tone group brings out local contrast in a
+  stretched image: every place gets a tone curve from the histogram of the region around it, with
+  the steepness limited by Contrast Limit (contrast-limited adaptive histogram equalisation,
+  also found by searching for "CLAHE"). Region sets the size of the surroundings, Amount mixes the
+  result with the image, and in a colour image Brightness keeps the colours. It also runs on a GPU
+  device and gives the processor's result bit for bit.
+
+### Changed
+
+- The slider of an integer parameter now moves on the steps of the parameter, so it no longer
+  gives values between them, such as a Region Size that is not a multiple of 4, or a number of
+  stars such as Most stars of Flux Calibration that is not a multiple of 10.
+
 ### Fixed
 
+- When a process that was running on a GPU device continues on the processor because the device
+  refused memory, its progress no longer goes back.
 - Closing or hiding Curves clears the clipping warnings switched on there, which stayed on the image
   before. Those switched on in the Histogram panel stay until it is folded or hidden, or shows
   another image.

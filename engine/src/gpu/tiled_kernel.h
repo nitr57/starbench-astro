@@ -260,7 +260,16 @@ struct TileRunTimes {
     std::size_t runs = 0;
 };
 
-/// Settings of run_tile_kernel that only tests and measurements change.
+/// A single-pass kernel may take its whole input and constants from an earlier device pass.
+/// The caller holds the reservation for both buffers and at least one pixel of output. The tile
+/// header describes the whole image as the padded rectangle and the output tile as the core.
+struct ResidentTileInput {
+    GpuBuffer& image;
+    GpuBuffer& constants;
+    const GpuMemoryReservation& reservation;
+};
+
+/// Optional settings of run_tile_kernel.
 struct TileRunOptions {
     /// Most work groups per dimension of one kernel run, at most the device's limit; 0 uses the
     /// device's limit. Tests lower it to exercise runs split by their dispatch origin.
@@ -271,6 +280,8 @@ struct TileRunOptions {
     TileRunTimes* times = nullptr;
     /// A fixed process name for memory diagnostics. Empty leaves tracing off.
     std::string_view trace_label = {};
+    /// Already on the device. Requires a single pass without margins, scratch or host constants.
+    const ResidentTileInput* resident = nullptr;
 };
 
 /// For measurements of whole processes (tests/engine_benchmark.cpp): while sink is not null,

@@ -88,8 +88,11 @@ constexpr std::array<std::string_view, 11> stretch{"display_stretch",
                                                    "star_stretch",
                                                    "faint_stars"};
 // Invert is a tone curve too, the straight line from white to black, and is looked for with the
-// curves rather than with the formulas of pixel math.
-constexpr std::array<std::string_view, 3> tone{"curves", "dynamic_range_compression", "invert"};
+// curves rather than with the formulas of pixel math. Adaptive Histogram Equalisation follows
+// Dynamic Range Compression: both give the tones a curve that depends on the place, the one to
+// compress large bright areas, the other to bring out local contrast.
+constexpr std::array<std::string_view, 4> tone{"curves", "dynamic_range_compression",
+                                               "adaptive_histogram_equalisation", "invert"};
 // Dark Structure Enhancement follows the sharpening: both bring out structure by scales, the
 // one the fine detail, the other the dark lanes and nebulae of middle sizes. Multiscale Detail,
 // which changes and denoises every scale on its own, follows them. Convolution, the general form

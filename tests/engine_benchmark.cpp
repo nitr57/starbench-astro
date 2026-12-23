@@ -26,7 +26,8 @@
 // sample from the CPU result is printed too. A sixth run measures the steps of the tile loop
 // (gpu/tiled_kernel.h): creating the buffers and the result, the copies to and from the device
 // and the kernels, waiting for each kernel so that the copies do not overlap it, and the time
-// outside the loop (preparations on the CPU, and replacing the image).
+// outside the loop. For adaptive_histogram_equalisation it also prints the device stages
+// before the tile loop and where the tables were made.
 //
 // integration: integrate_frames and combine_frames on generated frames, with the time split into
 // its parts; see engine_benchmark_integration.cpp.
@@ -51,6 +52,7 @@
 #include "document/history_store.h"
 #include "gpu/tiled_kernel.h"
 #include "process/parallel.h"
+#include "processes/adaptive_histogram_equalisation_device.h"
 
 #include <starbench/calibration.h>
 #include <starbench/defects.h>
@@ -401,6 +403,9 @@ int process(const std::filesystem::path& file, std::string_view identifier, std:
     if (device) {
         // Once more with the steps of the tile loop measured, which waits for each kernel.
         starbench::detail::TileRunTimes times;
+        starbench::detail::EqualisationProfile preparation;
+        starbench::GpuUse use;
+        context.gpu.use = &use;
         starbench::detail::measure_tile_runs(&times);
         starbench::Image image = input;
         const auto start = Clock::now();
@@ -413,6 +418,53 @@ int process(const std::filesystem::path& file, std::string_view identifier, std:
                     ms, times.tiles, times.runs, times.buffers * 1e3, times.write * 1e3,
                     times.kernel * 1e3, times.read * 1e3,
                     ms - (times.buffers + times.write + times.kernel + times.read) * 1e3);
+        if (identifier == "adaptive_histogram_equalisation") {
+            if (use.processor.load() || !use.device.load()) {
+                std::printf("equalisation on the CPU\n");
+            } else if (preparation.batches == 0) {
+                std::printf("host tables, device samples\n");
+            } else {
+                // Each kernel in the way of its own declaration; those in the same way are
+                // named together.
+                const auto way = [&](const char* kernel) {
+                    return std::string(
+                        starbench::detail::float64_way_name(starbench::detail::float64_way(
+                            *device, starbench::detail::float64_arithmetic(kernel))));
+                };
+                const std::array<std::pair<const char*, const char*>, 6> kernels{{
+                    {"weights", "equalisation_places"},
+                    {"blocks", "equalisation_blocks"},
+                    {"nodes", "equalisation_nodes"},
+                    {"sums", "equalisation_sums"},
+                    {"normalisation", "equalisation_tables"},
+                    {"samples", "adaptive_histogram_equalisation"},
+                }};
+                std::vector<std::pair<std::string, std::string>> groups;
+                for (const auto& [label, kernel] : kernels) {
+                    const std::string chosen = way(kernel);
+                    const auto group =
+                        std::find_if(groups.begin(), groups.end(),
+                                     [&](const auto& entry) { return entry.second == chosen; });
+                    if (group == groups.end()) {
+                        groups.emplace_back(label, chosen);
+                    } else {
+                        group->first += std::string(", ") + label;
+                    }
+                }
+                std::string ways;
+                for (const auto& [labels, chosen] : groups) {
+                    ways += (ways.empty() ? "" : "; ") + labels + " " + chosen;
+                }
+                std::printf("device tables (%s; %zu batches), ms: upload %.3f, weights %.3f, "
+                            "blocks %.3f, nodes and clipping %.3f, sums %.3f, normalisation "
+                            "%.3f, samples %.3f, download %.3f\n",
+                            ways.c_str(), preparation.batches,
+                            preparation.upload * 1e3, preparation.places * 1e3,
+                            preparation.blocks * 1e3, preparation.nodes * 1e3,
+                            preparation.sums * 1e3, preparation.tables * 1e3, times.kernel * 1e3,
+                            times.read * 1e3);
+            }
+        }
     }
     return 0;
 }

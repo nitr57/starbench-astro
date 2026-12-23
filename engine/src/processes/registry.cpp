@@ -21,6 +21,7 @@
 #include <vector>
 
 #define STARBENCH_PROCESS_LIST(X)                                                                  \
+    X(adaptive_histogram_equalisation)                                                             \
     X(add_narrowband)                                                                              \
     X(annotate)                                                                                    \
     X(arcsinh_stretch)                                                                             \
