@@ -69,8 +69,9 @@ ProcessDeclaration midtone_stretch_declaration() {
         "channel in Curves. A channel whose own points are at their defaults (0, 0.5 and 1) has "
         "no stretch of its own, and an image of fewer than three channels has none; with more, "
         "the further channels have only the stretch of all channels. Each channel by itself is "
-        "the earlier way of giving the channels their own points, kept so that settings stored "
-        "with it keep their meaning.\n"
+        "the earlier way of giving the channels their own points; settings stored with it keep "
+        "their meaning, and Display Stretch hands over a stretch whose channels differ with it "
+        "on.\n"
         "\n"
         "With the default settings the image is not changed, except that values below black or "
         "above white are clipped.";
@@ -135,8 +136,9 @@ ProcessDeclaration midtone_stretch_declaration() {
         ParameterDeclaration{
             .identifier = "channels_apart",
             .label = "Each channel by itself",
-            .help = "The earlier way of giving each channel its own points, kept so that "
-                    "settings stored with it keep their meaning. Off: Black point, Midtone and "
+            .help = "The earlier way of giving each channel its own points. Settings stored with "
+                    "it keep their meaning, and Display Stretch hands over a stretch whose "
+                    "channels differ with it on. Off: Black point, Midtone and "
                     "White point are those of all channels, after the single channels' own "
                     "stretches. On: those three are the red channel's, green and blue each have "
                     "their own below, further channels take the red channel's and a mono image "

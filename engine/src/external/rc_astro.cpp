@@ -66,10 +66,10 @@ constexpr std::string_view common_description =
     "range to it, and sets samples without a value to 0, before the tool sees them, and says "
     "after the step how many it changed and the highest and lowest.\n\n"
     "The RC-Astro command line downloads its AI models from RC Astro the first time it needs "
-    "them; Starbench downloads nothing and does not handle licences. A run can take minutes "
-    "without a graphics card and cannot be previewed. The history keeps the result instead of "
-    "running the tool again for undo and redo, since another version or model can give a "
-    "different result.";
+    "them. Starbench downloads nothing and neither activates nor stores a licence; it asks the "
+    "tool which model versions your licence covers. A run can take minutes without a graphics "
+    "card and cannot be previewed. The history keeps the result instead of running the tool "
+    "again for undo and redo, since another version or model can give a different result.";
 
 /// The option of the newest model version the licence covers.
 constexpr std::string_view newest_version = "newest";

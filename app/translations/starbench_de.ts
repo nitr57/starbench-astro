@@ -31905,20 +31905,20 @@ Auf ein gestrecktes Bild anwenden, nach der Rauschminderung. Eine Skala von s Pi
 
 DeepSNR works on stretched images. For a linear image, switch on &quot;Linear image&quot;: DeepSNR then brightens each channel for its network and reverses that afterwards, so that the result is linear too. DeepSNR takes samples from 0 to 1 only: Starbench limits samples outside that range to it, and sets samples without a value to 0, before DeepSNR sees them, and says after the step how many it changed and the highest and lowest.
 
-DeepSNR is made for noise that changes from pixel to pixel, as in a stack of many frames; noise that is correlated over several pixels, such as walking noise, gives poor results. It takes colour and mono images of at least 512 x 512 pixels. Model 1 takes colour images only, and DeepSNR counts a colour image whose three channels are equal as mono. It has no setting for the strength of the reduction.
+DeepSNR is made for noise that changes from pixel to pixel, as in a stack of many frames, not for noise that is correlated over several pixels, such as walking noise. It takes colour and mono images of at least 512 x 512 pixels. Model 1 takes colour images only, and DeepSNR counts a colour image whose three channels are equal as mono. It has no setting for the strength of the reduction.
 
 A run can take minutes on a large image and cannot be previewed. The history keeps the result instead of running DeepSNR again for undo and redo.
 
-DeepSNR comes with a licence agreement of its own, which you accept once: before DeepSNR first runs, Starbench shows the agreement of your copy and asks you to accept it, and asks again only when its terms change.</source>
+DeepSNR comes with a licence agreement of its own, which you accept once: before DeepSNR first runs, Starbench shows the agreement of your copy and asks you to accept it. It asks again if the terms or their path change, or if the program changes after you selected the file of the agreement yourself.</source>
         <translation>DeepSNR, ein eigenständiges Programm des Autors von StarNet2, das nicht Teil von Starbench ist, mindert das Rauschen des Bildes mit seinem neuronalen Netz. Starbench übergibt DeepSNR das Bild als 32-Bit-FITS-Datei in einem temporären Ordner, führt es aus und nimmt sein Ergebnis zurück; die Header-Schlüsselwörter bleiben die des Bildes. Es braucht das Kommandozeilenprogramm deepsnr.
 
 DeepSNR arbeitet mit gestretchten Bildern. Schalten Sie für ein lineares Bild „Lineares Bild“ ein: DeepSNR hellt dann jeden Kanal für sein Netz auf und kehrt das danach um, sodass auch das Ergebnis linear ist. DeepSNR nimmt nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Wert auf 0, bevor DeepSNR sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
 
-DeepSNR ist für Rauschen gemacht, das sich von Pixel zu Pixel ändert, wie in einem Stack vieler Aufnahmen; Rauschen, das über mehrere Pixel korreliert ist, etwa Walking Noise, gibt schlechte Ergebnisse. Es nimmt Farb- und Monobilder von mindestens 512 x 512 Pixeln. Modell 1 nimmt nur Farbbilder, und DeepSNR zählt ein Farbbild, dessen drei Kanäle gleich sind, als Mono. Es hat keine Einstellung für die Stärke der Minderung.
+DeepSNR ist für Rauschen gemacht, das sich von Pixel zu Pixel ändert, wie in einem Stack vieler Aufnahmen, nicht für Rauschen, das über mehrere Pixel korreliert ist, etwa Walking Noise. Es nimmt Farb- und Monobilder von mindestens 512 x 512 Pixeln. Modell 1 nimmt nur Farbbilder, und DeepSNR zählt ein Farbbild, dessen drei Kanäle gleich sind, als Mono. Es hat keine Einstellung für die Stärke der Minderung.
 
 Ein Lauf kann bei einem großen Bild Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt DeepSNR für Rückgängig und Wiederherstellen erneut auszuführen.
 
-DeepSNR hat eine eigene Lizenzvereinbarung, die Sie einmal annehmen: Bevor DeepSNR zum ersten Mal läuft, zeigt Starbench die Vereinbarung Ihrer Kopie und bittet Sie, sie anzunehmen, und fragt erst wieder, wenn sich ihre Bedingungen ändern.</translation>
+DeepSNR hat eine eigene Lizenzvereinbarung, die Sie einmal annehmen: Bevor DeepSNR zum ersten Mal läuft, zeigt Starbench die Vereinbarung Ihrer Kopie und bittet Sie, sie anzunehmen. Es fragt erneut, wenn sich die Bedingungen oder ihr Pfad ändern oder wenn sich das Programm ändert, nachdem Sie die Datei der Vereinbarung selbst ausgewählt haben.</translation>
     </message>
     <message>
         <source>Model</source>
@@ -32946,7 +32946,7 @@ Auf ein Bild angewendet, fügt der Prozess das Bild mit den genannten Feldern zu
 
 First the gains, channel by channel: every star in an overlap is measured in both fields at the same place of the grid, and the ratios of their light give the gains. A gain the stars do not pin to 2 % stays 1, and the console says so: narrowband fields with few stars are matched in their background only. Saturated and blended stars are left out. Then the backgrounds, with the gains: the differences of the fields in small cells of every overlap, stars masked, give a constant, a plane (the default) or a gently curved surface per field. A field whose overlaps lie on one side only cannot show its slope across: that slope stays 0, and the console names it.
 
-Reference: one field keeps its values, by default the one with the most overlaps; or none, and the corrections are 0 on average; or the stars of the star catalogue, whose spectra give how bright each field&apos;s stars should be. That measures each field&apos;s gain once more, so gains the overlaps cannot pin are found and groups of fields apart share one brightness; the mean gain stays 1. Each field needs an astrometric solution (the sky grid gives one) and at least 10 catalogue stars with a spectrum that it shows unsaturated; fields taken through a narrowband filter are refused, as are fields whose stars the catalogue cannot give (offline, without them stored): choose another reference then. Fields that hang together through no overlap are matched as groups of their own, with a warning. The console reports for every field its gain with its error and stars, its background and what was held, and for every overlap the step between its fields in units of the noise before and after, the figure Join Fields reports; a field that fits none of its neighbours is named.
+Reference: one field keeps its values, by default the one with the most overlaps; or none, and the corrections are 0 on average; or the stars of the star catalogue, whose spectra give how bright each field&apos;s stars should be. That measures each field&apos;s gain once more, so gains the overlaps cannot pin are found and groups of fields apart share one brightness; the mean gain stays 1. Each field needs an astrometric solution (the sky grid gives one) and at least 10 catalogue stars with a spectrum that it shows unsaturated; fields whose header names a narrowband filter are refused, as are fields whose stars the catalogue cannot give (offline, without them stored): choose another reference then. Fields that hang together through no overlap are matched as groups of their own, with a warning. The console reports for every field its gain with its error and stars, its background and what was held, and for every overlap the step between its fields in units of the noise before and after, the figure Join Fields reports; a field that fits none of its neighbours is named.
 
 Apply to All Fields corrects every chosen field, each in its own history. The whole solution is written into the step, so that undo and redo, a saved history and a process icon made of the step correct the fields without reading the others again: the icon dropped on any field of the same mosaic gives that field its own correction. The correction belongs to the whole field: switch a selection off first.
 
@@ -32955,7 +32955,7 @@ What overlaps cannot see stays: a gradient that all fields share. Join the field
 
 Zuerst die Verstärkungen, Kanal für Kanal: Jeder Stern in einer Überlappung wird in beiden Feldern an derselben Stelle des Rasters gemessen, und die Verhältnisse ihres Lichts ergeben die Verstärkungen. Eine Verstärkung, die die Sterne nicht auf 2 % genau festlegen, bleibt 1, und die Konsole sagt es: Schmalbandfelder mit wenigen Sternen werden nur in ihrem Hintergrund angeglichen. Gesättigte und überlagerte Sterne werden ausgelassen. Dann die Hintergründe, mit den Verstärkungen: Die Unterschiede der Felder in kleinen Zellen jeder Überlappung, Sterne maskiert, ergeben je Feld eine Konstante, eine Ebene (Standard) oder eine sanft gekrümmte Fläche. Ein Feld, dessen Überlappungen nur auf einer Seite liegen, kann seine Neigung quer dazu nicht zeigen: Diese Neigung bleibt 0, und die Konsole nennt sie.
 
-Referenz: Ein Feld behält seine Werte, standardmäßig das mit den meisten Überlappungen; oder keines, und die Korrekturen sind im Mittel 0; oder die Sterne des Sternkatalogs, deren Spektren angeben, wie hell die Sterne jedes Feldes sein sollten. Das misst die Verstärkung jedes Feldes ein weiteres Mal, sodass Verstärkungen, die die Überlappungen nicht festlegen können, gefunden werden und getrennte Gruppen von Feldern eine Helligkeit teilen; die mittlere Verstärkung bleibt 1. Jedes Feld braucht eine astrometrische Lösung (das Himmelsraster gibt eine) und mindestens 10 Katalogsterne mit Spektrum, die es ungesättigt zeigt; Felder, die durch einen Schmalbandfilter aufgenommen wurden, werden abgelehnt, ebenso Felder, deren Sterne der Katalog nicht liefern kann (offline, ohne gespeicherte Sterne): Wählen Sie dann eine andere Referenz. Felder, die über keine Überlappung zusammenhängen, werden als eigene Gruppen angeglichen, mit einer Warnung. Die Konsole meldet für jedes Feld seine Verstärkung mit ihrem Fehler und ihren Sternen, seinen Hintergrund und was festgehalten wurde, und für jede Überlappung die Stufe zwischen ihren Feldern in Einheiten des Rauschens vorher und nachher, dieselbe Zahl, die Felder zusammenfügen meldet; ein Feld, das zu keinem seiner Nachbarn passt, wird genannt.
+Referenz: Ein Feld behält seine Werte, standardmäßig das mit den meisten Überlappungen; oder keines, und die Korrekturen sind im Mittel 0; oder die Sterne des Sternkatalogs, deren Spektren angeben, wie hell die Sterne jedes Feldes sein sollten. Das misst die Verstärkung jedes Feldes ein weiteres Mal, sodass Verstärkungen, die die Überlappungen nicht festlegen können, gefunden werden und getrennte Gruppen von Feldern eine Helligkeit teilen; die mittlere Verstärkung bleibt 1. Jedes Feld braucht eine astrometrische Lösung (das Himmelsraster gibt eine) und mindestens 10 Katalogsterne mit Spektrum, die es ungesättigt zeigt; Felder, deren Header einen Schmalbandfilter nennt, werden abgelehnt, ebenso Felder, deren Sterne der Katalog nicht liefern kann (offline, ohne gespeicherte Sterne): Wählen Sie dann eine andere Referenz. Felder, die über keine Überlappung zusammenhängen, werden als eigene Gruppen angeglichen, mit einer Warnung. Die Konsole meldet für jedes Feld seine Verstärkung mit ihrem Fehler und ihren Sternen, seinen Hintergrund und was festgehalten wurde, und für jede Überlappung die Stufe zwischen ihren Feldern in Einheiten des Rauschens vorher und nachher, dieselbe Zahl, die Felder zusammenfügen meldet; ein Feld, das zu keinem seiner Nachbarn passt, wird genannt.
 
 Auf alle Felder anwenden korrigiert jedes gewählte Feld, jedes in seinem eigenen Verlauf. Die ganze Lösung wird in den Schritt geschrieben, sodass Rückgängig und Wiederherstellen, ein gespeicherter Verlauf und ein aus dem Schritt erstelltes Prozess-Symbol die Felder korrigieren, ohne die anderen erneut zu lesen: Das Symbol, auf ein beliebiges Feld desselben Mosaiks gezogen, gibt diesem Feld seine eigene Korrektur. Die Korrektur gehört zum ganzen Feld: Schalten Sie eine Auswahl zuvor aus.
 
@@ -36833,6 +36833,22 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Setzt Schwarz- und Weißpunkt im Histogramm und hellt die Mitteltöne mit einer glatten Kurve auf oder ab, die Schwarz und Weiß an ihrem Platz lässt.</translation>
     </message>
     <message>
+        <source>Changes the brightness of every pixel in two steps. First the black point and the white point choose the range of brightness to keep: values at or below the black point become black, values at or above the white point become white, and the values between them are spread over the whole range from black to white. Then a smooth curve brightens or darkens everything between black and white. Midtone sets how far from the black point towards the white point a value must lie to become middle grey. Black stays black and white stays white.
+
+This is the classic way to make a linear image, as it comes from stacking, visible. A small midtone value brightens the faint parts strongly; a black point slightly below the sky background darkens the background without cutting into faint detail. Pixels without a value stay without a value.
+
+Every colour channel is stretched with the same settings. Red, green and blue can each have a stretch of their own as well, with their own black point, midtone and white point: these act first, each on its channel, and the stretch of all channels then acts on what they give, as the curves of the single channels come before the curve of every channel in Curves. A channel whose own points are at their defaults (0, 0.5 and 1) has no stretch of its own, and an image of fewer than three channels has none; with more, the further channels have only the stretch of all channels. Each channel by itself is the earlier way of giving the channels their own points; settings stored with it keep their meaning, and Display Stretch hands over a stretch whose channels differ with it on.
+
+With the default settings the image is not changed, except that values below black or above white are clipped.</source>
+        <translation>Ändert die Helligkeit jedes Pixels in zwei Schritten. Zuerst wählen Schwarzpunkt und Weißpunkt den Helligkeitsbereich, der erhalten bleibt: Werte bei oder unter dem Schwarzpunkt werden schwarz, Werte bei oder über dem Weißpunkt werden weiß, und die Werte dazwischen werden über den ganzen Bereich von Schwarz bis Weiß gespreizt. Dann hellt eine glatte Kurve die Werte zwischen Schwarz und Weiß auf oder dunkelt sie ab. Mittelton gibt an, wie weit ein Wert vom Schwarzpunkt in Richtung Weißpunkt liegen muss, damit er zu mittlerem Grau wird. Schwarz bleibt schwarz und Weiß bleibt weiß.
+
+Das ist der klassische Weg, ein lineares Bild, wie es aus dem Stacking kommt, sichtbar zu machen. Ein kleiner Mitteltonwert hellt die schwachen Teile stark auf; ein Schwarzpunkt knapp unter dem Himmelshintergrund dunkelt den Hintergrund ab, ohne in schwaches Detail zu schneiden. Pixel ohne Wert bleiben ohne Wert.
+
+Jeder Farbkanal wird mit denselben Einstellungen gestretcht. Rot, Grün und Blau können zudem jeweils einen eigenen Stretch haben, mit eigenem Schwarzpunkt, Mittelton und Weißpunkt: Diese wirken zuerst, jeder auf seinen Kanal, und der Stretch aller Kanäle wirkt dann auf das, was sie ergeben, so wie in Kurven die Kurven der einzelnen Kanäle vor der Kurve aller Kanäle kommen. Ein Kanal, dessen eigene Punkte bei ihren Standardwerten (0, 0.5 und 1) stehen, hat keinen eigenen Stretch, und ein Bild mit weniger als drei Kanälen hat keinen; bei mehr haben die weiteren Kanäle nur den Stretch aller Kanäle. Jeder Kanal für sich ist der frühere Weg, den Kanälen eigene Punkte zu geben; mit ihm gespeicherte Einstellungen behalten ihre Bedeutung, und Anzeige-Stretch übergibt einen Stretch, dessen Kanäle sich unterscheiden, mit diesem Schalter ein.
+
+Mit den Standardeinstellungen wird das Bild nicht verändert, außer dass Werte unter Schwarz oder über Weiß beschnitten werden.</translation>
+    </message>
+    <message>
         <source>Black point</source>
         <translation>Schwarzpunkt</translation>
     </message>
@@ -36859,26 +36875,6 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
     <message>
         <source>Each channel by itself</source>
         <translation>Jeder Kanal für sich</translation>
-    </message>
-    <message>
-        <source>Changes the brightness of every pixel in two steps. First the black point and the white point choose the range of brightness to keep: values at or below the black point become black, values at or above the white point become white, and the values between them are spread over the whole range from black to white. Then a smooth curve brightens or darkens everything between black and white. Midtone sets how far from the black point towards the white point a value must lie to become middle grey. Black stays black and white stays white.
-
-This is the classic way to make a linear image, as it comes from stacking, visible. A small midtone value brightens the faint parts strongly; a black point slightly below the sky background darkens the background without cutting into faint detail. Pixels without a value stay without a value.
-
-Every colour channel is stretched with the same settings. Red, green and blue can each have a stretch of their own as well, with their own black point, midtone and white point: these act first, each on its channel, and the stretch of all channels then acts on what they give, as the curves of the single channels come before the curve of every channel in Curves. A channel whose own points are at their defaults (0, 0.5 and 1) has no stretch of its own, and an image of fewer than three channels has none; with more, the further channels have only the stretch of all channels. Each channel by itself is the earlier way of giving the channels their own points, kept so that settings stored with it keep their meaning.
-
-With the default settings the image is not changed, except that values below black or above white are clipped.</source>
-        <translation>Ändert die Helligkeit jedes Pixels in zwei Schritten. Zuerst wählen Schwarzpunkt und Weißpunkt den Helligkeitsbereich, der erhalten bleibt: Werte bei oder unter dem Schwarzpunkt werden schwarz, Werte bei oder über dem Weißpunkt werden weiß, und die Werte dazwischen werden über den ganzen Bereich von Schwarz bis Weiß gespreizt. Dann hellt eine glatte Kurve die Werte zwischen Schwarz und Weiß auf oder dunkelt sie ab. Mittelton gibt an, wie weit ein Wert vom Schwarzpunkt in Richtung Weißpunkt liegen muss, damit er zu mittlerem Grau wird. Schwarz bleibt schwarz und Weiß bleibt weiß.
-
-Das ist der klassische Weg, ein lineares Bild, wie es aus dem Stacking kommt, sichtbar zu machen. Ein kleiner Mitteltonwert hellt die schwachen Teile stark auf; ein Schwarzpunkt knapp unter dem Himmelshintergrund dunkelt den Hintergrund ab, ohne in schwaches Detail zu schneiden. Pixel ohne Wert bleiben ohne Wert.
-
-Jeder Farbkanal wird mit denselben Einstellungen gestretcht. Rot, Grün und Blau können zudem jeweils einen eigenen Stretch haben, mit eigenem Schwarzpunkt, Mittelton und Weißpunkt: Diese wirken zuerst, jeder auf seinen Kanal, und der Stretch aller Kanäle wirkt dann auf das, was sie ergeben, so wie in Kurven die Kurven der einzelnen Kanäle vor der Kurve aller Kanäle kommen. Ein Kanal, dessen eigene Punkte bei ihren Standardwerten (0, 0.5 und 1) stehen, hat keinen eigenen Stretch, und ein Bild mit weniger als drei Kanälen hat keinen; bei mehr haben die weiteren Kanäle nur den Stretch aller Kanäle. Jeder Kanal für sich ist der frühere Weg, den Kanälen eigene Punkte zu geben, beibehalten, damit mit ihm gespeicherte Einstellungen ihre Bedeutung behalten.
-
-Mit den Standardeinstellungen wird das Bild nicht verändert, außer dass Werte unter Schwarz oder über Weiß beschnitten werden.</translation>
-    </message>
-    <message>
-        <source>The earlier way of giving each channel its own points, kept so that settings stored with it keep their meaning. Off: Black point, Midtone and White point are those of all channels, after the single channels&apos; own stretches. On: those three are the red channel&apos;s, green and blue each have their own below, further channels take the red channel&apos;s and a mono image uses the red channel&apos;s; the single channels&apos; own stretches are not used.</source>
-        <translation>Der frühere Weg, jedem Kanal eigene Punkte zu geben, beibehalten, damit mit ihm gespeicherte Einstellungen ihre Bedeutung behalten. Aus: Schwarzpunkt, Mittelton und Weißpunkt sind die aller Kanäle, nach den eigenen Stretches der einzelnen Kanäle. Ein: Diese drei sind die des roten Kanals, Grün und Blau haben darunter jeweils eigene, weitere Kanäle nehmen die des roten Kanals, und ein Monobild verwendet die des roten Kanals; die eigenen Stretches der einzelnen Kanäle werden nicht verwendet.</translation>
     </message>
     <message>
         <source>Black point (green)</source>
@@ -36931,6 +36927,10 @@ Mit den Standardeinstellungen wird das Bild nicht verändert, außer dass Werte 
     <message>
         <source>Black point (red channel)</source>
         <translation>Schwarzpunkt (roter Kanal)</translation>
+    </message>
+    <message>
+        <source>The earlier way of giving each channel its own points. Settings stored with it keep their meaning, and Display Stretch hands over a stretch whose channels differ with it on. Off: Black point, Midtone and White point are those of all channels, after the single channels&apos; own stretches. On: those three are the red channel&apos;s, green and blue each have their own below, further channels take the red channel&apos;s and a mono image uses the red channel&apos;s; the single channels&apos; own stretches are not used.</source>
+        <translation>Der frühere Weg, jedem Kanal eigene Punkte zu geben. Mit ihm gespeicherte Einstellungen behalten ihre Bedeutung, und Anzeige-Stretch übergibt einen Stretch, dessen Kanäle sich unterscheiden, mit diesem Schalter ein. Aus: Schwarzpunkt, Mittelton und Weißpunkt sind die aller Kanäle, nach den eigenen Stretches der einzelnen Kanäle. Ein: Diese drei sind die des roten Kanals, Grün und Blau haben darunter jeweils eigene, weitere Kanäle nehmen die des roten Kanals, und ein Monobild verwendet die des roten Kanals; die eigenen Stretches der einzelnen Kanäle werden nicht verwendet.</translation>
     </message>
     <message>
         <source>The black point of the red channel&apos;s own stretch, which acts on that channel before the stretch of all channels. With its own points at 0, 0.5 and 1, the defaults, the channel has no stretch of its own; an image of fewer than three channels has none, and neither does one with Each channel by itself on.</source>
@@ -37803,18 +37803,6 @@ Das Ergebnis gilt als gestretchtes Bild, da ein Ausdruck die Helligkeit beliebig
         <translation>Schärft Sterne und Details mit BlurXTerminator von RC-Astro; es ist ein eigenständiges, kommerzielles Programm, das Sie installieren und lizenzieren.</translation>
     </message>
     <message>
-        <source>BlurXTerminator of RC Astro, a separate program that is not part of Starbench, corrects star shapes and sharpens stars and other details with its AI model. It expects a linear image, before any stretch. &quot;Correct only&quot; fixes star shapes (such as from tracking or optics) without sharpening; the sharpening parameters are then not used. Lunar/planetary mode is for images without stars, such as the Moon or a planet: it sharpens details only, with the PSF diameter given by hand, since there are no stars to measure the blur from. The RC-Astro command line documents no exception from the linear image for it.
-
-Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a temporary folder, runs it and takes its result back; header keywords stay those of the image. The tools take samples from 0 to 1 only: Starbench limits samples outside that range to it, and sets samples without a value to 0, before the tool sees them, and says after the step how many it changed and the highest and lowest.
-
-The RC-Astro command line downloads its AI models from RC Astro the first time it needs them; Starbench downloads nothing and does not handle licences. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
-        <translation>BlurXTerminator von RC Astro, ein eigenständiges Programm, das nicht Teil von Starbench ist, korrigiert Sternformen und schärft Sterne und andere Details mit seinem KI-Modell. Es erwartet ein lineares Bild, vor jedem Stretch. „Nur korrigieren“ korrigiert Sternformen (etwa durch Nachführung oder Optik), ohne zu schärfen; die Schärfungsparameter werden dann nicht verwendet. Mond-/Planetenmodus ist für Bilder ohne Sterne, etwa den Mond oder einen Planeten: Er schärft nur Details, mit dem von Hand angegebenen PSF-Durchmesser, da es keine Sterne gibt, an denen sich die Unschärfe messen ließe. Die Kommandozeile von RC-Astro dokumentiert dafür keine Ausnahme vom linearen Bild.
-
-Starbench übergibt das Bild der Kommandozeile von RC-Astro als 32-Bit-FITS-Datei in einem temporären Ordner, führt sie aus und übernimmt ihr Ergebnis; die Header-Schlüsselwörter bleiben die des Bildes. Die Werkzeuge nehmen nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Inhalt auf 0, bevor das Werkzeug sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
-
-Die Kommandozeile von RC-Astro lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter; Starbench lädt nichts herunter und verwaltet keine Lizenzen. Ein Lauf kann ohne Grafikkarte Minuten dauern und lässt sich nicht in der Vorschau zeigen. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
-    </message>
-    <message>
         <source>Correct only</source>
         <translation>Nur korrigieren</translation>
     </message>
@@ -37857,6 +37845,18 @@ Die Kommandozeile von RC-Astro lädt ihre KI-Modelle beim ersten Bedarf von RC A
     <message>
         <source>Deconvolution (BlurXTerminator)</source>
         <translation>Dekonvolution (BlurXTerminator)</translation>
+    </message>
+    <message>
+        <source>BlurXTerminator of RC Astro, a separate program that is not part of Starbench, corrects star shapes and sharpens stars and other details with its AI model. It expects a linear image, before any stretch. &quot;Correct only&quot; fixes star shapes (such as from tracking or optics) without sharpening; the sharpening parameters are then not used. Lunar/planetary mode is for images without stars, such as the Moon or a planet: it sharpens details only, with the PSF diameter given by hand, since there are no stars to measure the blur from. The RC-Astro command line documents no exception from the linear image for it.
+
+Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a temporary folder, runs it and takes its result back; header keywords stay those of the image. The tools take samples from 0 to 1 only: Starbench limits samples outside that range to it, and sets samples without a value to 0, before the tool sees them, and says after the step how many it changed and the highest and lowest.
+
+The RC-Astro command line downloads its AI models from RC Astro the first time it needs them. Starbench downloads nothing and neither activates nor stores a licence; it asks the tool which model versions your licence covers. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
+        <translation>BlurXTerminator von RC Astro, ein eigenständiges Programm, das nicht Teil von Starbench ist, korrigiert Sternformen und schärft Sterne und andere Details mit seinem KI-Modell. Es erwartet ein lineares Bild, vor jedem Stretch. „Nur korrigieren“ korrigiert Sternformen (etwa durch Nachführung oder Optik), ohne zu schärfen; die Schärfungsparameter werden dann nicht verwendet. Mond-/Planetenmodus ist für Bilder ohne Sterne, etwa den Mond oder einen Planeten: Er schärft nur Details, mit dem von Hand angegebenen PSF-Durchmesser, da es keine Sterne gibt, an denen sich die Unschärfe messen ließe. Die Kommandozeile von RC-Astro dokumentiert dafür keine Ausnahme vom linearen Bild.
+
+Starbench übergibt das Bild der Kommandozeile von RC-Astro als 32-Bit-FITS-Datei in einem temporären Ordner, führt sie aus und übernimmt ihr Ergebnis; die Header-Schlüsselwörter bleiben die des Bildes. Die Werkzeuge nehmen nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Inhalt auf 0, bevor das Werkzeug sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
+
+Die Kommandozeile von RC-Astro lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter. Starbench lädt nichts herunter und aktiviert und speichert keine Lizenz; es fragt das Werkzeug, welche Modellversionen Ihre Lizenz abdeckt. Ein Lauf kann ohne Grafikkarte Minuten dauern und lässt sich nicht in der Vorschau zeigen. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
     </message>
     <message>
         <source>Only corrects star shapes, without sharpening; the other parameters except the model version, tile overlap and device are then not used.</source>
@@ -37946,24 +37946,24 @@ Die Kommandozeile von RC-Astro lädt ihre KI-Modelle beim ersten Bedarf von RC A
         <translation>Mindert Rauschen mit NoiseXTerminator von RC-Astro; es ist ein eigenständiges, kommerzielles Programm, das Sie installieren und lizenzieren.</translation>
     </message>
     <message>
-        <source>NoiseXTerminator of RC Astro, a separate program that is not part of Starbench, reduces the noise of the image with its AI model. It works on linear and stretched images and does not stretch them. One strength serves the whole image; intensity/colour separation gives the noise of the intensity and that of the colour strengths of their own, frequency separation the fine and the coarse noise, and both together all four.
-
-Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a temporary folder, runs it and takes its result back; header keywords stay those of the image. The tools take samples from 0 to 1 only: Starbench limits samples outside that range to it, and sets samples without a value to 0, before the tool sees them, and says after the step how many it changed and the highest and lowest.
-
-The RC-Astro command line downloads its AI models from RC Astro the first time it needs them; Starbench downloads nothing and does not handle licences. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
-        <translation>NoiseXTerminator von RC Astro, ein eigenständiges Programm, das nicht Teil von Starbench ist, mindert das Rauschen des Bildes mit seinem KI-Modell. Es arbeitet mit linearen und gestretchten Bildern und stretcht sie nicht. Eine Stärke gilt für das ganze Bild; die Trennung von Intensität und Farbe gibt dem Rauschen der Intensität und dem der Farbe eigene Stärken, die Frequenztrennung dem feinen und dem groben Rauschen, und beide zusammen allen vieren.
-
-Starbench übergibt das Bild der RC-Astro-Kommandozeile als 32-Bit-FITS-Datei in einem temporären Ordner, führt sie aus und nimmt ihr Ergebnis zurück; die Header-Schlüsselwörter bleiben die des Bildes. Die Werkzeuge nehmen nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Wert auf 0, bevor das Werkzeug sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
-
-Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter; Starbench lädt nichts herunter und kümmert sich nicht um Lizenzen. Ein Lauf kann ohne Grafikkarte Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
-    </message>
-    <message>
         <source>Denoise</source>
         <translation>Entrauschen</translation>
     </message>
     <message>
         <source>Noise Reduction (NoiseXTerminator)</source>
         <translation>Rauschminderung (NoiseXTerminator)</translation>
+    </message>
+    <message>
+        <source>NoiseXTerminator of RC Astro, a separate program that is not part of Starbench, reduces the noise of the image with its AI model. It works on linear and stretched images and does not stretch them. One strength serves the whole image; intensity/colour separation gives the noise of the intensity and that of the colour strengths of their own, frequency separation the fine and the coarse noise, and both together all four.
+
+Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a temporary folder, runs it and takes its result back; header keywords stay those of the image. The tools take samples from 0 to 1 only: Starbench limits samples outside that range to it, and sets samples without a value to 0, before the tool sees them, and says after the step how many it changed and the highest and lowest.
+
+The RC-Astro command line downloads its AI models from RC Astro the first time it needs them. Starbench downloads nothing and neither activates nor stores a licence; it asks the tool which model versions your licence covers. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
+        <translation>NoiseXTerminator von RC Astro, ein eigenständiges Programm, das nicht Teil von Starbench ist, mindert das Rauschen des Bildes mit seinem KI-Modell. Es arbeitet mit linearen und gestretchten Bildern und stretcht sie nicht. Eine Stärke gilt für das ganze Bild; die Trennung von Intensität und Farbe gibt dem Rauschen der Intensität und dem der Farbe eigene Stärken, die Frequenztrennung dem feinen und dem groben Rauschen, und beide zusammen allen vieren.
+
+Starbench übergibt das Bild der RC-Astro-Kommandozeile als 32-Bit-FITS-Datei in einem temporären Ordner, führt sie aus und nimmt ihr Ergebnis zurück; die Header-Schlüsselwörter bleiben die des Bildes. Die Werkzeuge nehmen nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Wert auf 0, bevor das Werkzeug sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
+
+Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter. Starbench lädt nichts herunter und aktiviert und speichert keine Lizenz; es fragt das Werkzeug, welche Modellversionen Ihre Lizenz abdeckt. Ein Lauf kann ohne Grafikkarte Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
     </message>
     <message>
         <source>Intensity/colour separation</source>
@@ -38141,12 +38141,12 @@ Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro
 
 Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a temporary folder, runs it and takes its result back; header keywords stay those of the image. The tools take samples from 0 to 1 only: Starbench limits samples outside that range to it, and sets samples without a value to 0, before the tool sees them, and says after the step how many it changed and the highest and lowest.
 
-The RC-Astro command line downloads its AI models from RC Astro the first time it needs them; Starbench downloads nothing and does not handle licences. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
+The RC-Astro command line downloads its AI models from RC Astro the first time it needs them. Starbench downloads nothing and neither activates nor stores a licence; it asks the tool which model versions your licence covers. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
         <translation>StarXTerminator von RC Astro, ein eigenständiges Programm, das nicht Teil von Starbench ist, entfernt die Sterne des Bildes mit seinem KI-Modell. Es arbeitet mit linearen und gestretchten Bildern. Das Ergebnis ist das sternlose Bild oder nur die Sterne, die StarXTerminator als Bild minus sternloses Bild schreibt (Sterne, abgezogen) oder als Ebene für den Mischmodus Negativ multiplizieren, sodass 1 - (1 - sternlos) (1 - Sterne) das Bild zurückgibt (Sterne, negativ multipliziert).
 
 Starbench übergibt das Bild der RC-Astro-Kommandozeile als 32-Bit-FITS-Datei in einem temporären Ordner, führt sie aus und nimmt ihr Ergebnis zurück; die Header-Schlüsselwörter bleiben die des Bildes. Die Werkzeuge nehmen nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Wert auf 0, bevor das Werkzeug sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
 
-Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter; Starbench lädt nichts herunter und kümmert sich nicht um Lizenzen. Ein Lauf kann ohne Grafikkarte Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
+Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter. Starbench lädt nichts herunter und aktiviert und speichert keine Lizenz; es fragt das Werkzeug, welche Modellversionen Ihre Lizenz abdeckt. Ein Lauf kann ohne Grafikkarte Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
     </message>
     <message>
         <source>Result</source>
@@ -40525,6 +40525,22 @@ Galaxienkerne und helle Knoten von Nebeln können wie Sterne aussehen. Sie werde
         <translation>Stretcht ein Bild nur aus Sternen, wie eine Sternentfernung es hinterlässt, mit einer starken Kurve, die schwache Sterne anhebt und helle Kerne unter Weiß hält.</translation>
     </message>
     <message>
+        <source>Brightens the stars that a star removal took out of a linear image, before they are put back onto the stretched image without stars (screen blending). One curve does it: it rises steeply from black, which lifts faint stars and the faint wings of bright ones, and flattens towards white, so that the cores of bright stars are compressed rather than clipped. Amount sets how steep it starts, Profile hardness how sharply the stars fall off towards the sky.
+
+With Profile hardness at 1 the curve is the midtone curve of Histogram Stretch with the black point at 0 and the white point at 1; no black point is set, because the background of an image of stars alone is black already. Automatic preview applies the curve to individual pixels from 50 % zoom upwards and to block means below that. Values below 0 become black, values above 1 white, and pixels without a value stay without a value.
+
+Every colour channel gets the same curve, which turns bright stars paler. Colour keeping mixes in a result that stretches the brightness of each pixel and keeps the ratios between its channels. Where a channel would exceed white, the colour fades just enough to keep the core bright. Shadow falloff weakens Colour keeping in the dark parts, where it would strengthen colour noise. At their defaults the colour settings change nothing.
+
+For still stronger colours in the stars, follow with Saturation; for a green cast, with SCNR. The curve follows Star Stretch of Seti Astro Suite Pro by Franklin Marek (GPL-3.0). The colour settings follow VeraLux StarComposer by Riccardo Paterniti.</source>
+        <translation>Hellt die Sterne auf, die eine Sternentfernung aus einem linearen Bild herausgenommen hat, bevor sie auf das gestretchte Bild ohne Sterne zurückgesetzt werden (Mischmodus Negativ multiplizieren). Eine Kurve erledigt das: Sie steigt steil aus dem Schwarz an, was schwache Sterne und die schwachen Flügel heller Sterne anhebt, und flacht zum Weiß hin ab, sodass die Kerne heller Sterne komprimiert statt beschnitten werden. Menge legt fest, wie steil sie beginnt, Profilhärte, wie scharf die Sterne zum Himmel hin abfallen.
+
+Mit Profilhärte 1 ist die Kurve die Mitteltonkurve von Histogramm-Stretch mit dem Schwarzpunkt bei 0 und dem Weißpunkt bei 1; es wird kein Schwarzpunkt gesetzt, weil der Hintergrund eines Bildes nur aus Sternen bereits schwarz ist. Die automatische Vorschau wendet die Kurve ab 50 % Zoom auf einzelne Pixel an, darunter auf Blockmittelwerte. Werte unter 0 werden schwarz, Werte über 1 weiß, und Pixel ohne Wert bleiben ohne Wert.
+
+Jeder Farbkanal erhält dieselbe Kurve, was helle Sterne blasser macht. Die Farberhaltung mischt ein Ergebnis bei, das die Helligkeit jedes Pixels stretcht und die Verhältnisse zwischen den Farbkanälen bewahrt. Würde ein Kanal Weiß überschreiten, sinkt die Sättigung gerade so weit, dass der Sternkern hell bleibt. Der Schattenabfall schwächt die Farberhaltung in den dunklen Bereichen ab, wo sie das Farbrauschen verstärken würde. Mit ihren Standardwerten ändern die Farbeinstellungen nichts.
+
+Für noch kräftigere Sternfarben wenden Sie danach Sättigung an, bei einem Grünstich SCNR. Die Kurve folgt Star Stretch aus Seti Astro Suite Pro von Franklin Marek (GPL-3.0). Die Farbeinstellungen folgen VeraLux StarComposer von Riccardo Paterniti.</translation>
+    </message>
+    <message>
         <source>Profile hardness</source>
         <translation>Profilhärte</translation>
     </message>
@@ -40557,22 +40573,6 @@ Galaxienkerne und helle Knoten von Nebeln können wie Sterne aussehen. Sie werde
         <translation>Menge</translation>
     </message>
     <message>
-        <source>Brightens the stars that a star removal took out of a linear image, before they are put back onto the stretched image without stars (screen blending). One curve does it: it rises steeply from black, which lifts faint stars and the faint wings of bright ones, and flattens towards white, so that the cores of bright stars are compressed rather than clipped. Amount sets how steep it starts, Profile hardness how sharply the stars fall off towards the sky.
-
-With Profile hardness at 1 the curve is the midtone curve of Histogram Stretch with the black point at 0 and the white point at 1; no black point is set, because the background of an image of stars alone is black already. Automatic preview applies the curve to individual pixels from 50 % zoom upwards and to block means below that. Values below 0 become black, values above 1 white, and pixels without a value stay without a value.
-
-Every colour channel gets the same curve, which turns bright stars paler. Colour keeping mixes in a result that stretches the brightness of each pixel and keeps the ratios between its channels. Where a channel would exceed white, the colour fades just enough to keep the core bright. Shadow falloff weakens Colour keeping in the dark parts, where it would strengthen colour noise. At their defaults the colour settings change nothing.
-
-For still stronger colours in the stars, follow with Saturation; for a green cast, with SCNR. The curve follows Star Stretch of Seti Astro Suite Pro by Franklin Marek (GPL-3.0); the amount means the same there. The colour settings follow VeraLux StarComposer by Riccardo Paterniti.</source>
-        <translation>Hellt die Sterne auf, die eine Sternentfernung aus einem linearen Bild herausgenommen hat, bevor sie auf das gestretchte Bild ohne Sterne zurückgesetzt werden (Mischmodus Negativ multiplizieren). Eine Kurve erledigt das: Sie steigt steil aus dem Schwarz an, was schwache Sterne und die schwachen Flügel heller Sterne anhebt, und flacht zum Weiß hin ab, sodass die Kerne heller Sterne komprimiert statt beschnitten werden. Menge legt fest, wie steil sie beginnt, Profilhärte, wie scharf die Sterne zum Himmel hin abfallen.
-
-Mit Profilhärte 1 ist die Kurve die Mitteltonkurve von Histogramm-Stretch mit dem Schwarzpunkt bei 0 und dem Weißpunkt bei 1; es wird kein Schwarzpunkt gesetzt, weil der Hintergrund eines Bildes nur aus Sternen bereits schwarz ist. Die automatische Vorschau wendet die Kurve ab 50 % Zoom auf einzelne Pixel an, darunter auf Blockmittelwerte. Werte unter 0 werden schwarz, Werte über 1 weiß, und Pixel ohne Wert bleiben ohne Wert.
-
-Jeder Farbkanal erhält dieselbe Kurve, was helle Sterne blasser macht. Die Farberhaltung mischt ein Ergebnis bei, das die Helligkeit jedes Pixels stretcht und die Verhältnisse zwischen den Farbkanälen bewahrt. Würde ein Kanal Weiß überschreiten, sinkt die Sättigung gerade so weit, dass der Sternkern hell bleibt. Der Schattenabfall schwächt die Farberhaltung in den dunklen Bereichen ab, wo sie das Farbrauschen verstärken würde. Mit ihren Standardwerten ändern die Farbeinstellungen nichts.
-
-Für noch kräftigere Sternfarben wenden Sie danach Sättigung an, bei einem Grünstich SCNR. Die Kurve folgt Star Stretch aus Seti Astro Suite Pro von Franklin Marek (GPL-3.0); die Menge bedeutet dort dasselbe. Die Farbeinstellungen folgen VeraLux StarComposer von Riccardo Paterniti.</translation>
-    </message>
-    <message>
         <source>How strongly faint stars are lifted. The curve starts from black 3 to the power of the amount times as steep as the image (at 5, 243 times) and flattens towards white. 0 leaves the image as it is; 4 to 6 suits most images of stars from a linear image.</source>
         <translation>Wie stark schwache Sterne angehoben werden. Die Kurve beginnt im Schwarz 3 hoch Menge mal so steil wie das Bild (bei 5 243-mal) und flacht zum Weiß hin ab. 0 lässt das Bild, wie es ist; 4 bis 6 passt für die meisten Bilder von Sternen aus einem linearen Bild.</translation>
     </message>
@@ -40596,7 +40596,7 @@ The stars alone come in two forms, both written by StarNet2: subtracted (stars =
 
 A run can take minutes and cannot be previewed. The history keeps the result instead of running StarNet2 again for undo and redo.
 
-StarNet2 comes with a licence agreement of its own, which you accept once: before StarNet2 first runs, Starbench shows the agreement of your copy and asks you to accept it, and asks again only when its terms change.</source>
+StarNet2 comes with a licence agreement of its own, which you accept once: before StarNet2 first runs, Starbench shows the agreement of your copy and asks you to accept it. It asks again if the terms or their path change, or if the program changes after you selected the file of the agreement yourself.</source>
         <translation>StarNet2, ein eigenständiges Programm, das nicht Teil von Starbench ist, entfernt die Sterne des Bildes mit seinem neuronalen Netz. Starbench übergibt StarNet2 das Bild als 32-Bit-FITS-Datei in einem temporären Ordner, führt es aus und nimmt sein Ergebnis zurück: das sternlose Bild oder die Sterne allein. Die Header-Schlüsselwörter bleiben die des Bildes. Es braucht das Kommandozeilenprogramm starnet2 von StarNet2 2.6 oder neuer.
 
 StarNet2 arbeitet mit gestretchten Bildern. Für ein lineares Bild schalten Sie „Lineares Bild“ ein: StarNet2 hellt das Bild dann für sein Netz auf und macht das danach rückgängig, sodass auch das Ergebnis linear ist. StarNet2 nimmt nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Wert auf 0, bevor StarNet2 sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten. Das Bild muss mindestens 512 x 512 Pixel groß sein (256 x 256 mit Hochskalieren).
@@ -40605,7 +40605,7 @@ Die Sterne allein gibt es in zwei Formen, beide von StarNet2 geschrieben: subtra
 
 Ein Lauf kann Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt StarNet2 für Rückgängig und Wiederherstellen erneut auszuführen.
 
-StarNet2 kommt mit einer eigenen Lizenzvereinbarung, die Sie einmal annehmen: Bevor StarNet2 zum ersten Mal läuft, zeigt Starbench die Vereinbarung Ihrer Kopie und bittet Sie, sie anzunehmen, und fragt erst wieder, wenn sich ihre Bedingungen ändern.</translation>
+StarNet2 kommt mit einer eigenen Lizenzvereinbarung, die Sie einmal annehmen: Bevor StarNet2 zum ersten Mal läuft, zeigt Starbench die Vereinbarung Ihrer Kopie und bittet Sie, sie anzunehmen. Es fragt erneut, wenn sich die Bedingungen oder ihr Pfad ändern oder wenn sich das Programm ändert, nachdem Sie die Datei der Vereinbarung selbst ausgewählt haben.</translation>
     </message>
     <message>
         <source>Result</source>
@@ -40679,22 +40679,6 @@ StarNet2 kommt mit einer eigenen Lizenzvereinbarung, die Sie einmal annehmen: Be
         <translation>Stretcht ein lineares Bild nach der Statistik seines Himmels: den Schwarzpunkt einige Rauschbreiten darunter und den Himmel auf eine gewählte Helligkeit gebracht.</translation>
     </message>
     <message>
-        <source>Makes a linear image, as it comes from stacking, visible in one step. It measures the sky of each colour channel: its typical brightness (the median of the samples above 0) and its noise, measured on the darker half of those samples, which stars and nebulae do not reach. The black point goes Shadow clipping noise widths below the sky, but never below the darkest sample; then the midtone curve of Histogram Stretch, with the white point at 1, brings the sky to exactly Background target.
-
-Channels says how colour images are stretched. Each on its own gives every channel its own black point and curve, which makes the background neutral grey. Linked stretches all channels alike and keeps the colour balance, including a colour cast. Luminance stretches the brightness of each pixel and multiplies its colour channels by one factor, which keeps the colours of the linear image and gives strong colour; Colour keeping mixes that with the linked stretch. A mono image gives the same result in every mode.
-
-Unlike Auto Stretch, which leaves an image whose background is already at the target or brighter as it is, this process always brings the sky to the target, darker as well as brighter, and says so when it darkens. It reports the black point and midtone it found, and how many samples above 0 lie at or below the black point: those become black, and what they held is lost. Its window shows that share before Apply, below Shadow clipping. Values above 1 become white, and pixels without a value stay without a value. It stops with a message, and leaves the image unchanged, if no sample is above 0 or if the sky is at or above 1 (the image is not scaled to the range 0 to 1).
-
-The method follows Statistical Stretch of Seti Astro Suite Pro by Franklin Marek (GPL-3.0). Its black point setting counts in a narrower noise width, so the default 5 here clips less than its 5, which lies about as far below the sky as 3 here.</source>
-        <translation>Macht ein lineares Bild, wie es aus dem Stacking kommt, in einem Schritt sichtbar. Er misst den Himmel jedes Farbkanals: seine typische Helligkeit (den Median der Werte über 0) und sein Rauschen, gemessen an der dunkleren Hälfte dieser Werte, die Sterne und Nebel nicht erreichen. Der Schwarzpunkt kommt Schattenbeschnitt Rauschbreiten unter den Himmel, aber nie unter den dunkelsten Wert; dann bringt die Mitteltonkurve von Histogramm-Stretch, mit dem Weißpunkt bei 1, den Himmel genau auf Hintergrundziel.
-
-Kanäle sagt, wie Farbbilder gestretcht werden. Jeder für sich gibt jedem Kanal seinen eigenen Schwarzpunkt und seine eigene Kurve, was den Hintergrund neutral grau macht. Gekoppelt stretcht alle Kanäle gleich und erhält die Farbbalance, einschließlich eines Farbstichs. Luminanz stretcht die Helligkeit jedes Pixels und multipliziert seine Farbkanäle mit einem Faktor, was die Farben des linearen Bildes erhält und kräftige Farbe gibt; Farberhalt mischt das mit dem gekoppelten Stretch. Ein Monobild ergibt in jedem Modus dasselbe Ergebnis.
-
-Anders als Auto-Stretch, der ein Bild, dessen Hintergrund schon beim Ziel oder heller liegt, lässt, wie es ist, bringt dieser Prozess den Himmel immer auf das Ziel, dunkler wie heller, und sagt es, wenn er abdunkelt. Er meldet den gefundenen Schwarzpunkt und Mittelton und wie viele Werte über 0 bei oder unter dem Schwarzpunkt liegen: Diese werden schwarz, und was sie enthielten, geht verloren. Sein Fenster zeigt diesen Anteil vor Anwenden, unter Schattenbeschnitt. Werte über 1 werden weiß, und Pixel ohne Wert bleiben ohne Wert. Er hält mit einer Meldung an und lässt das Bild unverändert, wenn kein Wert über 0 liegt oder wenn der Himmel bei oder über 1 liegt (das Bild ist nicht auf den Bereich 0 bis 1 skaliert).
-
-Die Methode folgt Statistical Stretch aus Seti Astro Suite Pro von Franklin Marek (GPL-3.0). Dessen Schwarzpunkt-Einstellung zählt in einer schmaleren Rauschbreite, daher beschneidet der Standard 5 hier weniger als dessen 5, die etwa so weit unter dem Himmel liegt wie 3 hier.</translation>
-    </message>
-    <message>
         <source>Background target</source>
         <translation>Hintergrundziel</translation>
     </message>
@@ -40707,8 +40691,24 @@ Die Methode folgt Statistical Stretch aus Seti Astro Suite Pro von Franklin Mare
         <translation>Schattenbeschnitt</translation>
     </message>
     <message>
-        <source>How far below the sky the black point lies, in noise widths: standard deviations of the sky&apos;s noise, measured on the darker half of the samples above 0. Smaller values clip more of the noise to black and give a darker, harder background; larger values give a softer one. At 5 next to nothing of plain noise is clipped. The black point never goes below the darkest sample above 0. Statistical Stretch of Seti Astro Suite Pro counts in a narrower width: its value times 0.59 gives the value here (its 5 is about 3).</source>
-        <translation>Wie weit unter dem Himmel der Schwarzpunkt liegt, in Rauschbreiten: Standardabweichungen des Himmelsrauschens, gemessen an der dunkleren Hälfte der Werte über 0. Kleinere Werte beschneiden mehr vom Rauschen auf Schwarz und geben einen dunkleren, härteren Hintergrund; größere geben einen weicheren. Bei 5 wird von reinem Rauschen so gut wie nichts beschnitten. Der Schwarzpunkt geht nie unter den dunkelsten Wert über 0. Statistical Stretch aus Seti Astro Suite Pro zählt in einer schmaleren Breite: Dessen Wert mal 0.59 ergibt den Wert hier (dessen 5 ist etwa 3).</translation>
+        <source>Makes a linear image, as it comes from stacking, visible in one step. It measures the sky of each colour channel: its typical brightness (the median of the samples above 0) and its noise, measured on the darker half of those samples, which stars and nebulae do not reach. The black point goes Shadow clipping noise widths below the sky, but never below the darkest sample; then the midtone curve of Histogram Stretch, with the white point at 1, brings the sky to exactly Background target.
+
+Channels says how colour images are stretched. Each on its own gives every channel its own black point and curve, which makes the background neutral grey. Linked stretches all channels alike and keeps the colour balance, including a colour cast. Luminance stretches the brightness of each pixel and multiplies its colour channels by one factor, which keeps the colours of the linear image and gives strong colour; Colour keeping mixes that with the linked stretch. A mono image gives the same result in every mode.
+
+Unlike Auto Stretch, which leaves an image whose background is already at the target or brighter as it is, this process always brings the sky to the target, darker as well as brighter, and says so when it darkens. It reports the black point and midtone it found, and how many samples above 0 lie at or below the black point: those become black, and what they held is lost. Its window shows that share before Apply, below Shadow clipping. Values above 1 become white, and pixels without a value stay without a value. It stops with a message, and leaves the image unchanged, if no sample is above 0 or if the sky is at or above 1 (the image is not scaled to the range 0 to 1).
+
+The method follows Statistical Stretch of Seti Astro Suite Pro by Franklin Marek (GPL-3.0).</source>
+        <translation>Macht ein lineares Bild, wie es aus dem Stacking kommt, in einem Schritt sichtbar. Er misst den Himmel jedes Farbkanals: seine typische Helligkeit (den Median der Werte über 0) und sein Rauschen, gemessen an der dunkleren Hälfte dieser Werte, die Sterne und Nebel nicht erreichen. Der Schwarzpunkt kommt Schattenbeschnitt Rauschbreiten unter den Himmel, aber nie unter den dunkelsten Wert; dann bringt die Mitteltonkurve von Histogramm-Stretch, mit dem Weißpunkt bei 1, den Himmel genau auf Hintergrundziel.
+
+Kanäle sagt, wie Farbbilder gestretcht werden. Jeder für sich gibt jedem Kanal seinen eigenen Schwarzpunkt und seine eigene Kurve, was den Hintergrund neutral grau macht. Gekoppelt stretcht alle Kanäle gleich und erhält die Farbbalance, einschließlich eines Farbstichs. Luminanz stretcht die Helligkeit jedes Pixels und multipliziert seine Farbkanäle mit einem Faktor, was die Farben des linearen Bildes erhält und kräftige Farbe gibt; Farberhalt mischt das mit dem gekoppelten Stretch. Ein Monobild ergibt in jedem Modus dasselbe Ergebnis.
+
+Anders als Auto-Stretch, der ein Bild, dessen Hintergrund schon beim Ziel oder heller liegt, lässt, wie es ist, bringt dieser Prozess den Himmel immer auf das Ziel, dunkler wie heller, und sagt es, wenn er abdunkelt. Er meldet den gefundenen Schwarzpunkt und Mittelton und wie viele Werte über 0 bei oder unter dem Schwarzpunkt liegen: Diese werden schwarz, und was sie enthielten, geht verloren. Sein Fenster zeigt diesen Anteil vor Anwenden, unter Schattenbeschnitt. Werte über 1 werden weiß, und Pixel ohne Wert bleiben ohne Wert. Er hält mit einer Meldung an und lässt das Bild unverändert, wenn kein Wert über 0 liegt oder wenn der Himmel bei oder über 1 liegt (das Bild ist nicht auf den Bereich 0 bis 1 skaliert).
+
+Die Methode folgt Statistical Stretch aus Seti Astro Suite Pro von Franklin Marek (GPL-3.0).</translation>
+    </message>
+    <message>
+        <source>How far below the sky the black point lies, in noise widths: standard deviations of the sky&apos;s noise, measured on the darker half of the samples above 0. Smaller values clip more of the noise to black and give a darker, harder background; larger values give a softer one. At 5 next to nothing of plain noise is clipped. The black point never goes below the darkest sample above 0.</source>
+        <translation>Wie weit unter dem Himmel der Schwarzpunkt liegt, in Rauschbreiten: Standardabweichungen des Himmelsrauschens, gemessen an der dunkleren Hälfte der Werte über 0. Kleinere Werte beschneiden mehr vom Rauschen auf Schwarz und geben einen dunkleren, härteren Hintergrund; größere geben einen weicheren. Bei 5 wird von reinem Rauschen so gut wie nichts beschnitten. Der Schwarzpunkt geht nie unter den dunkelsten Wert über 0.</translation>
     </message>
     <message>
         <source>sigma</source>

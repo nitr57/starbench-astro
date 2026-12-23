@@ -76,7 +76,8 @@ class StarnetStarRemoval final : public Bridge {
             "instead of running StarNet2 again for undo and redo.\n\n"
             "StarNet2 comes with a licence agreement of its own, which you accept once: before "
             "StarNet2 first runs, Starbench shows the agreement of your copy and asks you to "
-            "accept it, and asks again only when its terms change.";
+            "accept it. It asks again if the terms or their path change, or if the program "
+            "changes after you selected the file of the agreement yourself.";
         declaration.external_tool = "starnet";
         declaration.keeps_size = true;
         // A reduced preview would mislead: another program judges the pixels.

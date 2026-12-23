@@ -75,15 +75,16 @@ class DeepsnrNoiseReduction final : public Bridge {
             "before DeepSNR sees them, and says after the step how many it changed and the "
             "highest and lowest.\n\n"
             "DeepSNR is made for noise that changes from pixel to pixel, as in a stack of many "
-            "frames; noise that is correlated over several pixels, such as walking noise, gives "
-            "poor results. It takes colour and mono images of at least 512 x 512 pixels. Model "
-            "1 takes colour images only, and DeepSNR counts a colour image whose three channels "
-            "are equal as mono. It has no setting for the strength of the reduction.\n\n"
+            "frames, not for noise that is correlated over several pixels, such as walking noise. "
+            "It takes colour and mono images of at least 512 x 512 pixels. Model 1 takes colour "
+            "images only, and DeepSNR counts a colour image whose three channels are equal as "
+            "mono. It has no setting for the strength of the reduction.\n\n"
             "A run can take minutes on a large image and cannot be previewed. The history keeps "
             "the result instead of running DeepSNR again for undo and redo.\n\n"
             "DeepSNR comes with a licence agreement of its own, which you accept once: before "
             "DeepSNR first runs, Starbench shows the agreement of your copy and asks you to "
-            "accept it, and asks again only when its terms change.";
+            "accept it. It asks again if the terms or their path change, or if the program "
+            "changes after you selected the file of the agreement yourself.";
         declaration.external_tool = "deepsnr";
         declaration.keeps_size = true;
         // A reduced preview would mislead: another program judges the pixels.

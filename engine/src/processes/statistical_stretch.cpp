@@ -161,8 +161,7 @@ ProcessDeclaration statistical_stretch_declaration() {
         "scaled to the range 0 to 1).\n"
         "\n"
         "The method follows Statistical Stretch of Seti Astro Suite Pro by Franklin Marek "
-        "(GPL-3.0). Its black point setting counts in a narrower noise width, so the default 5 "
-        "here clips less than its 5, which lies about as far below the sky as 3 here.";
+        "(GPL-3.0).";
     declaration.credits = {
         detail::seti_astro_suite_pro_credit(CreditKind::method, "Statistical Stretch")};
     declaration.keeps_size = true;
@@ -200,8 +199,7 @@ ProcessDeclaration statistical_stretch_declaration() {
                     "above 0. Smaller values clip more of the noise to black and give a darker, "
                     "harder background; larger values give a softer one. At 5 next to nothing of "
                     "plain noise is clipped. The black point never goes below the darkest sample "
-                    "above 0. Statistical Stretch of Seti Astro Suite Pro counts in a narrower "
-                    "width: its value times 0.59 gives the value here (its 5 is about 3).",
+                    "above 0.",
             .kind = RealParameter{.default_value = 5.0,
                                   .minimum = 0.5,
                                   .maximum = 10.0,

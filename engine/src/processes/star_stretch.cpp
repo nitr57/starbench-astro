@@ -114,8 +114,7 @@ ProcessDeclaration star_stretch_declaration() {
         "\n"
         "For still stronger colours in the stars, follow with Saturation; for a green cast, with "
         "SCNR. The curve follows Star Stretch of Seti Astro Suite Pro by Franklin Marek "
-        "(GPL-3.0); the amount means the same there. The colour settings follow VeraLux "
-        "StarComposer by Riccardo Paterniti.";
+        "(GPL-3.0). The colour settings follow VeraLux StarComposer by Riccardo Paterniti.";
     declaration.credits = {
         detail::seti_astro_suite_pro_credit(CreditKind::method, "Star Stretch"),
         detail::veralux_credit(CreditKind::method, "VeraLux StarComposer", "colour settings")};

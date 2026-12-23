@@ -201,6 +201,10 @@ Help › What's New.
 - Preprocessing shows the names of Integration's weights instead of their identifiers.
 - Dynamic Range Compression: grey pixels with **Preserve hue** come out alike on CPU and GPU.
 - A very dense part of the sky is fetched in several requests, down to the magnitude asked for.
+- The help of StarNet2 and DeepSNR says when you are asked again to accept their licence.
+- The help of the RC-Astro processes says what Starbench does and does not do with your licence.
+- The help of Match Fields says that a narrowband field is known by its header.
+- The help of Histogram Stretch says that Display Stretch uses "Each channel by itself" too.
 
 ## [0.2.1] - 2026-12-22
 
