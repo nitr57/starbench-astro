@@ -14,6 +14,8 @@
 // partial sum, and the partial sums into the total, so that a term meets at most
 // m = 16 + ceil(n / 16) additions on its way into the sum of n taps, instead of n.
 //
+// (Source of the rounding rules: Vulkan specification, appendix "Vulkan Environment for SPIR-V",
+// "Precision and Operation of SPIR-V Instructions".)
 // Error bound, for input samples from -1 to 1 (|v| <= 1). Vulkan rounds addition, subtraction and
 // multiplication correctly (to nearest or towards zero), so each has a relative error below 2u,
 // u = 2^-24; division is within 2.5 ULP, a relative error below 5u; `precise` forbids

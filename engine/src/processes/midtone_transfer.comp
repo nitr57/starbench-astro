@@ -50,6 +50,8 @@
 // -infinity and everything at or below b become 0, negative zero and subnormal samples included,
 // exactly as on the CPU (the CPU may return -0 where this returns +0).
 //
+// (Source of the rounding rules: Vulkan specification, appendix "Vulkan Environment for SPIR-V",
+// "Precision and Operation of SPIR-V Instructions".)
 // Error bound. Vulkan requires addition, subtraction, multiplication and conversions to be
 // correctly rounded, in a rounding mode the implementation chooses (round to nearest or towards
 // zero; the result is one of the two floats around the exact value), and division to be within
