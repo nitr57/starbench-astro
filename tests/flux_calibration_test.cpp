@@ -647,7 +647,7 @@ TEST_CASE("stars without a spectrum are left out where no star with one has thei
     const FluxCalibration refused = starbench::fit_flux_to_catalogue(image, more, catalogue);
     REQUIRE(refused.refusal);
     CHECK_THAT(*refused.refusal, ContainsSubstring("could be measured"));
-    CHECK_THAT(*refused.refusal, ContainsSubstring("a colour outside those of the stars with one"));
+    CHECK_THAT(*refused.refusal, ContainsSubstring("not to be tied to the stars with one"));
 }
 
 TEST_CASE("the calibration refuses with what to do", "[flux_calibration]") {

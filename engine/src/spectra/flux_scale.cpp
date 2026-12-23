@@ -454,8 +454,8 @@ FluxScaleReport measure_flux_scale(const Image& image, const SpectrumGrid& grid,
         report.refusal = "Only " + count(taking.size()) + " of the " + count(stars.size()) +
                          " catalogue stars could be measured (the others are left out: not "
                          "found, saturated, blended, at the edge, faint, or without a spectrum "
-                         "and with a colour outside those of the stars with one); the calibration "
-                         "needs at least " +
+                         "and not to be tied to the stars with one); the calibration needs at "
+                         "least " +
                          count(options.fewest_stars) + ".";
         return report;
     }
