@@ -13,13 +13,12 @@
 # sources and of copies of Qt's source archives, all of which are attached to the release.
 #
 # The tests: the packages are built without them (package.yml), so the tagged commit must have
-# passed the workflow CI (ci.yml) on a push to develop or main: its builds and tests on all three
-# systems, the Release build and the packages. The release waits for CI
-# to finish on that commit and stops if no run passed. CI also passes if GitHub had no macOS
-# runner; a release needs a run in which the macOS tests passed as well. Requiring that
-# result, rather than running the tests here once more, keeps one definition of the tests and
-# makes the commit that is released one that the branch history holds and that was tested as it
-# is; a tag on a commit that was never pushed to those branches gets no release.
+# passed the workflows CI (ci.yml) and macOS (macos.yml) on a push to develop or main: the builds
+# and tests on all three systems, the Release build and the packages. The release waits for both
+# to finish on that commit and stops if no run of one passed. Requiring that result, rather than running the
+# tests here once more, keeps one definition of the tests and makes the commit that is released
+# one that the branch history holds and that was tested as it is; a tag on a commit that was
+# never pushed to those branches gets no release.
 #
 # Permissions: reading the repository everywhere, Actions read access for the test check
 # and package lifetimes. Only the last job, which creates the draft, may write to the
@@ -60,55 +59,42 @@ jobs:
       actions: read
     timeout-minutes: 300
     steps:
-      - name: Wait for a passed run of CI on the commit
+      - name: Wait for passed runs of CI and macOS on the commit
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           runs() {
-            gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
-              --event push --limit 20 --json databaseId,status,conclusion --jq "$1"
+            gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" \
+              --commit "$GITHUB_SHA" --event push --limit 20 \
+              --json databaseId,status,conclusion --jq "$1"
           }
-          # The first passed run whose macOS tests ran and passed.
-          tested() {
-            local run
-            for run in $(runs '.[] | select(.conclusion == "success") | .databaseId'); do
-              if [[ $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" \
-                  --jq 'any(.jobs[]; .name == "macos-latest / Test" and
-                            .conclusion == "success" and (.steps | length) > 0)') == true ]]; then
-                echo "$run"
-                return
-              fi
-            done
-          }
-          passed=$(tested)
-          if [[ -z $passed ]]; then
-            pending=$(runs '[.[] | select(.status != "completed")][0].databaseId // empty')
-            # A tag pushed together with its commit can arrive before the run of CI is listed.
-            for _ in 1 2 3 4 5 6 7 8 9 10; do
-              [[ -n $pending ]] && break
-              [[ -n $(runs '.[0].databaseId // empty') ]] && break
-              sleep 30
-              pending=$(runs '[.[] | select(.status != "completed")][0].databaseId // empty')
-            done
-            if [[ -z $pending ]]; then
-              echo "::error::CI has not passed on $GITHUB_SHA with the macOS tests: push the" \
-                "commit to develop or main, wait for CI to pass, rerun its macOS jobs if GitHub" \
-                "had no runner for them, then push the tag again."
-              exit 1
-            fi
-            echo "Waiting for run $pending of CI on $GITHUB_SHA"
-            gh run watch "$pending" --repo "$GITHUB_REPOSITORY" --exit-status --interval 60 \
-              > /dev/null || { echo "::error::CI failed on $GITHUB_SHA (run $pending)."; exit 1; }
-            passed=$(tested)
+          for workflow in ci.yml macos.yml; do
+            passed=$(runs '[.[] | select(.conclusion == "success")][0].databaseId // empty')
             if [[ -z $passed ]]; then
-              echo "::error::CI passed on $GITHUB_SHA without the macOS tests, because GitHub" \
-                "had no runner: rerun its macOS jobs, then push the tag again."
-              exit 1
+              pending=$(runs '[.[] | select(.status != "completed")][0].databaseId // empty')
+              # A tag pushed together with its commit can arrive before the run is listed.
+              for _ in 1 2 3 4 5 6 7 8 9 10; do
+                [[ -n $pending ]] && break
+                [[ -n $(runs '.[0].databaseId // empty') ]] && break
+                sleep 30
+                pending=$(runs '[.[] | select(.status != "completed")][0].databaseId // empty')
+              done
+              if [[ -z $pending ]]; then
+                echo "::error::$workflow has not passed on $GITHUB_SHA: push the commit to" \
+                  "develop or main, wait for it to pass, rerun its failed jobs if GitHub had no" \
+                  "macOS runner, then push the tag again."
+                exit 1
+              fi
+              echo "Waiting for run $pending of $workflow on $GITHUB_SHA"
+              gh run watch "$pending" --repo "$GITHUB_REPOSITORY" --exit-status --interval 60 \
+                > /dev/null ||
+                { echo "::error::$workflow failed on $GITHUB_SHA (run $pending)."; exit 1; }
+              passed=$pending
             fi
-          fi
-          echo "CI passed on $GITHUB_SHA:" \
-            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$passed"
+            echo "$workflow passed on $GITHUB_SHA:" \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$passed"
+          done
 
   package:
     name: Package

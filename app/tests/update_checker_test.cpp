@@ -98,7 +98,15 @@ struct Fixture {
 
 const QByteArray release = R"({"tag_name":"v42.10.1","draft":false,"prerelease":false,
                               "html_url":"https://example.org"})";
-const QByteArray run = R"({"id":12345678901,"run_number":314,"path":".github/workflows/ci.yml",
+#if defined(Q_OS_MACOS)
+#define PACKAGE_WORKFLOW "macos.yml"
+#define OTHER_WORKFLOW "ci.yml"
+#else
+#define PACKAGE_WORKFLOW "ci.yml"
+#define OTHER_WORKFLOW "macos.yml"
+#endif
+const QByteArray run = R"({"id":12345678901,"run_number":314,
+    "path":".github/workflows/)" PACKAGE_WORKFLOW R"(",
     "head_branch":"develop","conclusion":"success","event":"push",
     "created_at":"2099-01-01T12:00:00Z"})";
 
@@ -288,7 +296,10 @@ TEST_CASE_METHOD(Fixture, "updates: only develop pushes with live Nightly packag
             github.latest->answer(QByteArray(run).replace("push", "pull_request"));
         }
         SECTION("another workflow") {
-            github.latest->answer(QByteArray(run).replace("ci.yml", "release.yml"));
+            github.latest->answer(QByteArray(run).replace(PACKAGE_WORKFLOW, "release.yml"));
+        }
+        SECTION("the workflow of another system") {
+            github.latest->answer(QByteArray(run).replace(PACKAGE_WORKFLOW, OTHER_WORKFLOW));
         }
         SECTION("older build") { github.latest->answer(QByteArray(run).replace("2099", "2000")); }
         SECTION("different run") {

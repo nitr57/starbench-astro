@@ -311,29 +311,33 @@ is installed.
 
 | Workflow | When it runs | What it does |
 |---|---|---|
-| `.github/workflows/ci.yml` | a push to `develop` or `main`, a pull request | builds and tests on Ubuntu 24.04, Windows and macOS, then calls the package workflow for a push; builds everything as Release |
-| `.github/workflows/ci-platform.yml` | called by CI for each system | builds the test binaries and runs them in a separate job on the same platform |
-| `.github/workflows/retry-macos.yml` | after CI finishes | retries a macOS job if GitHub could not assign a runner, also after a run that passed |
-| `.github/workflows/package.yml` | called by CI and Release | gathers the sources, then makes and smoke-tests one package for each system, and the AppImage |
-| `.github/workflows/release.yml` | a tag `v<major>.<minor>.<patch>` | checks the tag, waits for a passed run of `ci.yml` on the commit that includes the macOS tests, makes the packages anew and drafts the release |
+| `.github/workflows/ci.yml` | a push to `develop` or `main`, a pull request | builds and tests on Ubuntu 24.04 and Windows, then calls the package workflow for a push; builds everything as Release |
+| `.github/workflows/macos.yml` | a push to `develop` or `main`, a pull request | builds and tests on macOS, then calls the package workflow for a push |
+| `.github/workflows/ci-platform.yml` | called by CI and macOS for each system | builds the test binaries and runs them in a separate job on the same platform |
+| `.github/workflows/retry-macos.yml` | after the macOS workflow finishes | retries a macOS job if GitHub could not assign a runner |
+| `.github/workflows/package.yml` | called by CI, macOS and Release | gathers the sources, then makes and smoke-tests the packages of the caller's systems, and the AppImage |
+| `.github/workflows/release.yml` | a tag `v<major>.<minor>.<patch>` | checks the tag, waits for passed runs of `ci.yml` and `macos.yml` on the commit, makes the packages anew and drafts the release |
 
-On a push to `develop` or `main`, CI makes a package for each system whose tests passed. A pull
-request is only built and tested: the update check on the Nightly channel reads the newest 100
+On a push to `develop` or `main`, these workflows make a package for each system whose tests passed.
+A pull request is only built and tested: the update check on the Nightly channel reads the newest 100
 artifacts of the repository, and packages of pull requests would push those of `develop` out of that
 list. The log of failed tests is kept for 7 days in both cases.
 
 Each Test job starts after its own Build job. The Actions cache transfers the binaries and
 generated test files for that run, platform and build attempt. A retry of Test reuses the
-same build. If the cache entry has expired or been evicted, rerun Build and its dependent jobs.
+same build. A small job deletes the entry once the tests have passed, since all caches of the
+repository together may take 10 GB. If the entry is gone, Test builds the files again itself.
 
 GitHub controls how long a job waits for a hosted runner. The retry workflow on the default
 branch checks for GitHub's runner allocation error before requesting another attempt of
 the missed macOS job and its dependants. It stops after three attempts in total. Only this
-workflow needs Actions write access. It reads job metadata and never checks out the code.
+workflow and the jobs that delete the saved builds need Actions write access. None of them
+checks out the code.
 
-A missing macOS runner alone does not fail a run: the job Result of macOS then gives a warning, and
-there is no package for macOS. It fails the run if a macOS job started and did not pass. A release
-still needs a run in which the macOS tests passed.
+GitHub fails a run whose job got no runner, even if the job may fail (`continue-on-error`). macOS
+therefore has a workflow of its own: without a runner that one fails and there is no package for
+macOS, while CI passes. A release still needs a passed run of both. The Nightly check takes
+the packages for macOS only from `macos.yml`, whose run numbers are its own.
 
 Linux first. Windows and macOS are built and tested in continuous integration, and macOS is built
 CPU-only. The tests there build RelWithDebInfo (the `ci` preset) with warnings as errors; a

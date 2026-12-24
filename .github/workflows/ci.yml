@@ -17,9 +17,8 @@ permissions:
 jobs:
   # Each platform starts its tests as soon as its own build finishes. Only Ubuntu
   # builds the graphical program. Its Qt 6.4 is the oldest version we support.
-  # Windows and macOS build all dependencies from source. Windows builds Vulkan
-  # without a driver, macOS builds without Vulkan, and Ubuntu tests on lavapipe.
-  # A run passes without macOS if GitHub had no runner for it (ci-platform.yml).
+  # Windows builds all dependencies from source, and Vulkan without a driver. Ubuntu
+  # tests on lavapipe. macOS has a workflow of its own (macos.yml).
   linux:
     name: ubuntu-24.04
     uses: ./.github/workflows/ci-platform.yml
@@ -45,26 +44,46 @@ jobs:
         -DSTARBENCH_FETCH_GLSLANG=ON -DSTARBENCH_FETCH_PYBIND11=ON
         -DSTARBENCH_WITH_APP=OFF
 
-  macos:
-    name: macos-latest
-    uses: ./.github/workflows/ci-platform.yml
-    with:
-      os: macos-latest
-      system: macos
-      fetch: >-
-        -DSTARBENCH_FETCH_XISF=ON -DSTARBENCH_FETCH_TIFF=ON
-        -DSTARBENCH_FETCH_RAW=ON
-        -DSTARBENCH_FETCH_ZLIB=ON -DSTARBENCH_FETCH_ZSTD=ON
-        -DSTARBENCH_FETCH_PNG=ON -DSTARBENCH_FETCH_JPEG=ON
-        -DSTARBENCH_WITH_VULKAN=OFF -DSTARBENCH_FETCH_PYBIND11=ON
-        -DSTARBENCH_WITH_APP=OFF
+  # The saved test files are large, and all caches together may take 10 GB. A fork's token may
+  # not delete them.
+  free-linux:
+    name: Delete the saved build (ubuntu-24.04)
+    needs: linux
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    env:
+      SYSTEM: linux
+    steps: &delete-build
+      - name: Delete the saved build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KEY: ci-${{ github.run_id }}-${{ env.SYSTEM }}-
+        run: |
+          gh cache list --key "$KEY" --json id --jq '.[].id' | while read -r id; do
+            gh cache delete "$id"
+          done || echo "::warning::Could not delete the saved build $KEY*."
+
+  free-windows:
+    name: Delete the saved build (windows-latest)
+    needs: windows
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    env:
+      SYSTEM: windows
+    steps: *delete-build
 
   # Each platform needs its tests and the common, verified sources. The notices
   # identify the workflow run. Pull requests get no packages: the Nightly check reads only
   # the newest 100 artifacts of the repository, and theirs would push those of develop out.
   package:
     name: Package
-    needs: [linux, windows, macos]
+    needs: [linux, windows]
     if: ${{ !cancelled() && github.event_name == 'push' }}
     permissions:
       contents: read
@@ -77,9 +96,8 @@ jobs:
       third-party-source: *sources
       qt-source: *sources
       tests-passed: >-
-        {"linux": "${{ needs.linux.outputs.passed == 'true' }}",
-         "windows": "${{ needs.windows.outputs.passed == 'true' }}",
-         "macos": "${{ needs.macos.outputs.passed == 'true' }}"}
+        {"linux": "${{ needs.linux.result == 'success' }}",
+         "windows": "${{ needs.windows.result == 'success' }}"}
       retention-days: 30
 
   # GCC diagnoses some warnings only at -O3. Build the default Release

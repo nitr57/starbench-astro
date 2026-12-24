@@ -4,10 +4,9 @@ name: Retry unassigned macOS jobs
 
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [macOS]
     types: [completed]
 
-# CI can succeed without macOS if there was no runner, so successful runs are checked as well.
 # Only query GitHub metadata. Never check out a PR or run its code with this token.
 permissions:
   actions: write
@@ -16,10 +15,9 @@ permissions:
 jobs:
   retry:
     if: >-
-      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.path == '.github/workflows/macos.yml' &&
       github.event.workflow_run.run_attempt < 3 &&
-      (github.event.workflow_run.conclusion == 'success' ||
-       github.event.workflow_run.conclusion == 'cancelled' ||
+      (github.event.workflow_run.conclusion == 'cancelled' ||
        github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-24.04
     steps:
@@ -48,7 +46,7 @@ jobs:
           done <<< "$jobs"
 
           # A rerun of an old commit could cancel the newer run for the same ref.
-          latest=$(gh api --method GET "$api/actions/workflows/ci.yml/runs" \
+          latest=$(gh api --method GET "$api/actions/workflows/macos.yml/runs" \
             -f branch="$BRANCH" -f event="$EVENT" -f per_page=1 --jq '
             .workflow_runs[0] | select(.status == "completed") | "\(.id)/\(.run_attempt)"')
           [[ "$latest" == "$RUN/$ATTEMPT" ]] || exit 0
