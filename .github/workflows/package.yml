@@ -2,9 +2,9 @@
 
 # The downloads: a CPack package per system, a Linux AppImage wrapping the tarball, and the
 # archive of the sources of the libraries compiled into the programs
-# (cmake/StarbenchThirdPartySources.cmake). A reusable workflow, so that the package job of
-# ci.yml and the release workflow (release.yml) make the packages with the same steps. Each
-# package is unpacked and started in a directory of its own before it is uploaded
+# (cmake/StarbenchThirdPartySources.cmake). A reusable workflow, so that the package jobs of
+# ci.yml and macos.yml and the release workflow (release.yml) make the packages with the same
+# steps. Each package is unpacked and started in a directory of its own before it is uploaded
 # (packaging/smoke-test.sh); the sources are kept together as starbench-sources and each package
 # is an artifact named after its file.
 #
@@ -26,9 +26,9 @@
 #
 # The libraries are built from source on all three systems, so that a package depends on no
 # library of the runner. Neither the tests nor the Python interface are built: the caller ran the
-# tests (ci.yml) or requires that they passed on the commit (release.yml), and the Python
-# interface is not part of a package. Warnings are printed but are not
-# errors, since MSVC and Apple Clang compile the graphical program only here.
+# tests (ci.yml, macos.yml) or requires that they passed on the commit (release.yml), and the
+# Python interface is not part of a package. Warnings are printed but are not errors, since MSVC
+# and Apple Clang compile the graphical program only here.
 
 name: Package
 
@@ -218,6 +218,9 @@ jobs:
 
   package:
     needs: sources
+    if: >-
+      ${{ inputs.tests-passed == '' || fromJSON(inputs.tests-passed || '{}').linux ||
+          fromJSON(inputs.tests-passed || '{}').windows }}
     permissions:
       contents: read
       actions: read
@@ -245,10 +248,6 @@ jobs:
       run:
         shell: bash
     steps: &package-steps
-      - name: Note that a runner took the job
-        id: started
-        run: echo "value=true" >> "$GITHUB_OUTPUT"
-
       - name: Check that this system's tests passed
         if: ${{ inputs.tests-passed != '' }}
         env:
@@ -413,23 +412,15 @@ jobs:
           python -B packaging/artifact_retention.py "$SOURCE_ID" --after
           "$PACKAGE_ID" "$PACKAGE_FILE"
 
-      - name: Note that the job passed
-        id: passed
-        run: echo "value=true" >> "$GITHUB_OUTPUT"
-
-  # The same steps in a job of its own. In CI, where GitHub may have no macOS runner, there is
-  # then no package for macOS, and that alone does not fail the run. A release needs it.
+  # The same steps in a job of its own, since ci.yml makes the other packages and macos.yml this
+  # one. A release makes all of them.
   package-macos:
     needs: sources
-    if: ${{ inputs.tests-passed == '' || fromJSON(inputs.tests-passed || '{}').macos == 'true' }}
+    if: ${{ inputs.tests-passed == '' || fromJSON(inputs.tests-passed || '{}').macos }}
     permissions:
       contents: read
       actions: read
-    name: Package (${{ matrix.os }})
-    continue-on-error: ${{ inputs.tests-passed != '' }}
-    outputs:
-      started: ${{ steps.started.outputs.value }}
-      passed: ${{ steps.passed.outputs.value }}
+    name: Package (macos-latest)
     strategy:
       fail-fast: false
       matrix:
@@ -453,22 +444,3 @@ jobs:
     env: *environment
     defaults: *bash
     steps: *package-steps
-
-  macos-result:
-    name: Result (macos-latest)
-    needs: package-macos
-    if: ${{ !cancelled() && needs.package-macos.result != 'skipped' }}
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Accept a missing runner, but no failure
-        shell: bash
-        env:
-          PACKAGE: ${{ needs.package-macos.result }}/${{ needs.package-macos.outputs.started }}/${{ needs.package-macos.outputs.passed }}
-        run: |
-          case "$PACKAGE" in
-            */true/true) ;;
-            */true/ | failure/*)
-              echo "::error::macOS: the package failed."
-              exit 1 ;;
-            *) echo "::warning::macOS: GitHub had no runner, so there is no package." ;;
-          esac

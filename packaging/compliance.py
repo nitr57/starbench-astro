@@ -29,6 +29,7 @@ PACKAGES = {"linux": "linux-x86_64.tar.gz", "appimage": "linux-x86_64.AppImage",
             "macos": "macos-arm64.dmg"}
 PRIVATE = {".claude", ".codex", ".env", ".git", ".ssh", "design-proposals",
            "CMakeCache.txt", "CMakeUserPresets.json", "licence-acceptances.json"}
+QT_PYTHON = (b".pyenv/versions/3.12.11/bin/ ", b".local/bin ")
 HOME = re.compile(rb"(?i)(?:/home/|/Users/|[A-Z]:[\\/]Users[\\/])([\w.-]+)[\\/]")
 
 
@@ -183,11 +184,16 @@ def privacy(name, data, *, qt_binary=False):
         allowed.update({b"ann", b"anna"})
     if name == "tests/external_licence_test.cpp":
         allowed.add(b"Starbench")
+    qt_document = path.suffix == ".spdx" and path.parts[-3:-1] == ("licenses", "qt")
     for match in HOME.finditer(data):
         # The SDK embeds Qt's own build directory in Widgets and its SPDX documents.
-        if (qt_binary or (path.suffix == ".spdx" and path.parts[-3:-1] == ("licenses", "qt"))):
+        if qt_binary or qt_document:
             if match[1] == b"qt" and data.startswith((b"work/", b"work\\"), match.end()):
                 continue
+        # The macOS document of qtbase also names the Python that Qt's build used.
+        if (qt_document and match[0].startswith(b"/Users/") and match[1] == b"qt" and
+                data.startswith(QT_PYTHON, match.end())):
+            continue
         require(match[1] in allowed, f"Possible personal development path in {name}")
 
 

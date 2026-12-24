@@ -305,6 +305,19 @@ class ComplianceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check.privacy("other.dll", delimiter + b"\0")
 
+    def test_qt_build_python_is_not_a_personal_path(self):
+        document = "Starbench.app/Contents/Resources/licenses/qt/qtbase-6.10.3.spdx"
+        home = b"/Users/" + b"qt/"
+        for tail in (b".pyenv/versions/3.12.11/bin/ -D", b".local/bin -D"):
+            check.privacy(document, home + tail)
+            for name, data in ((document, b"/Users/" + b"someone/" + tail),
+                               ("notes.spdx", home + tail),
+                               (document, home + tail.replace(b" ", b"/private "))):
+                with self.assertRaises(ValueError):
+                    check.privacy(name, data)
+            with self.assertRaises(ValueError):
+                check.privacy("Qt", home + tail, qt_binary=True)
+
     def test_privacy(self):
         for name in (".codex/memory/a", ".claude/reports/b", "local.key", "../settings"):
             with self.assertRaises(ValueError):

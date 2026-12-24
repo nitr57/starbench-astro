@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The build, tests and package for macOS. GitHub often has no macOS runner and then cancels the
+# job and fails its whole run, whatever the workflow says about it (continue-on-error does not
+# help). In a workflow of its own that does not touch CI (ci.yml). retry-macos.yml asks again.
+# The Nightly check takes the packages for macOS from this workflow (app/src/update_checker.cpp),
+# and a release needs a passed run of it (release.yml).
+
+name: macOS
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # All dependencies are built from source, without Vulkan and the graphical program.
+  macos:
+    name: macos-latest
+    uses: ./.github/workflows/ci-platform.yml
+    with:
+      os: macos-latest
+      system: macos
+      fetch: >-
+        -DSTARBENCH_FETCH_XISF=ON -DSTARBENCH_FETCH_TIFF=ON
+        -DSTARBENCH_FETCH_RAW=ON
+        -DSTARBENCH_FETCH_ZLIB=ON -DSTARBENCH_FETCH_ZSTD=ON
+        -DSTARBENCH_FETCH_PNG=ON -DSTARBENCH_FETCH_JPEG=ON
+        -DSTARBENCH_WITH_VULKAN=OFF -DSTARBENCH_FETCH_PYBIND11=ON
+        -DSTARBENCH_WITH_APP=OFF
+
+  # The saved test files are large, and all caches together may take 10 GB. A fork's token may
+  # not delete them.
+  free:
+    name: Delete the saved build
+    needs: macos
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Delete the saved build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KEY: ci-${{ github.run_id }}-macos-
+        run: |
+          gh cache list --key "$KEY" --json id --jq '.[].id' | while read -r id; do
+            gh cache delete "$id"
+          done || echo "::warning::Could not delete the saved build $KEY*."
+
+  # As in ci.yml, only for a push. The sources are published in this run as well, since the
+  # notices of the package name it.
+  package:
+    name: Package
+    needs: macos
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/package.yml
+    with:
+      ref: ${{ github.sha }}
+      source: &sources >-
+        ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      third-party-source: *sources
+      qt-source: *sources
+      tests-passed: '{"macos": "true"}'
+      retention-days: 30

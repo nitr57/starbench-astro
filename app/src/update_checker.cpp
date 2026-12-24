@@ -83,6 +83,15 @@ QString package_suffix() {
 #endif
 }
 
+// The workflow that makes this system's packages. Its run numbers are its own.
+QString package_workflow() {
+#if defined(Q_OS_MACOS)
+    return QStringLiteral(".github/workflows/macos.yml");
+#else
+    return QStringLiteral(".github/workflows/ci.yml");
+#endif
+}
+
 } // namespace
 
 UpdateChecker::UpdateChecker(QWidget& window, QMenu& help, QSettings& store,
@@ -314,7 +323,7 @@ void UpdateChecker::read_run(const QJsonObject& run) {
     // CI uploads a package only after the build, the tests and the package checks of its
     // system passed (package.yml). The run itself may still be going or have failed on
     // another system, so its status and conclusion do not matter here.
-    if (run.value(QStringLiteral("path")).toString() != QStringLiteral(".github/workflows/ci.yml") ||
+    if (run.value(QStringLiteral("path")).toString() != package_workflow() ||
         run.value(QStringLiteral("head_branch")).toString() != QStringLiteral("develop") ||
         run.value(QStringLiteral("event")).toString() != QStringLiteral("push")) {
         check_next_run();

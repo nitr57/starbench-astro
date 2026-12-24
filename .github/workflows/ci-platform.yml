@@ -14,10 +14,6 @@ on:
       fetch:
         type: string
         required: true
-    outputs:
-      passed:
-        description: '"true" if the system was built and its tests passed.'
-        value: ${{ jobs.result.outputs.passed }}
 
 permissions:
   contents: read
@@ -26,25 +22,14 @@ env:
   # Missing numpy or pytest must fail both configuration and testing.
   STARBENCH_REQUIRE_PYTHON_TESTS: "1"
 
-# GitHub sometimes has no macOS runner. That alone must not fail the run, so the macOS jobs may
-# fail here, and the job Result below fails the run if one of them started and did not pass.
 jobs:
   build:
     name: Build
     runs-on: ${{ inputs.os }}
-    continue-on-error: ${{ inputs.system == 'macos' }}
     outputs:
-      started: ${{ steps.started.outputs.value }}
-      passed: ${{ steps.passed.outputs.value }}
       python-version: ${{ steps.python.outputs.python-version }}
       attempt: ${{ github.run_attempt }}
     steps:
-      - &started
-        name: Note that a runner took the job
-        id: started
-        shell: bash
-        run: echo "value=true" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v7
       - id: python
         uses: ./.github/actions/ci-setup
@@ -56,7 +41,9 @@ jobs:
       # The ci preset leaves the generator to the platform default: Unix Makefiles on Linux and
       # macOS, the multi-config Visual Studio generator on Windows. The latter needs the
       # configuration at build and test time, so it is passed explicitly below.
-      - name: Configure
+      - &configure
+        name: Configure
+        if: ${{ steps.test-files.outputs.cache-hit != 'true' }}
         shell: bash
         env:
           FETCH: ${{ inputs.fetch }}
@@ -67,7 +54,9 @@ jobs:
 
       # A fixed number of jobs: --parallel without a number lets make start every compilation at
       # once, which uses more memory than a runner has.
-      - name: Build
+      - &build
+        name: Build
+        if: ${{ steps.test-files.outputs.cache-hit != 'true' }}
         run: cmake --build --preset ci --config RelWithDebInfo --parallel 4
 
       # Transfer the test tree without publishing binaries as workflow artifacts.
@@ -90,37 +79,31 @@ jobs:
             !build/ci/**/*.a
             !build/ci/**/*.dSYM
 
-      - &passed
-        name: Note that the job passed
-        id: passed
-        shell: bash
-        run: echo "value=true" >> "$GITHUB_OUTPUT"
-
   test:
     name: Test
     needs: build
-    if: ${{ needs.build.outputs.passed == 'true' }}
     runs-on: ${{ inputs.os }}
-    continue-on-error: ${{ inputs.system == 'macos' }}
-    outputs:
-      started: ${{ steps.started.outputs.value }}
-      passed: ${{ steps.passed.outputs.value }}
     steps:
-      - *started
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/ci-setup
+      - id: python
+        uses: ./.github/actions/ci-setup
         with:
           python-version: ${{ needs.build.outputs.python-version }}
 
       - *python-packages
 
-      # A rerun of Test alone still needs the attempt that actually built the files.
+      # A rerun of Test alone still needs the attempt that actually built the files. They may be
+      # gone by then: GitHub evicts old caches over 10 GB, and they are deleted after a passed
+      # Test. The two steps after this one then build them again.
       - name: Restore this build's test files
+        id: test-files
         uses: actions/cache/restore@v6
         with:
           key: ci-${{ github.run_id }}-${{ inputs.system }}-${{ needs.build.outputs.attempt }}
           path: *test-files
-          fail-on-cache-miss: true
+
+      - *configure
+      - *build
 
       - name: Test
         id: test
@@ -144,34 +127,3 @@ jobs:
           path: build/ci/Testing/Temporary/LastTest.log
           retention-days: 7
           if-no-files-found: warn
-
-      - *passed
-
-  result:
-    name: Result
-    needs: [build, test]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-24.04
-    outputs:
-      passed: ${{ steps.result.outputs.passed }}
-    steps:
-      - name: Accept a missing runner, but no failure
-        id: result
-        shell: bash
-        env:
-          SYSTEM: ${{ inputs.system }}
-          BUILD: ${{ needs.build.result }}/${{ needs.build.outputs.started }}/${{ needs.build.outputs.passed }}
-          TEST: ${{ needs.test.result }}/${{ needs.test.outputs.started }}/${{ needs.test.outputs.passed }}
-        run: |
-          for job in "Build $BUILD" "Test $TEST"; do
-            case "$job" in
-              */true/true) ;;
-              */true/ | *" failure/"*)
-                echo "::error::$SYSTEM: ${job%% *} failed."
-                exit 1 ;;
-              *)
-                echo "::warning::$SYSTEM: GitHub had no runner for ${job%% *}, so it is not tested."
-                exit 0 ;;
-            esac
-          done
-          echo "passed=true" >> "$GITHUB_OUTPUT"
