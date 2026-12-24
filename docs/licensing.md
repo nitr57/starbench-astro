@@ -352,12 +352,12 @@ A release is made from a version tag only, by `.github/workflows/release.yml`:
 1. Raise the version in `CMakeLists.txt`, give `CHANGELOG.md` its section
    `## [<version>] - <date>`, and commit. `cmake -DTAG=v<version> -P
    cmake/StarbenchReleaseCheck.cmake` checks both before the tag is made. Push the commit to
-   `develop` or `main`, so that continuous integration (`.github/workflows/ci.yml`) builds and
-   tests it.
+   `develop` or `main`, so that continuous integration (`.github/workflows/ci.yml` and, for
+   macOS, `.github/workflows/macos.yml`) builds and tests it.
 2. Tag the commit `v<version>` and push the tag. The workflow checks the tag with the same
-   script, and requires a run of continuous integration that passed on that commit, waiting for
-   one that is still going; without one it stops, since the packages are built without the
-   tests. It then makes the packages of the three systems with the same steps as continuous
+   script, and requires a run of each of these two workflows that passed on that commit, waiting
+   for one that is still going; if one is missing it stops, since the packages are built without
+   the tests. It then makes the packages of the three systems with the same steps as continuous
    integration
    (the reusable workflow `.github/workflows/package.yml`), with notices that name the release's
    page as the place of the sources, and the archive of the third-party sources; fetches Qt's

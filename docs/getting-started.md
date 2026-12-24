@@ -16,13 +16,14 @@ every push to `develop`. It publishes `starbench-sources` first.
 It contains the exact Starbench source, the sources of the libraries compiled into it,
 the Qt archives and their checksums. Packages
 are available for up to 30 days and expire before their sources. In Actions, choose a
-CI run for a push to `develop` and download the files under
-Artifacts (sign-in required). A system has a package only if its own build and tests passed,
+CI run for a push to `develop`, or for macOS a run of the macOS workflow, and download the
+files under Artifacts (sign-in required). A system has a package only if its own build and tests passed,
 even when the run failed on another system. Pull requests get no packages.
 
 Use **Help › Check for Updates** for a one-time check. In **Edit › Settings › Updates**,
 choose **Stable** (the default, published GitHub releases) or **Nightly** (the latest
-available package for your system from a CI push to `develop`). There is no fixed nightly schedule.
+available package for your system from a push to `develop`, made by CI or, for macOS, by the macOS
+workflow). There is no fixed nightly schedule.
 Two builds can share a version number, so Nightly packages also compare CI run numbers.
 Other builds use the build date when checking for Nightlies.
 
