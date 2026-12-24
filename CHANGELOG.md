@@ -9,8 +9,10 @@ Help › What's New.
 
 ### Fixed
 
+- On Windows, Starbench no longer crashes when a process or tool window opens, such as Faint
+  Stars or Display Stretch.
 - The tests of 0.2.3 failed in CI on a check of the documentation, and a system whose tests fail
-  gets no package. The check passes again. Otherwise the program is the same as 0.2.3.
+  gets no package. The check passes again.
 
 ## [0.2.3] - 2026-12-23
 

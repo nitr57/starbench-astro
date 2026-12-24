@@ -2923,9 +2923,18 @@ void MainWindow::open_floating(QWidget* contents, QSize size) {
         process_window->use_chosen_size();
     }
     const bool own_size = floating->keeps_size() && (place.size || size.isValid());
-    const int height = own_size ? natural.height()
-                                : std::max(std::min(natural_height(), room.height() - 8),
-                                           floating->minimumSizeHint().height());
+    int height = natural.height();
+    if (!own_size) {
+        // By value, not as std::max(std::min(...), ...): MSVC 19.52 at /O2 /Ob2 took the value of
+        // the temporary for its address there, and Starbench crashed as the window opened.
+        const int wanted = natural_height();
+        const int most = room.height() - 8;
+        const int least = floating->minimumSizeHint().height();
+        height = wanted < most ? wanted : most;
+        if (height < least) {
+            height = least;
+        }
+    }
     // Over the workspace it is held by it, elsewhere it floats.
     floating->show_at(FloatingProcessWindow::onto_screen(
         QRect(corner, QSize(natural.width(), height)), screen()));
