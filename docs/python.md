@@ -520,7 +520,7 @@ its version, and `starbench.set_external_tool_path("graxpert", path)` sets its p
 | `unavailable_reason(process)` | Why a process cannot run here, or `None` |
 | `external_tool_agreement(identifier, agreement_file=None)` | The agreement of the installation (`text`, `file`, `fingerprint`, `problem`) |
 | `external_tool_licence(identifier)` | Where its acceptance stands (`state`, `accepted_on`) |
-| `accept_external_tool_licence(identifier, fingerprint=None, agreement_file=None)`, `withdraw_external_tool_licence(identifier)` | Records or removes the acceptance |
+| `accept_external_tool_licence(identifier, fingerprint=None, agreement_file=None)`, `withdraw_external_tool_licence(identifier)` | Records or removes the acceptance. When other terms were accepted before, `fingerprint` is required: that of the agreement that was shown |
 | `set_licence_acceptance_file(file)`, `licence_acceptance_file()` | The file of acceptances, shared with the program and the command line |
 | `set_skyshot_index(folder)`, `skyshot_index()` | The folder of the blind solver's index |
 

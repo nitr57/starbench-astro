@@ -267,6 +267,10 @@ def test_a_tool_runs_only_after_its_agreement_is_accepted(no_tools, monkeypatch,
     licence = starbench.external_tool_licence("starnet")
     assert licence.state == "terms_changed"
     assert "has changed since you accepted it" in licence.problem
+    # A call without the fingerprint of the terms that were shown does not accept other terms.
+    with pytest.raises(RuntimeError, match="is not the one accepted on .* pass its fingerprint"):
+        starbench.accept_external_tool_licence("starnet")
+    assert starbench.external_tool_licence("starnet").state == "terms_changed"
     accept_licence("starnet")
     assert starbench.external_tool_licence("starnet").state == "accepted"
     starbench.withdraw_external_tool_licence("starnet")

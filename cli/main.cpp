@@ -363,7 +363,8 @@ constexpr std::array commands{
             "path). Use --agreement <file> to select the original text, including when the\n"
             "only file found is in a shared folder. Starbench records your acceptance once\n"
             "you have typed the word accept; in a script, --i-accept-the-licence states it\n"
-            "instead. Revised terms must be accepted again. 'tools withdraw <tool>' removes the\n"
+            "instead. Revised terms must be accepted again, by a script only without\n"
+            "--path-only, so that they are shown. 'tools withdraw <tool>' removes the\n"
             "acceptance. Acceptances are kept in a file that the program and Python share;\n"
             "--licence-file names another one.",
             &run_tools},
@@ -3172,6 +3173,13 @@ int accept_licence(const starbench::ExternalToolDescription& tool, bool path_onl
         std::cout << "The licence agreement of " << tool.name << " was accepted on "
                   << licence.acceptance->date << "; it has not changed since.\n";
         return EXIT_SUCCESS;
+    }
+    // A script that repeats its command must not accept terms that nobody was shown.
+    if (stated && path_only && licence.acceptance &&
+        licence.acceptance->fingerprint != agreement.fingerprint) {
+        throw std::runtime_error("the licence agreement of " + tool.name +
+                                 " is not the one accepted on " + licence.acceptance->date +
+                                 "; read it as it is now and accept it without --path-only");
     }
     if (path_only) {
         std::cout << path_text(agreement.file) << '\n';

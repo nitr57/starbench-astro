@@ -7,6 +7,13 @@ Help › What's New.
 
 ## [0.2.5] - 2026-12-25
 
+### Changed
+
+- When the licence agreement of StarNet2 or DeepSNR differs from the one you accepted, a script can
+  no longer accept it unseen: `starbench-cli tools accept` with `--i-accept-the-licence` then works
+  only without `--path-only`, and Python's `accept_external_tool_licence` needs the fingerprint of
+  the agreement that was shown.
+
 ### Fixed
 
 - The check for updates and the requests to star catalogue services no longer send the languages
