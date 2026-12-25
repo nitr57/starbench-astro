@@ -2222,6 +2222,9 @@ The Public Suffix List 2026-01-16_13-11-47_UTC
   Qt's note: Used in Qt Network to avoid setting "supercookies" in the cookie jar
              supported by Qt (by the QNetworkCookieJar class).
   Home:      http://publicsuffix.org/
+  Source:    https://github.com/publicsuffix/list, file public_suffix_list.dat at the
+             revision 944fb53321606f08740f04ef7c386f64df34ff76. Qt's sources hold only
+             the code generated from it, psl_data.cpp.
   Qt's file: qtbase/src/3rdparty/libpsl/qt_attribution.json
   Copyright:
     The list was originally provided by Jo Hermans <jo.hermans@gmail.com>.
