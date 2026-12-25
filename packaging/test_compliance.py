@@ -576,6 +576,15 @@ class ComplianceTests(unittest.TestCase):
         notices.write_text(text, encoding="utf-8")
         guide = self.root / "README-WINDOWS.txt"
         guide.write_bytes((check.ROOT / "packaging" / guide.name).read_bytes())
+        # The program for Windows holds Qt's start-up code, which has its own licence text.
+        with self.assertRaisesRegex(ValueError, "Wrong qt/QtEntryPoint"):
+            check.check_notices(self.root, "windows", set())
+        notices.write_text(text + " licenses/qt/QtEntryPoint.txt", encoding="utf-8")
+        entry = self.root / "licenses/qt/QtEntryPoint.txt"
+        entry.write_text("another text", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Wrong qt/QtEntryPoint"):
+            check.check_notices(self.root, "windows", set())
+        entry.write_bytes((check.LICENCES / "qt/QtEntryPoint.txt").read_bytes())
         check.check_notices(self.root, "windows", set())
         guide.write_text("obsolete")
         with self.assertRaisesRegex(ValueError, "Wrong README-WINDOWS"):

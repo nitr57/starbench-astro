@@ -50,7 +50,7 @@ downloads a pinned release from the upstream location and compiles it.
 | Library | Used for | Licence | Upstream |
 |---|---|---|---|
 | libXISF, with its bundled lz4 and pugixml | XISF | `GPL-3.0-or-later`; lz4 `BSD-2-Clause`, pugixml `MIT` | <https://gitea.nouspiro.space/nou/libXISF> |
-| libtiff | TIFF | `libtiff` (BSD-style) | <https://gitlab.com/libtiff/libtiff> |
+| libtiff | TIFF | `libtiff` (BSD-style); its hash sets `MIT`; its LZW code is derived from software developed by the University of California, Berkeley | <https://gitlab.com/libtiff/libtiff> |
 | LibRaw | camera raw files | `LGPL-2.1-only OR CDDL-1.0`, used under `LGPL-2.1-only`; DCB and FBDD in it `BSD-3-Clause`, pieces of the Adobe DNG SDK `MIT` | <https://github.com/LibRaw/LibRaw> |
 | libpng | exporting PNG files (always built) | `libpng-2.0` | <https://github.com/pnggroup/libpng> |
 | libjpeg-turbo | exporting JPEG files (always built) | `IJG AND BSD-3-Clause`: the IJG licence for the library, `BSD-3-Clause` for its build system; its SIMD code, built only in an installed copy, is under `Zlib`, which the IJG licence subsumes | <https://github.com/libjpeg-turbo/libjpeg-turbo> |
@@ -108,7 +108,7 @@ The packages that continuous integration and the release workflow make (see
 contain. Besides the libraries compiled into the programs (the table above, without the tests' and
 the Python interface's), a package ships:
 
-- **Qt**, as unchanged shared libraries and plugins of Qt's own binary release, under
+- **Qt**, as shared libraries and plugins of Qt's own binary release with unchanged code, under
   `LGPL-3.0-only`: those of the module qtbase in every package, of Qt SVG (`qtsvg`, the library
   that the SVG image and icon plugins load) in the packages for Linux, Windows and macOS, and of
   `qtwayland` (the Wayland decoration and shell plugins; the rest of Qt's Wayland support is in
@@ -120,7 +120,9 @@ the Python interface's), a package ships:
   of third parties in Qt (`licenses/qt/THIRD-PARTY-CODE-IN-QT.txt`, see "Code of third parties in
   Qt" below) and, where the Qt installation has them, Qt's software bills of materials of these
   modules (`licenses/qt/*.spdx`). Users can replace the Qt libraries with their own build of the
-  same release.
+  same release. Packaging may set the library paths of these files; on macOS it also removes local
+  symbols and renews the signatures. On Windows, Qt's start-up code (QtEntryPoint) is compiled into
+  `starbench.exe`, under `BSD-3-Clause` (`licenses/qt/QtEntryPoint.txt`).
 - **Inter**, the interface font, inside the graphical program (see Fonts above), under
   `OFL-1.1`; the notices hold its licence text.
 - **ICU** (Linux only), which Qt's binaries for Linux use, under the ICU licence (Unicode's
@@ -148,8 +150,9 @@ produces the notices of the package, the copy that every build writes to
 `notices/THIRD-PARTY-NOTICES.txt` in its build folder, and the table of the programs
 (`starbench/notices.h`); the tests compare the programs' table with that file and Starbench's
 licence with `LICENSE`. The licence texts of the libraries are kept in `packaging/licenses/`, one
-folder for each, as their upstream releases carry them. Two files are the project's own compilations
-from notices inside the sources: `glslang/COPYRIGHT.txt` and `libraw/INCLUDED-CODE.txt`. When the
+folder for each, as their upstream releases carry them. Three files are the project's own
+compilations from notices inside the sources: `glslang/COPYRIGHT.txt`, `libraw/INCLUDED-CODE.txt`
+and `libtiff/INCLUDED-CODE.txt`. When the
 build downloads a library, the configuration compares the texts taken from its release with the
 downloaded ones and stops if they differ, so that a new release with a changed licence is not
 shipped under the old text. A library taken from the system is listed with its installed version
@@ -321,8 +324,9 @@ The packages for Windows that are published are made with MSVC by continuous int
 preset `windows-mingw-package` makes a package with a MinGW cross compiler for testing; it is
 not published, and its Qt is qtbase and the German translation, without Qt SVG. Such a package carries MinGW's
 run-time libraries (`libstdc++-6.dll`, `libgcc_s_seh-1.dll`, `libwinpthread-1.dll`) as the
-toolchain built them. The GCC Runtime Library Exception lets Starbench keep its own licence for
-code compiled with GCC, but the two GCC libraries are themselves object code under the GPL-3.0,
+toolchain built them, without their debug information. The GCC Runtime Library Exception lets
+Starbench keep its own licence for code compiled with GCC, but the two GCC libraries are themselves
+object code under the GPL-3.0,
 and their source is the toolchain's: GCC of that version with its provider's changes, and its
 MinGW-w64 (for a distribution's cross compiler, its source packages of GCC and MinGW-w64), not
 GCC's own release. The notices of such a package therefore name the toolchain (the first line of
@@ -339,6 +343,8 @@ glslang library sources, including platform variants. For a version change, revi
 terms and NOTICE files before regenerating with `packaging/glslang-notices.py <source> --write`.
 For a version change of LibRaw, compare the code of others that its `COPYRIGHT` names with
 `packaging/licenses/libraw/INCLUDED-CODE.txt`, which holds their licence texts.
+For a version change of libtiff, compare the copyright notices in its source files with
+`packaging/licenses/libtiff/INCLUDED-CODE.txt`.
 Each platform checks its unpacked package against the source upload and licence inventory.
 The archive check compares each dependency with the pinned Git tree and its licence copies.
 It accepts a checkout conversion to CRLF only where the dependency explicitly sets that
@@ -421,7 +427,7 @@ python3 -B packaging/verify_release.py public-files --tag v1.2.3 --run 123456 \
   --fetch --trusted-sums draft-files/SHA256SUMS
 ```
 
-The first command reads a directory containing only the nine attached downloads and
+The first command reads a directory containing only the ten attached downloads and
 `SHA256SUMS`. Omit GitHub's automatically generated source snapshots. The second downloads
 those assets from the public GitHub release with curl, without a GitHub token, into a new
 directory. It checks that the public checksum file matches the reviewed draft. A failed

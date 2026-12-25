@@ -2,15 +2,15 @@ Code of third parties in Qt 6.10.3, in the Qt libraries and plugins of Starbench
 
 Qt version: 6.10.3
 
-A package of Starbench carries Qt's libraries and plugins unchanged, from Qt's own binary
-release (THIRD-PARTY-NOTICES.txt names the Qt modules of the package and where their
-source is). Qt contains code of third parties under their own licences. This file names
-each such component of the Qt libraries and plugins that a package can hold, with its
-version, where in Qt it is, in which packages, its licence, the copyright Qt records for
-it and its licence text, as Qt's attribution files (qt_attribution.json) of Qt 6.10.3
-give them. The texts are the files those name or, where they name none, Qt's copy of the
-licence in its LICENSES folder; texts that several components share follow once at the
-end.
+A package of Starbench carries Qt's libraries and plugins from Qt's own binary release
+(THIRD-PARTY-NOTICES.txt names the Qt modules of the package, says where their source is
+and what packaging changes in the files). Qt contains code of third parties under their
+own licences. This file names each such component of the Qt libraries and plugins that a
+package can hold, with its version, where in Qt it is, in which packages, its licence,
+the copyright Qt records for it and its licence text, as Qt's attribution files
+(qt_attribution.json) of Qt 6.10.3 give them. The texts are the files those name or,
+where they name none, Qt's copy of the licence in its LICENSES folder; texts that several
+components share follow once at the end.
 
 Where Qt's binaries for a system may use the system's copy of a library instead of the
 one Qt bundles (FreeType, HarfBuzz, libpng, libjpeg, PCRE2, zlib, double-conversion), or

@@ -264,9 +264,10 @@ def main():
     out.append(f"Qt version: {version}")
     out.append("")
     intro = (
-        "A package of Starbench carries Qt's libraries and plugins unchanged, from Qt's own "
-        "binary release (THIRD-PARTY-NOTICES.txt names the Qt modules of the package and "
-        "where their source is). Qt contains code of third parties under their own licences. "
+        "A package of Starbench carries Qt's libraries and plugins from Qt's own binary "
+        "release (THIRD-PARTY-NOTICES.txt names the Qt modules of the package, says where "
+        "their source is and what packaging changes in the files). Qt contains code of third "
+        "parties under their own licences. "
         "This file names each such component of the Qt libraries and plugins that a package "
         "can hold, with its version, where in Qt it is, in which packages, its licence, the "
         "copyright Qt records for it and its licence text, as Qt's attribution files "

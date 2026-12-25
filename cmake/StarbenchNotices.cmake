@@ -296,6 +296,8 @@ function(_starbench_notices_library id fetch_name title used_for licence licence
         list(APPEND _texts appended "glslang: COPYRIGHT.txt" "${copies}/COPYRIGHT.txt")
     elseif(id STREQUAL "libraw" AND _folder)
         list(APPEND _texts appended "LibRaw: INCLUDED-CODE.txt" "${copies}/INCLUDED-CODE.txt")
+    elseif(id STREQUAL "libtiff" AND _folder)
+        list(APPEND _texts appended "libtiff: INCLUDED-CODE.txt" "${copies}/INCLUDED-CODE.txt")
     endif()
     if(NOT _heading)
         set(_heading "${title} ${_version}")
@@ -353,8 +355,10 @@ if(_starbench_qt_version OR (STARBENCH_WITH_APP AND _starbench_qt_built))
             "${STARBENCH_PACKAGE_QT_SOURCE}")
         _starbench_notices_wrap(_starbench_source "  Source:    " "             "
             "${_starbench_text}")
-        string(CONCAT _starbench_text "The program uses the Qt libraries as shared libraries, "
-            "unchanged; you may replace them with your own build of Qt "
+        string(CONCAT _starbench_text "The program uses Qt's libraries and plugins as shared "
+            "libraries. Their code is unchanged. Packaging may set their library paths; on macOS "
+            "it also removes local symbols and renews the signatures. You may replace them with "
+            "your own build of Qt "
             "${_starbench_qt_version}, including compatible modifications. You may reverse "
             "engineer the program to debug changes to Qt. "
             "Qt contains code of third parties under their own "
@@ -394,6 +398,17 @@ if(_starbench_qt_version OR (STARBENCH_WITH_APP AND _starbench_qt_built))
             list(APPEND _starbench_qt_texts installed
                 "Qt: German translation of Qt's texts: qt/BSD-3-Clause.txt"
                 "${_starbench_notices_licences}/qt/BSD-3-Clause.txt")
+        endif()
+        # Qt6::Core links Qt's start-up code (WinMain) statically into a graphical program for
+        # Windows. It is not under the LGPL of the libraries.
+        if(WIN32)
+            _starbench_notices_wrap(_starbench_text "  " "  "
+                "Qt's start-up code for Windows, QtEntryPoint, is compiled into starbench.exe and "
+                "is under another licence, BSD-3-Clause: licenses/qt/QtEntryPoint.txt.")
+            string(APPEND _starbench_qt_text "${_starbench_text}")
+            list(APPEND _starbench_qt_texts installed
+                "Qt: start-up code for Windows: qt/QtEntryPoint.txt"
+                "${_starbench_notices_licences}/qt/QtEntryPoint.txt")
         endif()
     else()
         string(CONCAT _starbench_qt_text
