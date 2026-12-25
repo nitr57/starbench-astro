@@ -5,6 +5,16 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [0.2.5] - 2026-12-25
+
+### Fixed
+
+- The check for updates and the requests to star catalogue services no longer send the languages
+  set on your system.
+- The packages now carry licence notices that were missing: those of the hash sets, the PixarLog,
+  LogLuv and LZW compression and the fax decoder in libtiff and, on Windows, that of Qt's start-up
+  code in the program.
+
 ## [0.2.4] - 2026-12-23
 
 ### Fixed
