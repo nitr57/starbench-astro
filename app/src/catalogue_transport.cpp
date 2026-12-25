@@ -97,6 +97,8 @@ class QtNetworkTransport final : public HttpTransport {
     static QNetworkRequest request_for(const std::string& url) {
         QNetworkRequest message(QUrl(to_qstring(url)));
         message.setHeader(QNetworkRequest::UserAgentHeader, to_qstring(catalogue_user_agent()));
+        // Qt would otherwise send the languages of the system.
+        message.setRawHeader("Accept-Language", "en");
         message.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                              QNetworkRequest::SameOriginRedirectPolicy);
         // No cookies are kept or sent.
