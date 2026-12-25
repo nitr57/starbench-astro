@@ -28,7 +28,7 @@ rules apply to maintainers, contributors and to any tools used to write code.
   each reference supports.
 - Starbench's processes are compared with other programs of the craft, and where the public
   descriptions of a method leave a detail open, such comparisons settle it. Of a closed program
-  only its behaviour is used: its code, scripts and files are not read.
+  only its behaviour and its documentation are used: its code and scripts are not read.
 - Public manuals and forum posts may describe a method. Explain it in your own words.
   For independent implementations, you may keep a private record of background reading,
   comparisons of settings and their influence on the design. Record the publisher or author,
