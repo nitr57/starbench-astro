@@ -3,12 +3,16 @@
 // Process windows open with the defaults of their process, whatever a window of the process was
 // set to before: after it was closed, after it applied, while another one is still open and after
 // a new start. What earlier versions kept as the settings of the last time is removed from the
-// settings, and Edit › Settings has no choice for it.
+// settings, and Edit › Settings has no choice for it. Annotation alone starts with the settings it
+// had last (parameter_memory.h), in a window and as a new adjustment layer, without the values that
+// belong to one image.
 
 #include "app_test_support.h"
 #include "floating_process_window.h"
 #include "image_session.h"
 #include "image_window.h"
+#include "layer_actions.h"
+#include "layers_panel.h"
 #include "main_window.h"
 #include "parameter_form.h"
 #include "process_window.h"
@@ -17,6 +21,7 @@
 #include "steady_text.h"
 #include "test_support.h"
 
+#include <starbench/document.h>
 #include <starbench/image_io.h>
 #include <starbench/process.h>
 
@@ -114,6 +119,17 @@ ParameterSet midtone(double value) {
     return parameters;
 }
 
+/// Settings of Annotation that a user keeps from picture to picture: Chart without the lines that
+/// it switches on, and a name with a comma and a letter beyond ASCII.
+ParameterSet own_annotation() {
+    ParameterSet parameters = process("annotate").default_parameters();
+    parameters.set("style", std::string("chart"));
+    parameters.set("constellation_lines", false);
+    parameters.set("text_size", 1.5);
+    parameters.set("photographer", std::string("Zoë Observer, Example"));
+    return parameters;
+}
+
 } // namespace
 
 TEST_CASE("process window defaults: a window opens with the defaults, whatever the last one had",
@@ -164,6 +180,78 @@ TEST_CASE("process window defaults: nothing is kept for a new start", "[app][pro
     CHECK(fixture.open_window("midtone_stretch").form().parameters() ==
           process("midtone_stretch").default_parameters());
     fixture.stop();
+}
+
+TEST_CASE("process window defaults: Annotation opens with the settings it had last",
+          "[app][process_window][annotate]") {
+    Fixture fixture("annotation");
+    fixture.open();
+    const ParameterSet defaults = process("annotate").default_parameters();
+    const ParameterSet own = own_annotation();
+
+    ProcessWindow& first = fixture.open_window("annotate");
+    CHECK(first.form().parameters() == defaults);
+    // With values of this one image, which the next window does not get.
+    ParameterSet of_image = own;
+    of_image.set("hide", std::string("M 43"));
+    of_image.set("caption_title", std::string("The Bubble Nebula"));
+    first.form().set_parameters(of_image);
+    fixture.close(first);
+    CHECK(fixture.open_window("annotate").form().parameters() == own);
+
+    // Also after a new start.
+    fixture.stop();
+    fixture.settings.store.sync();
+    QSettings store(fixture.settings.store.fileName(), QSettings::IniFormat);
+    Settings again(store, fixture.settings.history_folder);
+    fixture.start(again);
+    fixture.open();
+    ProcessWindow& later = fixture.open_window("annotate");
+    CHECK(later.form().parameters() == own);
+
+    // Settings the process refuses are not kept.
+    ParameterSet refused = own;
+    refused.set("catalogues", std::string("no such catalogue"));
+    later.form().set_parameters(refused);
+    CHECK(fixture.open_window("annotate").form().parameters() == own);
+
+    // Reset is kept as well: the next window has the defaults.
+    later.reset_button()->click();
+    CHECK(fixture.open_window("annotate").form().parameters() == defaults);
+    fixture.stop();
+}
+
+TEST_CASE("process window defaults: a new layer of Annotation has the settings it had last",
+          "[app][process_window][annotate]") {
+    Fixture fixture("annotation_layer");
+    ImageWindow& image = fixture.open();
+    const starbench::Process& annotate = process("annotate");
+    ProcessWindow& opened = fixture.open_window("annotate");
+    opened.form().set_parameters(own_annotation());
+    fixture.close(opened);
+
+    const auto add_layer = [&]() -> ProcessWindow& {
+        const std::size_t before = fixture.window->process_windows().size();
+        REQUIRE(fixture.window->layers_panel().actions().new_adjustment_layer(annotate));
+        REQUIRE(wait_until([&] {
+            return !image.session().busy() &&
+                   fixture.window->process_windows().size() == before + 1;
+        }));
+        return *fixture.window->process_windows().back();
+    };
+    ProcessWindow& bound = add_layer();
+    REQUIRE(bound.adjustment_layer());
+    const starbench::Document& document = image.session().document();
+    CHECK(document.layer(*bound.adjustment_layer()).parameters() == own_annotation());
+    CHECK(bound.form().parameters() == own_annotation());
+
+    // What is set in the window of a layer is kept too.
+    ParameterSet changed = own_annotation();
+    changed.set("text_size", 2.0);
+    bound.form().set_parameters(changed);
+    CHECK(fixture.open_window("annotate").form().parameters() == changed);
+    bound.settle();
+    REQUIRE(wait_until([&] { return !image.session().busy(); }));
 }
 
 TEST_CASE("process window defaults: what an earlier version kept is removed from the settings",

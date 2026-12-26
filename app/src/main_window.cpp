@@ -192,7 +192,7 @@ QString channels_text(std::size_t channels) {
 MainWindow::MainWindow(QThreadPool& pool, Settings& settings, GpuDeviceOptions device_options,
                        DeviceAtStart device_at_start, QWidget* parent)
     : QMainWindow(parent), pool_(pool), settings_(settings), section_memory_(&settings.store()),
-      places_(&settings.store()) {
+      parameter_memory_(settings.store()), places_(&settings.store()) {
     setWindowTitle(tr("Starbench"));
     // Where the program asks for files, the File Browser's favourites and the choice of the
     // system's dialog come from these settings.
@@ -2681,6 +2681,16 @@ ProcessWindow* MainWindow::make_process_window(const Process& process) {
                         to_qstring(window_process(process.declaration().identifier)));
     window->setProperty(resizable_property, window->resizable());
     window->form().remember_sections(section_memory_);
+    if (ParameterMemory::keeps(process)) {
+        // The settings of the last time. Whoever opens the window for an icon, a step or a layer
+        // sets others afterwards.
+        window->form().set_parameters(parameter_memory_.settings(process));
+        connect(&window->form(), &ParameterForm::changed, this, [this, window] {
+            if (window->form().problems().isEmpty()) {
+                parameter_memory_.remember(window->process(), window->form().parameters());
+            }
+        });
+    }
     window->form().set_image_names([this] { return open_image_names(); });
     // The target first: the target line takes part in the window's size.
     window->set_active_session(active_image_ ? &active_image_->session() : nullptr);
@@ -4205,6 +4215,8 @@ void MainWindow::add_panels() {
     // New Layer from Another Image lists the other open images; MainWindow::update_actions keeps
     // its state with them as they open, change and close.
     layers_->actions().set_open_images([this] { return image_windows(); });
+    layers_->actions().set_first_parameters(
+        [this](const Process& process) { return parameter_memory_.settings(process); });
     // What dropping an image's name tab on a layer would do, while it is dragged over the list.
     connect(layers_, &LayersPanel::drop_text_changed, this, [this](const QString& text) {
         if (text.isEmpty()) {

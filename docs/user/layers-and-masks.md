@@ -68,12 +68,13 @@ An entry that does not fit is greyed out and says why.
 An adjustment layer keeps a process and its settings instead of pixels. You can change the settings
 at any time, and the pixels below stay as they are. Choose it under **New Adjustment Layer**, or
 drag a process icon or a process from the tool panel onto a row of the list: the layer goes directly
-above that row. Processes that change the image size, make a selection, need other images, use the
-star catalogue or run an outside program are not offered, and neither is Halo Removal, which needs
-the star's position first. If a selection is active, it becomes the mask of the new layer and is
-cleared, so the layer acts only there; one undo brings both back. A selection that is switched off
-stays as it is. Layer › **Edit Adjustment Layer…** opens the window of the active layer
-too.
+above that row. A new layer starts with the defaults of its process, one of Annotation with the
+settings Annotation had last. Processes that change the image size, make a selection, need other
+images, use the star catalogue or run an outside program are not offered, and neither is Halo
+Removal, which needs the star's position first. If a selection is active, it becomes the mask of the
+new layer and is cleared, so the layer acts only there; one undo brings both back. A selection that
+is switched off stays as it is. Layer › **Edit Adjustment Layer…** opens the window of the active
+layer too.
 
 The window of an adjustment layer is bound to it. It has no Apply button: changes show at once and
 are kept a moment after you stop. **Flatten into the pixels** (or **Flatten into** and a layer's

@@ -44,6 +44,19 @@ Layer). The picture stays as it is, the layer can be changed or switched off, an
 carries the annotation. **Apply** draws into the target instead. The preview shows the annotation
 while you change the settings.
 
+### Settings kept for the next picture
+
+A new window of Annotation and a new adjustment layer start with the settings that a window of
+Annotation had last, also after a restart: the style, the sizes, the catalogues, the photographer's
+name and so on. Settings loaded from a process icon or a step of the history count as well. **Reset**
+goes back to the defaults, and the next window then starts with them.
+
+What belongs to one picture is not kept: **Hide**, **Objects**, **Boundaries**, **Figures** and the
+**Title** of the caption. The command line, Python and assistants always start with the defaults.
+
+The photographer's name stays in the settings of the program on your computer and is drawn into the next
+picture again until you empty the field or press **Reset**.
+
 ### The catalogues in the window
 
 A panel below the settings says whether the catalogue of objects is stored. While it is not, the

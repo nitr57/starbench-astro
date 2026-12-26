@@ -554,7 +554,8 @@ is hidden, destroyed or follows another image; the other bar shows the same stat
 ## Process windows and editors of parameters
 
 Files: `app/src/process_window.{h,cpp}`, `app/src/parameter_form.{h,cpp}`,
-`app/src/target_line.{h,cpp}`, `app/src/section_memory.{h,cpp}`, `app/src/process_help.{h,cpp}`,
+`app/src/target_line.{h,cpp}`, `app/src/section_memory.{h,cpp}`,
+`app/src/parameter_memory.{h,cpp}`, `app/src/process_help.{h,cpp}`,
 `app/src/direct_processes.{h,cpp}`, `app/src/layer_input.{h,cpp}`.
 
 `ProcessWindow` is one class for every process. It takes everything from the
@@ -566,6 +567,10 @@ one command row.
 A window opens with the defaults of its process and nothing of an earlier window. Whoever opens it
 for an icon, a step of the history or an adjustment layer sets the parameters afterwards
 (`show_parameters`). `Settings` removes keys that older versions stored for this.
+
+Annotation is the exception: `ParameterMemory` keeps its settings under `process_parameters/annotate`
+at every change of a form, and `make_process_window` and `LayerActions::first_parameters` start with
+them. It leaves out values of one image (`value_of_one_image`) and sets that `Process::check` refuses.
 
 **Target.** A window follows the active image or is pinned to one (`set_pinned`). The pin is not
 kept for the next start. The layer is always the one the image's layers panel chooses; see

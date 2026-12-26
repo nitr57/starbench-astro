@@ -7,6 +7,12 @@ Help › What's New.
 
 ## [Unreleased]
 
+### Changed
+
+- Annotation keeps its settings: a new window and a new adjustment layer start with those it had
+  last, also after a restart. Reset goes back to the defaults. What belongs to one picture, such as
+  the caption's title and the objects to hide, is not kept.
+
 ### Fixed
 
 - With Review before integrating on, a run of Preprocessing that stops for the review now opens
@@ -15,6 +21,7 @@ Help › What's New.
 - After the last step of a run, Preprocessing says that it reads the record of the run and its time
   goes on. Before, it said "The run starts." and its time stood still. Between two steps it no
   longer says "The run starts." either.
+
 ### Added
 
 - The new window Line Profile (Process › Information) shows the values of an image along a line
