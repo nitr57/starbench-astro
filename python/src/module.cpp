@@ -263,6 +263,7 @@ PYBIND11_MODULE(_engine, m) {
     python::register_registration(m);
     python::register_star_field(m);
     python::register_illumination(m);
+    python::register_line_profile(m);
     python::register_channels(m);
     python::register_mosaic(m);
     python::register_spectra(m);
