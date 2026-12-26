@@ -260,7 +260,8 @@ struct GpuExecution {
     /// Most pixels of one tile, counted per channel and including the margins a process needs
     /// around each tile. 0 chooses the size from the device. A larger value than the device
     /// allows is reduced to what it allows; a value too small for the margins a process needs
-    /// makes the process fail with GpuError. Results do not depend on the tile size.
+    /// makes the process fail with GpuError. Results do not depend on the tile size. Dynamic Range
+    /// Compression has no tiles while its planes stay on the device, and does not follow it then.
     std::size_t max_tile_pixels = 0;
 
     /// Which GPU implementation runs on the device; without a device the process runs on the

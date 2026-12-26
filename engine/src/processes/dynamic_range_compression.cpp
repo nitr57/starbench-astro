@@ -155,6 +155,9 @@
 // the smoothings leave them out and renormalise the weights of the others (normalised
 // convolution, as in multiscale/plane_filters.h), they count neither for min J and max J nor
 // for the medians nor for the extremes of the ringing corrections, and they keep their values.
+// The same holds from then on for a sample that an iteration makes NaN: with the midtones balance
+// rounding can carry white or black a little outside 0..1, where y < 0 has no power, and a midtone
+// that rounds to 1 has no curve.
 //
 // Precision. The planes of the smoothing and the result of each iteration are kept in double
 // precision; J is summed in double precision and kept as float between the measuring of its
@@ -203,7 +206,9 @@
 // the CPU's bit for bit. A device without 64-bit floating point with rounding to nearest
 // (GpuDeviceInfo::float64), or one that cannot hold even one plane at a time (within its largest
 // buffer and what a process may take of its memory when it starts, gpu_memory_allowance in
-// gpu/gpu_common.h), leaves the process to the CPU, and the process says so in a message. With
+// gpu/gpu_common.h), leaves the process to the CPU, and the process says so in a message. Where an
+// iteration makes samples NaN and the image had none, the device has no buffers to leave them out:
+// the whole image starts again one plane at a time (dynamic_range_compression_on_device). With
 // the median smoothing the device computes the medians of radius 1 to 64 (the scales j = 0 to 6;
 // DevicePlaneMedian of multiscale/median_device.h) between the same planes of doubles, along the
 // same two paths; a scale of a larger radius comes back for the CPU to compute. The result has the
@@ -2722,19 +2727,24 @@ Image dynamic_range_compression_on_device(const Image& input, const ParameterSet
     }
     if (processes::path_for(path, settings, processes::treatment_of(input, parameters)) ==
         DynamicRangeCompressionPath::whole_image) {
+        double reached = 0.0;
+        ExecutionContext watched = context;
+        if (context.progress) {
+            watched.progress = [&](double fraction) {
+                reached = fraction;
+                context.report_progress(fraction);
+            };
+        }
         if (std::optional<Image> result =
-                processes::whole_image_on_device(device, input, parameters, context)) {
+                processes::whole_image_on_device(device, input, parameters, watched)) {
             return std::move(*result);
         }
         // It starts again one plane at a time, with the wavelets in the buffers that leave samples
-        // out, which take no more than the whole image. The progress reported stands until the end.
-        const ExecutionContext silent = processes::quiet(context);
+        // out, which take no more than the whole image. The progress goes on from where it was.
         processes::DeviceSums sums(device, size, settings.layers,
                                    settings.smoothing == processes::Smoothing::wavelet,
                                    processes::median_steps(settings));
-        Image result = processes::compressed(input, parameters, sums, silent);
-        context.report_progress(1.0);
-        return result;
+        return processes::compressed(input, parameters, sums, context.part(reached, 1.0));
     }
     processes::DeviceSums sums(device, size, settings.layers, masks,
                                processes::median_steps(settings));

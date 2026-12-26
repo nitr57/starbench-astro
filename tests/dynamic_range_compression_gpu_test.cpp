@@ -955,9 +955,12 @@ Image finite_image(std::size_t width, std::size_t height, std::size_t channels, 
     return image;
 }
 
-/// Whether the device computes the medians. One that has only the emulation of 64-bit arithmetic
-/// is made to use it, as graphics cards are not.
+/// Whether the device computes the process with medians. One that has only the emulation of 64-bit
+/// arithmetic is made to use it, as graphics cards are not; the process itself needs 64-bit floats.
 bool takes_medians(GpuDevice& device) {
+    if (!device.info().float64) {
+        return false;
+    }
     if (starbench::detail::float64_way(device,
                                        starbench::detail::Float64Arithmetic::without_division) ==
         starbench::detail::Float64Way::emulation) {
@@ -1083,13 +1086,21 @@ TEST_CASE(
                                                {"iterations", "2"},
                                                {"overdrive", "1"},
                                                {"inverted_iterations", "false"}});
+    // The iteration after the loss inverts the samples, those lost among them.
+    const ParameterSet inverted =
+        medians_with({{"layers", "4"}, {"iterations", "2"}, {"overdrive", "1"}});
+    const ParameterSet weighted = medians_with(
+        {{"layers", "4"}, {"iterations", "3"}, {"overdrive", "1"}, {"lightness_mask", "true"}});
     on_each_float64_way([&](GpuDevice& device) {
         if (!takes_medians(device)) {
             return;
         }
         for (const auto& [image, set] :
-             {std::pair{&white, &with_power}, std::pair{&std::as_const(squares), &without}}) {
-            CAPTURE(set->to_text("overdrive"));
+             {std::pair{&white, &with_power}, std::pair{&std::as_const(squares), &without},
+              std::pair{&std::as_const(squares), &inverted},
+              std::pair{&std::as_const(squares), &weighted}}) {
+            CAPTURE(set->to_text("overdrive"), set->to_text("inverted_iterations"),
+                    set->to_text("lightness_mask"));
             const Run run = run_on(device, *image, *set);
             CHECK(compare(on_cpu(*image, *set), run.image).differing == 0);
             CHECK(run.device);
@@ -1108,6 +1119,89 @@ TEST_CASE(
         CHECK(run.device);
         CHECK_FALSE(run.processor);
         CHECK(run.messages.empty());
+    });
+}
+
+TEST_CASE("dynamic_range_compression starts again on the GPU where an iteration loses samples",
+          "[dynamic_range_compression][gpu]") {
+    using starbench::detail::fix_gpu_memory_allowance;
+    using starbench::detail::GpuMemoryAllowance;
+    const Image image = white_core(1);
+    const ParameterSet losing = parameters_with(losing_white());
+    // The same work without a loss: this midtone keeps white at 1.
+    ParameterSet keeping = losing;
+    keeping.set_from_text("midtones_balance", "0.5");
+    const Image cpu = on_cpu(image, losing);
+    on_each_device([&](GpuDevice& device) {
+        if (!device.info().float64) {
+            return;
+        }
+        const auto fractions_of = [&](const ParameterSet& set) {
+            std::vector<double> fractions;
+            ExecutionContext context = device_context(device, nullptr);
+            context.progress = [&](double fraction) { fractions.push_back(fraction); };
+            Image result = image;
+            compression().apply(result, set, context);
+            return fractions;
+        };
+        // The second start reports its progress as well, after that of the first.
+        const std::vector<double> fractions = fractions_of(losing);
+        CHECK(fractions.size() > fractions_of(keeping).size());
+        CHECK(std::is_sorted(fractions.begin(), fractions.end()));
+        REQUIRE_FALSE(fractions.empty());
+        CHECK(fractions.back() == 1.0);
+        // Cancelled at every report but the last, so in both starts.
+        for (std::size_t at = 1; at < fractions.size(); ++at) {
+            CAPTURE(at);
+            std::atomic<bool> cancel{false};
+            std::size_t reports = 0;
+            ExecutionContext context = device_context(device, nullptr);
+            context.cancel = &cancel;
+            context.progress = [&](double) { cancel = cancel || ++reports >= at; };
+            Image cancelled = image;
+            CHECK_THROWS_AS(compression().apply(cancelled, losing, context),
+                            starbench::ProcessCancelled);
+            CHECK(compare(image, cancelled).differing == 0);
+            CHECK(starbench::detail::gpu_memory_reserved(device).second == 0);
+        }
+        // The second start takes no more memory than the first, whose buffers are gone by then.
+        const std::shared_ptr<starbench::detail::GpuMemoryLedger> ledger =
+            starbench::detail::memory_ledger(device);
+        const auto most_memory = [&](const ParameterSet& set) {
+            std::uint64_t most = 0;
+            starbench::detail::watch_gpu_buffer_memory(
+                device, [&] { most = std::max(most, ledger->allocated); });
+            run_on(device, image, set);
+            starbench::detail::watch_gpu_buffer_memory(device, {});
+            return most;
+        };
+        const std::uint64_t most_without_loss = most_memory(keeping);
+        CHECK(most_without_loss > 0);
+        CHECK(most_memory(losing) <= most_without_loss);
+        // So an allowance for the whole image alone is enough for the way with both.
+        const std::uint64_t whole = starbench::detail::dynamic_range_compression_device_bytes(
+            image.width(), image.height(), 1, 1, false, DynamicRangeCompressionPath::whole_image,
+            0);
+        const auto with_memory = [&](std::uint64_t bytes) {
+            fix_gpu_memory_allowance(
+                device, GpuMemoryAllowance{.bytes = bytes,
+                                           .device_memory = device.info().device_local_memory,
+                                           .free = std::nullopt});
+            Run run = run_on(device, image, losing);
+            fix_gpu_memory_allowance(device, std::nullopt);
+            return run;
+        };
+        const Run fits = with_memory(whole);
+        CHECK(compare(cpu, fits.image).differing == 0);
+        CHECK(fits.device);
+        CHECK_FALSE(fits.processor);
+        CHECK(fits.messages.empty());
+        // One plane at a time from the start: the CPU computes the sums after the loss.
+        const Run planes = with_memory(whole - 1);
+        CHECK(compare(cpu, planes.image).differing == 0);
+        CHECK(planes.device);
+        CHECK(planes.processor);
+        CHECK(planes.messages.empty());
     });
 }
 

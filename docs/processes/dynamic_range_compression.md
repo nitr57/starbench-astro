@@ -430,6 +430,11 @@ After these three the samples are clipped to 0 to 1.
   its samples has no value. With Red, green and blue the other channels of the pixel are treated;
   the lightness mask then weights them by their own values, and **Preserve hue** leaves the pixel
   out.
+- **Samples lost on the way**: with the midtones balance, rounding can leave a few samples without a value
+  after an iteration. With **Overdrive** between 0 and 1 and two or more iterations these are pure white or
+  black areas. In an almost black image the automatic midtone can round to 1, and the brightest results of
+  an iteration are lost. Such a sample is treated like one without a value from there on, and keeps the
+  value it had in the image.
 - **Values outside 0 to 1** are clipped first, also with **Amount** at 0. An image kept in data
   numbers (more than half of the finite samples of a channel above 1) is refused with a message. As
   an adjustment layer the process takes what lies below it as it is, and clips it.
@@ -483,7 +488,9 @@ more, this holds for fewer than 3 layers.
 What follows is about Wavelets. The CPU computes everything, and the process says so in a message, on
 a device without 64-bit floating point that rounds to nearest, or if not even one plane fits into the
 memory of the device. The whole process runs on the device if the whole image fits; a colour image of
-24 megapixels needs 1.9 GB. If only single planes fit, device and CPU share the work.
+24 megapixels needs 1.9 GB. If only single planes fit, device and CPU share the work. They also do if an
+iteration [loses samples](#edge-cases-nan-and-colour) of an image that had a value everywhere; the run then
+starts again and takes longer.
 
 The whole image takes 48 bytes for each pixel of a mono image and 80 for a colour image, or 56 with
 **Lightness** or Intensity, and 16 more if there are NaN or infinite samples. That is 1.15 GB for 24

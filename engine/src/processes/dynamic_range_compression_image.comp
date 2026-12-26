@@ -32,7 +32,8 @@
 //   pass      x = the pass's result on y = x or 1 - x (p.inverted), with N from J and its
 //             extremes, the power y^(1 - overdrive), the midtones balance (p.balanced, p.midtone)
 //             and the lightness mask (p.lightness_mask: 1 weighted by y, 2 by the weight bound at
-//             1 where it is not NaN); NaN stays, and is the result where y has no such power.
+//             1 where it is not NaN); NaN stays, and is the result where y has no such power or
+//             the balance is 0 / 0.
 //   finish    the image = the result: the amount, and for a colour mode or preserve hue the
 //             pixel's colour; where x is NaN the image keeps its samples.
 // The ringing corrections (each on the samples whose x is not NaN; the least and the greatest
@@ -755,8 +756,13 @@ double pass_value(uint i, double y) {
     return z;
 }
 
-// The value of the pass's input y = x or 1 - x of a sample x.
+// The value of the pass's input y = x or 1 - x of a sample x; NaN where x is. NaN takes no part in
+// arithmetic here or in pass: without SignedZeroInfNanPreserve, which the emulation of 64-bit
+// floats does without, a device need not keep it.
 double pass_input(double value) {
+    if (is_nan(value)) {
+        return nan_value();
+    }
     precise double y = p.inverted != 0u ? 1.0lf - value : value;
     return y;
 }
@@ -774,6 +780,10 @@ void pass(uint i) {
     }
     if (p.balanced != 0u) {
         z = balanced(z);
+        if (is_nan(z)) {
+            set_first(i, nan_value());
+            return;
+        }
     }
     if (p.lightness_mask != 0u) {
         double weight = y;

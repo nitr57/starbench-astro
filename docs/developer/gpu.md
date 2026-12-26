@@ -475,15 +475,17 @@ An iteration can make samples NaN that had a value: rounding can carry a white o
 0 to 1, where the next iteration has a number below 0 and no power of it, and a midtone that rounds to 1 has no
 curve. The iteration after must leave them out as the CPU does, so the host first has the finite samples counted
 (`device_finite_count`). If the image itself has NaN or infinite samples, the buffers for that are there.
-Otherwise the whole-image path starts again one plane at a time, with these buffers for the wavelets. A run that
-began one plane at a time, or that takes medians, leaves the sums of such a plane to the CPU.
+Otherwise the whole-image path starts again one plane at a time, with these buffers for the wavelets, and
+reports the rest of the progress from where it was. A run that began one plane at a time, or that takes
+medians, leaves the sums of such a plane to the CPU.
 
 With the smoothing by medians the same two paths run with `DevicePlaneMedian` (next section) in place of the
-wavelet passes, which takes up to 64 MiB more. The result must have the CPU's bits, so settings that need the
-power, the cube root or the hue go one plane at a time (`whole_image_is_exact`). A scale of radius 128 or more
-comes back to the CPU and its result goes to the device again. With NaN or infinite samples, or without room
-for one plane at a time, the planes stay on the CPU and `DeviceMedian` computes single scales
-(`with_medians_on_device`).
+wavelet passes, which takes up to 64 MiB more, or beyond a width of 65,536 pixels 32 KiB for each tile across.
+As with the wavelets, `GpuExecution::max_tile_pixels` has no effect there. The result must have the CPU's bits,
+so settings that need the power, the cube root or the hue go one plane at a time (`whole_image_is_exact`). A
+scale of radius 128 or more comes back to the CPU and its result goes to the device again. With NaN or infinite
+samples, or without room for one plane at a time, the planes stay on the CPU and `DeviceMedian` computes single
+scales (`with_medians_on_device`).
 
 **Adaptive Histogram Equalisation** (`adaptive_histogram_equalisation.comp` and five kernels for the
 tables). The tables of all nodes must be complete before the first sample is computed. The path
@@ -547,8 +549,8 @@ medians are those of the CPU bit for bit.
 
 - The searches of a tile are limited (`most_scans`), so that no image keeps the device busy. A scale with a
   tile beyond the limit is computed on the CPU.
-- One submission holds 2048 tiles, or 4 million samples of the small radii. The run can be cancelled between
-  two of them.
+- One submission holds 2048 tiles, or 4 million samples of the small radii, but at least one row: more than
+  that only in an image wider than 65,536 pixels. The run can be cancelled between two of them.
 - The kernels of a run, one for each radius, are compiled together when the first is needed, on the threads
   the run may use.
 - A plane that does not fit goes in strips of rows with `DeviceMedian`.
