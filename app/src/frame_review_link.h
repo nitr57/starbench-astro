@@ -15,7 +15,9 @@
 // The Run page of the Preprocessing window asks for the review on the registered lights of a
 // stack while its run waits for the review before integrating: with the rules of the stack, and
 // a list that takes only the frames rejected by hand (by_hand), which the stack leaves out; what
-// the rules reject the run leaves out by the stack's own rules.
+// the rules reject the run leaves out by the stack's own rules. A run that stops for the review
+// asks for it on the first of its stacks by itself (unasked): a review that shows other frames then
+// asks before it replaces them.
 //
 // The File Browser asks for the review on files without a list (its selection, or the image files
 // of the folder shown), which the review adds to its own list. Which of the two kinds of list the
@@ -58,6 +60,9 @@ struct FrameReviewRequest {
     /// None keeps the review's rules.
     std::optional<QString> rules;
     bool per_filter = true;
+    /// Nobody pressed Review...: a run stopped for the review. The frames of another list, which
+    /// the user may be looking through, are not replaced without a question.
+    bool unasked = false;
     /// A preprocessing stack groups by the filters that its measures step used.
     QStringList filters = {};
     /// Stack values are applied only once the review accepts the request.
@@ -121,8 +126,9 @@ class FrameReviewButtons : public QWidget {
     [[nodiscard]] bool by_hand() const noexcept { return hooks_.by_hand; }
     [[nodiscard]] QStringList frames() const { return hooks_.frames(); }
 
-    /// Asks for the review on the frames of the list, as Review... does.
-    bool review();
+    /// Asks for the review on the frames of the list, as Review... does; unasked where the
+    /// program does so by itself (FrameReviewRequest::unasked).
+    bool review(bool unasked = false);
     /// Takes the marks of the review: leaves out the frames rejected that are in the list, as one
     /// action that undo() takes back. Returns how many it left out.
     int take_marks(const QStringList& rejected);

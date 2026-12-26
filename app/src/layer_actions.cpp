@@ -624,6 +624,14 @@ void LayerActions::set_open_images(std::function<std::vector<ImageWindow*>()> im
     update_actions();
 }
 
+void LayerActions::set_first_parameters(std::function<ParameterSet(const Process&)> parameters) {
+    first_parameters_ = std::move(parameters);
+}
+
+ParameterSet LayerActions::first_parameters(const Process& process) const {
+    return first_parameters_ ? first_parameters_(process) : process.default_parameters();
+}
+
 std::vector<std::pair<ImageWindow*, QString>> LayerActions::other_images() const {
     std::vector<std::pair<ImageWindow*, QString>> others;
     if (!session_ || !open_images_) {
@@ -742,7 +750,7 @@ bool LayerActions::mask_from_image(const ImageWindow& source) {
 }
 
 bool LayerActions::new_adjustment_layer(const Process& process) {
-    return new_adjustment_layer(process, process.default_parameters());
+    return new_adjustment_layer(process, first_parameters(process));
 }
 
 bool LayerActions::new_adjustment_layer(const Process& process, const ParameterSet& parameters) {

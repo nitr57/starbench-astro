@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Which parameters hold a value that belongs to one image (ParameterDeclaration::of_image), which
-// the program leaves out of the settings a process window keeps for the next time it opens.
+// the program leaves out of the settings that Annotation keeps for its next window.
 //
 // Every parameter of every process is listed below, in the order of its declaration, those of
 // one image with a "*" before them and those whose values decide it each (of_image_when, an
@@ -37,7 +37,7 @@ const std::map<std::string, std::string, std::less<>> decided = {
     {"annotate",
      "style labels text_size deep_sky stars name_rule messier_first star_limit *hide catalogues "
      "other_designations *objects marker_size colour_by_type halo legend grid grid_spacing "
-     "constellation_borders constellation_names constellation_lines constellations figures "
+     "constellation_borders constellation_names constellation_lines *constellations *figures "
      "compass scale_bar caption *caption_title caption_centre caption_field caption_orientation "
      "caption_date caption_optics caption_exposure photographer credit_line"},
     {"arcsinh_stretch",

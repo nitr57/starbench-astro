@@ -1467,6 +1467,17 @@ void FrameReviewWindow::request(const FrameReviewRequest& request) {
     if (request.files.isEmpty()) {
         return;
     }
+    if (request.unasked && count() > 0 && list_source_ != request.list) {
+        ask(Question::replace,
+            tr("A run of %1 waits for the review of a stack. Show its %n light(s) in place of the "
+               "%2 frame(s) here? Their marks come back when the same files are shown again.",
+               nullptr, static_cast<int>(request.files.size()))
+                .arg(request.list->name())
+                .arg(count()));
+        keep_button_->setText(tr("Keep List"));
+        to_replace_ = request;
+        return;
+    }
     if (!from_list_ && kept_count() < count()) {
         const int rejected = count() - kept_count();
         ask(Question::replace,
@@ -1477,6 +1488,7 @@ void FrameReviewWindow::request(const FrameReviewRequest& request) {
                 .arg(request.list->name())
                 .arg(count())
                 .arg(rejected));
+        keep_button_->setText(tr("Keep Own List"));
         // ask() closed what was asked before; the request stays for the answer.
         to_replace_ = request;
         return;
@@ -1552,7 +1564,13 @@ void FrameReviewWindow::keep_own_list() {
     if (question_kind_ != Question::replace) {
         return;
     }
+    const bool unasked = to_replace_ && to_replace_->unasked;
     close_question();
+    if (unasked) {
+        show_message(tr("The review keeps its list. Review... on the Run page of Preprocessing "
+                        "shows the lights of the stack."));
+        return;
+    }
     show_message(tr("The review keeps its own list. Clear it, or use Review... again and "
                     "choose Replace, to see the list of the window."));
 }

@@ -37,7 +37,7 @@ takes this hue most.
   The colour is the mean of 3 × 3 pixels. A grey spot has no hue: nothing is chosen, and you can
   click again. With Space held you can move the image. The first click that finds a hue ends the
   picking, as do Esc and the button. It also ends if the image is closed, if another window shows
-  its preview on it, or if a second window of Colour Ranges starts to pick there.
+  its preview on it, or if another window starts to pick or draw there.
 - **Reset Range** sets the edited range back, **Reset All Ranges** all nine. The protection and
   **Result** stay.
 

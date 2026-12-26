@@ -118,7 +118,8 @@ says how far a copy may be reduced before one of them falls below its `shortest_
 working: a place or rectangle in its pixels, the name of another open image, what a measurement found.
 The helper `of_one_image` sets it, and `of_image_when` limits it to some settings. The engine treats
 such a parameter as any other. The program leaves a settled text among them, such as the strokes of a
-mask, out of a process icon (`app/src/process_icon_file.cpp`).
+mask, out of a process icon (`app/src/process_icon_file.cpp`), and every such value out of the settings
+it keeps for the next window of Annotation (`app/src/parameter_memory.cpp`).
 
 ### Choices
 
