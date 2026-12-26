@@ -5,11 +5,13 @@
 // GPU failure, the credit line and the help view.
 
 #include "app_test_support.h"
+#include "colour_profile_support.h"
 #include "compute_devices.h"
 #include "file_io.h"
 #include "form_layout.h"
 #include "help_tip.h"
 #include "image_session.h"
+#include "image_view.h"
 #include "multiscale_editor.h"
 #include "parameter_form.h"
 #include "process_catalogue.h"
@@ -613,6 +615,283 @@ TEST_CASE("process window: all layers are previewed and applied as one step",
         CHECK(starbench::test::identical(*session->document().layer(id).pixels(),
                                          *before.layer(id).pixels()));
     }
+}
+
+TEST_CASE("process window: a process that always acts on every layer says so and offers no choice",
+          "[app][process_window][all_layers][colour_profile]") {
+    SessionEnvironment environment;
+    auto session = environment.session(starbench::app::test::linear_image(40, 30, 3),
+                                       QStringLiteral("/data/M31.fits"));
+    ComputeDevices devices;
+    ProcessWindow window(starbench::app::test::process("convert_to_srgb"), devices);
+    window.show();
+    window.set_active_session(session.get());
+    // One layer: the image alone, also with a selection.
+    CHECK(window.target_line()->text() == QStringLiteral("Target: M31"));
+    CHECK(window.layer_chooser()->isHidden());
+    run(*session, [&](QObject* owner) {
+        return session->select_shape(owner, starbench::SelectionShape::rectangle(0, 0, 10, 10), 0.0,
+                                     starbench::SelectionCombination::replace);
+    });
+    CHECK(window.target_line()->text() == QStringLiteral("Target: M31"));
+    CHECK(window.apply_button()->toolTip().startsWith(QStringLiteral("Apply to M31\n")));
+    // With an adjustment layer, which is active, the line names no single layer.
+    const auto& invert = starbench::app::test::process("invert");
+    const LayerId base = session->document().active_layer();
+    run(*session, [&](QObject* owner) {
+        return session->add_adjustment_layer(owner, invert, invert.default_parameters());
+    });
+    CHECK(window.target_line()->text() == QStringLiteral("Target: M31 (all layers)"));
+    CHECK(window.apply_button()->isEnabled());
+
+    // Two: all of them, whichever is active, without a choice.
+    REQUIRE(session->set_active_layer(nullptr, base, false));
+    run(*session, [&](QObject* owner) { return session->add_pixel_layer(owner, true); });
+    const LayerId layer = session->document().active_layer();
+    const QComboBox* chooser = window.layer_chooser();
+    CHECK(chooser->isVisible());
+    CHECK_FALSE(chooser->isEnabled());
+    CHECK(chooser->count() == 1);
+    CHECK(chooser->currentText() == QStringLiteral("All layers (2)"));
+    CHECK(chooser->toolTip().contains(QStringLiteral("always acts on every layer")));
+    CHECK(chooser->toolTip().contains(QStringLiteral("selection")));
+    CHECK(window.target_line()->text() == QStringLiteral("Target: M31 › All layers (2)"));
+    CHECK(window.apply_button()->toolTip().startsWith(
+        QStringLiteral("Apply to M31 › all 2 layers\n")));
+    CHECK_FALSE(window.set_all_layers(true));
+
+    // Edit Mask is in the way, and the window says why.
+    run(*session, [&](QObject* owner) { return session->add_layer_mask(owner, layer, false); });
+    REQUIRE(session->set_active_layer(nullptr, layer, true));
+    CHECK_FALSE(window.apply_button()->isEnabled());
+    CHECK(window.problem_label()->isVisible());
+    CHECK(window.problem_label()->text().contains(QStringLiteral("never on a mask")));
+    CHECK(chooser->toolTip().contains(QStringLiteral("Edit Mask")));
+    CHECK(chooser->currentText() == QStringLiteral("All layers (2)"));
+    window.set_preview(true);
+    CHECK(session->shown().preview_failed);
+    CHECK_FALSE(session->apply(&window, window.process(), window.form().parameters(),
+                               ComputeDevices::cpu()));
+    REQUIRE(session->set_active_layer(nullptr, layer, false));
+    CHECK(window.apply_button()->isEnabled());
+    CHECK(window.problem_label()->isHidden());
+}
+
+TEST_CASE("process window: the preview of Convert to sRGB is what Apply gives",
+          "[app][process_window][all_layers][colour_profile]") {
+    SessionEnvironment environment;
+    const auto picture = [](unsigned seed) {
+        starbench::Image image = starbench::app::test::linear_image(40, 30, 3, seed);
+        for (std::size_t c = 0; c < 3; ++c) {
+            for (float& sample : image.plane(c)) {
+                sample = 0.35F + 0.5F * sample + 0.2F * static_cast<float>(c);
+            }
+        }
+        return image;
+    };
+    starbench::Image image = picture(1);
+    image.metadata().icc_profile = starbench::test::profile_bytes(starbench::test::display_p3());
+    auto session = environment.session(std::move(image), QStringLiteral("/data/M31.xisf"));
+    // Three layers: one translucent above the image, and a hidden one, with a selection.
+    run(*session, [&](QObject* owner) { return session->add_pixel_layer(owner, true); });
+    const LayerId middle = session->document().active_layer();
+    // Other colours than below it: converting the layers and then mixing them gives another
+    // picture than converting the mixture.
+    const starbench::Process& invert = starbench::app::test::process("invert");
+    run(*session, [&](QObject* owner) {
+        return session->apply(owner, invert, invert.default_parameters(), ComputeDevices::cpu());
+    });
+    run(*session, [&](QObject* owner) { return session->set_layer_opacity(owner, middle, 0.25); });
+    run(*session, [&](QObject* owner) { return session->add_pixel_layer(owner, true); });
+    const LayerId hidden = session->document().active_layer();
+    run(*session, [&](QObject* owner) { return session->set_layer_visible(owner, hidden, false); });
+    run(*session, [&](QObject* owner) {
+        return session->select_shape(owner, starbench::SelectionShape::rectangle(0, 0, 10, 10), 0.0,
+                                     starbench::SelectionCombination::replace);
+    });
+    const starbench::Process& process = starbench::app::test::process("convert_to_srgb");
+    ComputeDevices devices;
+    ProcessWindow window(process, devices);
+    window.show();
+    window.set_active_session(session.get());
+    const starbench::Document before = session->document();
+    const std::shared_ptr<const starbench::Image> image_before = session->image();
+    starbench::Document expected = before;
+    expected.apply(process, window.form().parameters());
+
+    window.set_preview(true);
+    REQUIRE(
+        wait_until([&] { return session->shown().preview_result && !session->preview_busy(); }));
+    // The view does not say that the preview went through the selection.
+    const starbench::app::ImageView view(*session);
+    CHECK(view.preview_mark_text() == QStringLiteral("Preview: not applied"));
+    const std::shared_ptr<const starbench::Image> preview = session->shown().image;
+    REQUIRE(preview != nullptr);
+    CHECK_FALSE(starbench::test::identical(*preview, *session->image()));
+    const starbench::Image composite = expected.flattened_image();
+    starbench::Image mixed = *image_before;
+    mixed.metadata().icc_profile = before.metadata().icc_profile;
+    process.apply(mixed, window.form().parameters());
+    float apart = 0.0F;
+    for (std::size_t i = 0; i < mixed.samples().size(); ++i) {
+        apart = std::max(apart, std::abs(mixed.samples()[i] - composite.samples()[i]));
+    }
+    CHECK(apart > 0.001F);
+    CHECK(std::equal(preview->samples().begin(), preview->samples().end(),
+                     composite.samples().begin(), composite.samples().end()));
+
+    const std::size_t steps = session->document().history().size();
+    window.apply();
+    REQUIRE(wait_until(
+        [&] { return !session->busy() && session->document().history().size() == steps + 1; }));
+    const starbench::Document& now = session->document();
+    CHECK(now.history().back().description == "Convert to sRGB on all 3 layers");
+    REQUIRE(now.pixel_layers().size() == 3);
+    for (const LayerId id : now.pixel_layers()) {
+        CHECK(starbench::test::identical(*now.layer(id).pixels(), *expected.layer(id).pixels()));
+        CHECK_FALSE(
+            starbench::test::identical(*now.layer(id).pixels(), *before.layer(id).pixels()));
+    }
+    // The step took the finished preview over rather than compute it again.
+    CHECK(session->image() == preview);
+    CHECK(now.selection().has_value());
+    REQUIRE(session->undo(nullptr));
+    REQUIRE(wait_until([&] { return !session->busy(); }));
+    CHECK(starbench::test::identical(*session->image(), *image_before));
+}
+
+TEST_CASE("process window: a process that acts on every layer needs no layer to act on",
+          "[app][process_window][all_layers][colour_profile]") {
+    // An adjustment layer is active, with no pixel layer below it: a process that acts on one
+    // layer has nothing to act on there, and this one has.
+    SessionEnvironment environment;
+    starbench::Image image = starbench::app::test::linear_image(40, 30, 3);
+    image.metadata().icc_profile = starbench::test::profile_bytes(starbench::test::display_p3());
+    auto session = environment.session(std::move(image), QStringLiteral("/data/M31.xisf"));
+    const auto& invert = starbench::app::test::process("invert");
+    run(*session, [&](QObject* owner) {
+        return session->add_adjustment_layer(owner, invert, invert.default_parameters());
+    });
+    const LayerId adjustment = session->document().active_layer();
+    run(*session,
+        [&](QObject* owner) { return session->move_layer(owner, adjustment, LayerId{}, 0); });
+    REQUIRE(session->document().active_layer() == adjustment);
+    REQUIRE_FALSE(starbench::app::no_target_reason(session->document()).isEmpty());
+
+    ComputeDevices devices;
+    ProcessWindow window(starbench::app::test::process("convert_to_srgb"), devices);
+    window.show();
+    window.set_active_session(session.get());
+    CHECK(window.apply_button()->isEnabled());
+    CHECK(window.problem_label()->isHidden());
+    window.set_preview(true);
+    REQUIRE(
+        wait_until([&] { return session->shown().preview_result && !session->preview_busy(); }));
+    const std::shared_ptr<const starbench::Image> preview = session->shown().image;
+    REQUIRE(preview != nullptr);
+    CHECK_FALSE(starbench::test::identical(*preview, *session->image()));
+
+    const std::size_t steps = session->document().history().size();
+    const std::size_t entries = environment.log.entries().size();
+    window.apply();
+    REQUIRE(wait_until(
+        [&] { return !session->busy() && session->document().history().size() == steps + 1; }));
+    CHECK(starbench::test::identical(*session->image(), *preview));
+    // The console names the image, not a layer.
+    REQUIRE(environment.log.entries().size() > entries);
+    for (std::size_t i = entries; i < environment.log.entries().size(); ++i) {
+        CHECK_FALSE(environment.log.entries()[i].text.contains(QStringLiteral("›")));
+    }
+}
+
+TEST_CASE("process window: a preview refused for Edit Mask comes back with the pixels",
+          "[app][process_window][colour_profile]") {
+    SessionEnvironment environment;
+    starbench::Image image = starbench::app::test::linear_image(40, 30, 3);
+    image.metadata().icc_profile = starbench::test::profile_bytes(starbench::test::display_p3());
+    auto session = environment.session(std::move(image), QStringLiteral("/data/M31.xisf"));
+    const LayerId layer = session->document().active_layer();
+    run(*session, [&](QObject* owner) { return session->add_layer_mask(owner, layer, false); });
+    ComputeDevices devices;
+    ProcessWindow window(starbench::app::test::process("convert_to_srgb"), devices);
+    window.show();
+    window.set_active_session(session.get());
+    const auto choose = [&](bool mask) {
+        REQUIRE(session->set_active_layer(nullptr, layer, mask));
+    };
+    const auto previewed = [&] {
+        return session->shown().preview_result && !session->shown().preview_failed &&
+               !session->preview_busy();
+    };
+    const auto refused = [&] {
+        return session->shown().preview_failed && !session->preview_busy() &&
+               session->shown().preview_problem.contains(QStringLiteral("never on a mask"));
+    };
+    SECTION("switched on with the pixels chosen") {
+        choose(false);
+        window.set_preview(true);
+        REQUIRE(wait_until(previewed));
+        choose(true);
+        CHECK(wait_until(refused));
+        choose(false);
+        CHECK(wait_until(previewed));
+    }
+    SECTION("switched on with the mask chosen") {
+        choose(true);
+        window.set_preview(true);
+        CHECK(wait_until(refused));
+        choose(false);
+        CHECK(wait_until(previewed));
+    }
+}
+
+TEST_CASE("process window: a step on every layer that fails says nothing of the layers undone",
+          "[app][process_window][all_layers][colour_profile]") {
+    // Keep takes the layer below and refuses the one above it, whose red lies above 1 in sRGB.
+    SessionEnvironment environment;
+    starbench::Image image(40, 30, 3);
+    for (const std::size_t c : {std::size_t{1}, std::size_t{2}}) {
+        std::fill(image.plane(c).begin(), image.plane(c).end(), 0.5F);
+    }
+    image.metadata().icc_profile = starbench::test::profile_bytes(starbench::test::display_p3());
+    auto session = environment.session(std::move(image), QStringLiteral("/data/M31.xisf"));
+    run(*session, [&](QObject* owner) { return session->add_pixel_layer(owner, true); });
+    const auto& invert = starbench::app::test::process("invert");
+    run(*session, [&](QObject* owner) {
+        return session->apply(owner, invert, invert.default_parameters(), ComputeDevices::cpu());
+    });
+    const auto& convert = starbench::app::test::process("convert_to_srgb");
+    // A flux calibration, which the step removes.
+    const auto& header = starbench::app::test::process("image_header");
+    auto edits = header.default_parameters();
+    edits.set("edits", "set PHOTZP = -20.5");
+    run(*session, [&](QObject* owner) {
+        return session->apply(owner, header, edits, ComputeDevices::cpu());
+    });
+    const auto said = [&](const char* choice) {
+        auto parameters = convert.default_parameters();
+        parameters.set("outside_colours", choice);
+        const std::size_t before = environment.log.entries().size();
+        run(*session, [&](QObject* owner) {
+            return session->apply(owner, convert, parameters, ComputeDevices::cpu());
+        });
+        QStringList lines;
+        for (std::size_t i = before; i < environment.log.entries().size(); ++i) {
+            lines << environment.log.entries()[i].text;
+        }
+        return lines.join(QLatin1Char('\n'));
+    };
+    const std::size_t steps = session->document().history().size();
+    const QString failed = said("keep");
+    CHECK(session->document().history().size() == steps);
+    CHECK(failed.contains(QStringLiteral("Desaturate")));
+    CHECK_FALSE(failed.contains(QStringLiteral("converted from")));
+    CHECK_FALSE(failed.contains(QStringLiteral("flux calibration")));
+    // The step that does what it says tells all of it.
+    const QString done = said("desaturate");
+    CHECK(session->document().history().size() == steps + 1);
+    CHECK(done.count(QStringLiteral("converted from")) == 2);
+    CHECK(done.contains(QStringLiteral("flux calibration")));
 }
 
 TEST_CASE("process window: bound to an adjustment layer, the target line says so",

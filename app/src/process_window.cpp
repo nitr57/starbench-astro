@@ -1835,6 +1835,11 @@ QString ProcessWindow::all_layers_reason() const {
     if (const QString problem = all_layers_problem(document, process_); !problem.isEmpty()) {
         return problem;
     }
+    if (process_.declaration().every_layer) {
+        return tr("%1 always acts on every layer, hidden ones too, and the selection does not "
+                  "limit it.")
+            .arg(to_qstring(process_.declaration().label));
+    }
     if (makes_new_image()) {
         return tr("The Result makes new images and leaves the layers of the image as they are.");
     }
@@ -1887,7 +1892,7 @@ QString ProcessWindow::update_layer_chooser(const Document& document, int width)
     } else if (declaration.header_only) {
         items << tr("header");
         words = items.front();
-    } else if (!declaration.keeps_size) {
+    } else if (!declaration.keeps_size || declaration.every_layer) {
         // It acts on every layer already.
         items << all_layers_text(document);
         words = all_layers_text(document, true);
@@ -2057,8 +2062,7 @@ void ProcessWindow::connect_target() {
             update_process_input();
         }
         update_state();
-        if (workflow_target_ && preview_on() && connected_ && connected_->preview_owner() == this)
-            request_preview();
+        restart_refused_preview(workflow_target_.has_value());
     }));
     connections_.push_back(connect(session, &QObject::destroyed, this, [this] {
         // The target was closed. A pin to it no longer holds.
@@ -2182,7 +2186,14 @@ QStringList ProcessWindow::problems() const {
             return list;
         }
     } else if (const ImageSession* session = target();
-               session != nullptr && process_.declaration().keeps_size &&
+               session != nullptr && process_.declaration().every_layer) {
+        // It needs no target, but does not act while a mask is being edited.
+        if (const QString reason = all_layers_problem(session->document(), process_);
+            !reason.isEmpty()) {
+            list << reason;
+            return list;
+        }
+    } else if (session != nullptr && process_.declaration().keeps_size &&
                !process_.declaration().makes_selection && !process_.declaration().header_only &&
                !all_layers()) {
         if (const QString reason = no_target_reason(session->document()); !reason.isEmpty()) {
@@ -2517,7 +2528,7 @@ std::shared_ptr<const Image> ProcessWindow::input_image() const {
     }
     const ProcessDeclaration& declaration = process_.declaration();
     if (declaration.makes_selection || !declaration.keeps_size || declaration.header_only ||
-        all_layers()) {
+        declaration.every_layer || all_layers()) {
         // Selections read the composite. With all layers there is no single input to show.
         return connected_->image();
     }
@@ -2764,7 +2775,7 @@ void ProcessWindow::update_state() {
                 // In the tooltip the chooser's choice in words of a sentence.
                 QString tip_what = chooser ? tr("%1 › %2").arg(name, chosen) : name;
                 if (!chooser && document.layer_count() > 1 && !process_.declaration().header_only) {
-                    if (!process_.declaration().keeps_size) {
+                    if (!process_.declaration().keeps_size || process_.declaration().every_layer) {
                         what = tr("%1 (all layers)").arg(what);
                     } else if (const auto layer = target_name(document)) {
                         what = tr("%1 › %2").arg(
@@ -2773,7 +2784,7 @@ void ProcessWindow::update_state() {
                     tip_what = what;
                 }
                 if (selection && selection->enabled() && process_.declaration().keeps_size &&
-                    !process_.declaration().header_only &&
+                    !process_.declaration().header_only && !process_.declaration().every_layer &&
                     !(gradient_grid_ && measures_selection(form_->parameters()))) {
                     what = tr("%1 through the selection").arg(what);
                     tip_what = tr("%1 through the selection").arg(tip_what);
@@ -2961,10 +2972,14 @@ void ProcessWindow::target_changed_state() {
         return;
     }
     update_state();
-    // The session computes an active preview again by itself after undo and redo; a preview it
-    // was refused, or that is refused now, is asked for here.
-    if (preview_on() && connected_ && connected_->preview_owner() == this &&
-        (preview_refused_ || !problems().isEmpty())) {
+    restart_refused_preview(false);
+}
+
+void ProcessWindow::restart_refused_preview(bool always) {
+    // The session computes an active preview again by itself after undo and redo and for another
+    // layer or mask; a preview it was refused, or that is refused now, is asked for here.
+    if (!bound_layer_ && preview_on() && connected_ && connected_->preview_owner() == this &&
+        (always || preview_refused_ || !problems().isEmpty())) {
         request_preview();
     }
 }

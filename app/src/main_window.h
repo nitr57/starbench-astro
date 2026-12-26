@@ -82,6 +82,7 @@ class CatalogueEntry;
 struct CatalogueCommand;
 class CatalogueSettingsPanel;
 class ChannelCommands;
+class ColourProfileOffer;
 class ComputeDevices;
 class ConsolePanel;
 class DirectProcesses;
@@ -153,7 +154,8 @@ class MainWindow : public QMainWindow {
     /// each error is shown.
     void open_files(const QStringList& file_paths);
     /// Reads the image of a file at the index (counted from 0, LoadOptions::image) as open_files
-    /// reads a file, and that image alone, also from a file of several.
+    /// reads a file, and that image alone, also from a file of several. For the assistant: it
+    /// asks nothing about the colour profile of the image (colour_profiles.h).
     void open_file_image(const QString& file_path, std::size_t image);
     /// Opens an image of the list of recent images as open_files does; a file that is gone says
     /// so and leaves the list.
@@ -739,6 +741,7 @@ class MainWindow : public QMainWindow {
     QMenu* layer_menu_ = nullptr;
     SelectionMenu* selection_menu_ = nullptr;
     DirectProcesses* direct_ = nullptr;
+    ColourProfileOffer* colour_profile_offer_ = nullptr;
     QAction* save_action_ = nullptr;
     QAction* save_as_action_ = nullptr;
     QAction* export_action_ = nullptr;

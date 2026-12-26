@@ -108,6 +108,12 @@ struct LoadedImage {
     bool xisf_checksums = false;
     /// The reader divided the stored samples by the data number full scale.
     bool data_numbers_scaled = false;
+    /// Whether the program may offer to convert the colour profile (ColourProfileOffer): not for
+    /// an image the assistant opened, whose answer says it.
+    bool offers_conversion = true;
+    /// Whether a workspace brings the image back: what to do about its colour profile was decided
+    /// when it was opened first.
+    bool from_workspace = false;
     /// The view settings the project keeps (ProjectViewSettings).
     ProjectViewSettings view;
     /// Which image of the file this is, counted from 0, its id (XISF; empty for none), and how

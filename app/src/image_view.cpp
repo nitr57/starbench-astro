@@ -991,27 +991,7 @@ void ImageView::paintEvent(QPaintEvent* /*event*/) {
     const double inset = preview_border / 2.0;
     painter.drawRect(QRectF(rect()).adjusted(inset, inset, -inset, -inset));
 
-    QString text;
-    if (stand_in) {
-        text = stand_in_.marker;
-    } else if (shown.preview_failed) {
-        text = tr("Preview failed: the image is shown unchanged");
-    } else {
-        // A preview through the selection names it where it names what it shows.
-        const bool through =
-            shown.selection.weights && shown.selection.enabled && !shown.size_preview;
-        const QString what = shown.selection_preview ? tr("Preview of the selection: not applied")
-                             : shown.layer_preview ? tr("Preview: stored in the layer once settled")
-                             : through ? tr("Preview through the selection: not applied")
-                                       : tr("Preview: not applied");
-        if (shown.quick) {
-            text = quick_marker(what);
-        } else if (!shown.preview_result) {
-            text = tr("%1, computing").arg(what);
-        } else {
-            text = session_.preview_busy() ? tr("%1 (updating)").arg(what) : what;
-        }
-    }
+    const QString text = preview_mark_text();
     const QFontMetrics metrics(mark_font(painter.font()));
     // The box within the view; the words take what is left beside the icon.
     const int widest = std::max(0, width() - 2 * mark_inset);
@@ -1158,6 +1138,30 @@ void ImageView::paint_step_mark(QPainter& painter, int top) {
     }
     step_box_ = box;
     painter.restore();
+}
+
+QString ImageView::preview_mark_text() const {
+    const ImageSession::Shown shown = session_.shown();
+    if (!shown.preview) {
+        return stand_in_.image != nullptr ? stand_in_.marker : QString();
+    }
+    if (shown.preview_failed) {
+        return tr("Preview failed: the image is shown unchanged");
+    }
+    // A preview through the selection names it where it names what it shows.
+    const bool through =
+        shown.selection.weights && shown.selection.enabled && !shown.whole_image_preview;
+    const QString what = shown.selection_preview ? tr("Preview of the selection: not applied")
+                         : shown.layer_preview   ? tr("Preview: stored in the layer once settled")
+                         : through               ? tr("Preview through the selection: not applied")
+                                                 : tr("Preview: not applied");
+    if (shown.quick) {
+        return quick_marker(what);
+    }
+    if (!shown.preview_result) {
+        return tr("%1, computing").arg(what);
+    }
+    return session_.preview_busy() ? tr("%1 (updating)").arg(what) : what;
 }
 
 QString ImageView::quick_marker(const QString& what) const {

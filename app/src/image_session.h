@@ -309,7 +309,9 @@ run_on_device(std::optional<std::size_t> gpu_index, GpuAccuracy accuracy, GpuDev
 /// Why the process cannot act on all layers of the document at once
 /// (Document::apply_to_all_layers), for the user; empty where it can. The process excludes it
 /// (all_layers_exclusion: it makes a selection, changes only the header, or changes the size,
-/// which acts on every layer already), or the active layer's mask is chosen (Edit Mask).
+/// which acts on every layer already), or the active layer's mask is chosen (Edit Mask). For a
+/// process that always acts on every layer (ProcessDeclaration::every_layer) this is why it
+/// cannot act at all, with a single layer too.
 [[nodiscard]] QString all_layers_problem(const Document& document, const Process& process);
 
 /// What "all layers" names for the user, with the number of pixel layers of the document:
@@ -513,7 +515,8 @@ struct StepResult {
     QString computed_on;
     /// For a save: what the file's format does not hold of the image and what the replaced file
     /// held beside its image, a sentence each (save_losses.h), in the owner's language. The
-    /// message repeats only what the image was not told before.
+    /// message repeats only what the image was not told before. For an export: that the image has
+    /// a colour profile other than sRGB (export_profile_text), as the message says too.
     QStringList notes;
 };
 
@@ -603,9 +606,10 @@ class ImageSession : public QObject {
         /// without the display stretch, as the step will leave the image (display_stretch.h,
         /// "Stretches"). False for a preview of an adjustment layer.
         bool stretch_preview = false;
-        /// Whether the active preview is of a process that changes the size of the image: such a
-        /// process acts on the whole image, and a selection does not limit it.
-        bool size_preview = false;
+        /// Whether the active preview is of a process that acts on the whole image, whatever is
+        /// selected: one that changes its size, or one that always acts on every layer
+        /// (ProcessDeclaration::every_layer).
+        bool whole_image_preview = false;
     };
 
     /// A session for an image read from file_path, with the document made from it and its
@@ -1428,7 +1432,8 @@ class ImageSession : public QObject {
     /// thread; options.transfers are the view's display stretch for "As shown", or none. Unlike
     /// save_as it changes nothing of the session: its file, name, saved state and history stay
     /// as they were. The message gives the file, its format and size, and says when the layers
-    /// were flattened or data numbers divided by 65535. Refuses while a step is running.
+    /// were flattened, data numbers divided by 65535 or the image has a colour profile that the
+    /// file does not follow. Refuses while a step is running.
     bool export_image(QObject* owner, const QString& file_path, const ExportOptions& options);
 
     /// Asks the running step to stop, as Cancel in its window does. Saving and exporting cannot

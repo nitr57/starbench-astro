@@ -41,6 +41,8 @@ Other kinds of process do not follow this:
   [Reproject to Sky Grid](../processes/sky_grid_reprojection.md) and
   [Join Fields](../processes/field_join.md) change the size. Changing the image, they act on
   every layer, mask and the selection.
+- [Convert to sRGB](../processes/convert_to_srgb.md) acts on the pixels of every layer, whichever is
+  selected. It is refused while a layer mask is selected.
 - [Image Header](../processes/image_header.md) changes only the header, of the image as a whole.
 
 ## All layers
@@ -51,8 +53,9 @@ ones included, from the bottom up, as one step of the history. Adjustment layers
 masks are not changed. A selection limits each layer alike, and a process that measures the image
 measures each layer by itself. If one layer fails or you cancel, nothing changes.
 
-The chooser cannot be set to all layers for processes that make a selection, change only the
-header or change the size (the last act on everything already), while Edit Mask is selected, or
+For Convert to sRGB the chooser always says all layers, and the selection does not limit it. The chooser
+cannot be set to all layers for processes that make a selection, change only the header or change the size
+(the last act on everything already), while Edit Mask is selected, or
 while the result makes a new image. It goes back to the active layer when the window moves to
 another image or all layers is no longer offered.
 
@@ -64,7 +67,7 @@ While a selection is switched on:
   target line says "through the selection".
 - Crop, Rotate, Resample, Reproject to Sky Grid and Join Fields are not limited by it: the
   selection is transformed with the image.
-- Image Header is not limited by it.
+- Image Header and Convert to sRGB are not limited by it.
 - A selection process makes a new selection; "New selection" says how the two combine.
 - A result opened as a new image is not limited by it.
 - [Gradient Removal](../processes/gradient_removal.md) with a Background sampling other than

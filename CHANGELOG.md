@@ -5,6 +5,24 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [Unreleased]
+
+### Added
+
+- Convert to sRGB, a new process under Colour, converts an image with another colour profile, such
+  as Display P3 or ProPhoto RGB, so that its colours are shown as they were meant.
+  Starbench takes every colour image as sRGB, and until now such an image looked too pale. Colours
+  that sRGB does not hold become paler until they fit, or keep their values below 0 or above 1 if
+  you choose so. Profiles with tables and those for CMYK cannot be converted.
+- Opening an image that is already stretched and whose colour profile is not sRGB now offers to
+  convert it. Images opened together are asked about once. For an image that looks linear the
+  console and the status line only name the profile.
+- Exporting an image whose colour profile is not sRGB as PNG or JPEG now gives a warning, since the
+  colours of the file come out wrong. An assistant gets it in the answer, as when it opens such an
+  image.
+- Image Header shows the name of an image's colour profile beside its size, and Python's
+  `colour_profile` says whether the image needs converting.
+
 ## [0.2.6] - 2026-12-26
 
 ### Fixed

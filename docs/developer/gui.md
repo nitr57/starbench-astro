@@ -452,6 +452,20 @@ each file. What of a project was not read goes with the image (`UnreadParts`,
 `ImageSession::file_unread`) until a save succeeds. A project gets the whole budget of the render
 cache for its first render; see [Settings](#settings-and-help).
 
+**Colour profiles.** `app/src/colour_profiles.{h,cpp}` says what an ICC profile other than sRGB means for
+an image that was opened. `foreign_profile` reads the profile and the statistics that the load measured
+for the display, so nothing more is computed on the image. `MainWindow::open_loaded` writes the note,
+with the name the image has once a workspace has set it. For a stretched picture it also hands the image
+to `ColourProfileOffer`. Stretched is one that `suggest_display_transfers` leaves as it is because its
+median is at the target or above; where the median is 0 or below, it is left as well, but not taken for
+stretched. The offer keeps one message box: an image that arrives while it is open joins it. The button
+applies `convert_to_srgb` through `DirectProcesses::apply` to each image that is still open and still has
+the profile it was named with. Projects and images that a workspace brings back
+(`LoadedImage::from_workspace`) get the note only, and so do images opened through `open_file_image`,
+which the [MCP server](mcp-server.md) uses. `ImageSession::export_image` adds `export_profile_text` to
+its message and to `StepResult::notes`. The name of a profile comes from the file: show it as plain text
+only.
+
 ### New images from an image
 
 `layer_image` gives the pixels of a layer for New Image from Layer. A group gives what its layers
@@ -573,6 +587,13 @@ kept for the next start. The layer is always the one the image's layers panel ch
 window to a layer instead. Such a window has no Apply and no pin. A change shows at once and is
 stored in the layer 400 ms after the last one, when no mouse button is held. The stores of one
 editing run are one step.
+
+**Processes that always act on every layer.** `ProcessDeclaration::every_layer` (Convert to sRGB) needs
+no choice: `ImageSession::apply` and `show_preview` take all layers whatever the caller asks, so that a
+preview can become the step. The window names all layers in its disabled chooser and says nothing of the
+selection. `all_layers_problem` gives the reason while Edit Mask is in the way. A step of such a process
+in a workflow has no target: `WorkflowPanel` ignores a stored one and disables the choice. In the view,
+`Shown::whole_image_preview` keeps "through the selection" out of the mark.
 
 **What the window measures.** A panel or editor that needs samples works on what the process
 receives: the pixels or mask of the target, or for an adjustment layer

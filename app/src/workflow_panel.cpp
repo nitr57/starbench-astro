@@ -111,6 +111,19 @@ QJsonObject process_step(const ProcessIcon& icon) {
     return {{"name"_L1, icon.name}, {"icon"_L1, icon_data(icon)}};
 }
 
+/// The process of a step that always acts on every layer (ProcessDeclaration::every_layer): such
+/// a step has no target, and one that it was given is ignored. Null for every other step.
+const Process* every_layer_process(const QJsonObject& step) {
+    const auto payload = step.value(step.contains("draft"_L1) ? "draft"_L1 : "icon"_L1).toObject();
+    if (payload.empty())
+        return nullptr;
+    const auto read = read_process_icons(encode(payload));
+    if (read.icons.size() != 1)
+        return nullptr;
+    const Process* process = read.icons.front().process;
+    return process != nullptr && process->declaration().every_layer ? process : nullptr;
+}
+
 QJsonObject as_template(QJsonObject value) {
     QJsonArray result;
     for (auto item : value.value("steps"_L1).toArray()) {
@@ -518,7 +531,11 @@ void WorkflowPanel::select() {
         const auto& doc = source->document();
         const auto layer = step.value("layer"_L1).toString();
         const auto name = step.value("target"_L1).toString();
-        if (step.contains("target"_L1) || step.value("mask"_L1).toBool()) {
+        if (every_layer_process(step) != nullptr) {
+            lines << tr("Target: %1")
+                         .arg(doc.pixel_layers().size() > 1 ? all_layers_text(doc, true)
+                                                            : source->name());
+        } else if (step.contains("target"_L1) || step.value("mask"_L1).toBool()) {
             std::optional<QString> match;
             for (std::size_t n = 0; n < doc.layer_count(); ++n) {
                 const auto& item = doc.layer_at(n);
@@ -642,6 +659,16 @@ void WorkflowPanel::edit(int i) {
     mask->setEnabled(target->currentIndex() > 0);
     connect(target, &QComboBox::currentIndexChanged, mask,
             [mask](int index) { mask->setEnabled(index > 0); });
+    if (const Process* process = every_layer_process(item)) {
+        target->clear();
+        target->addItem(all_layers_text(doc));
+        target->setCurrentIndex(0);
+        target->setEnabled(false);
+        target->setToolTip(tr("%1 always acts on every layer, so the step has no target.")
+                               .arg(to_qstring(process->declaration().label)));
+        mask->setChecked(false);
+        mask->setToolTip(target->toolTip());
+    }
     layout->addRow(tr("Name"), name);
     layout->addRow(tr("Group"), group);
     layout->addRow(tr("Target"), target);
@@ -689,7 +716,8 @@ void WorkflowPanel::run(int i) {
     const auto name = item.value("target"_L1).toString();
     std::optional<Target> target;
     // An explicitly unnamed layer is still a target, including for mask edits.
-    if (item.contains("target"_L1) || item.value("mask"_L1).toBool()) {
+    if (every_layer_process(item) == nullptr &&
+        (item.contains("target"_L1) || item.value("mask"_L1).toBool())) {
         const auto key = item.value("layer"_L1).toString();
         const bool mask = item.value("mask"_L1).toBool();
         for (std::size_t n = 0; n < doc.layer_count(); ++n) {
@@ -867,8 +895,12 @@ void WorkflowPanel::from_history() {
             continue;
         const auto& step = steps[static_cast<std::size_t>(i)];
         QJsonObject row{{"name"_L1, to_qstring(step.description)}};
-        if (step.process && !step.process->on_selection && !step.process->all_layers) {
-            if (const auto* process = find_process(step.process->process)) {
+        if (step.process && !step.process->on_selection) {
+            const auto* process = find_process(step.process->process);
+            // An icon cannot say that all layers were chosen. A process that always takes them
+            // needs nobody to say it.
+            if (process != nullptr &&
+                (!step.process->all_layers || process->declaration().every_layer)) {
                 try {
                     auto icon = ProcessIcon::with_defaults(*process);
                     icon.parameters = step.process->parameter_set(*process);

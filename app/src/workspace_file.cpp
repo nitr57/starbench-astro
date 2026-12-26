@@ -647,6 +647,7 @@ void MainWindow::load_workspace_image(WorkspacePreview& preview) {
                   const auto pinned =
                       replacing ? std::vector<WindowSettings>{} : std::move(guard->pinned);
                   sub->close();
+                  result.from_workspace = true;
                   open_loaded(std::move(result), [&](ImageWindow& window) {
                       window.session().set_name(name, image.value("chosen"_L1).toBool());
                       auto* target = sub_window_of(&window);

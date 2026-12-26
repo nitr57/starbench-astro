@@ -286,6 +286,8 @@ class ImageView : public QWidget {
     [[nodiscard]] SelectionOverlay overlay_in_use() const;
     /// The words identifying the selection or displayed layer mask at the bottom left.
     [[nodiscard]] QString selection_mark_text() const;
+    /// The words of the mark over a preview or a stand-in, whole; empty while neither shows.
+    [[nodiscard]] QString preview_mark_text() const;
     /// Duration of the last composition of the overlay (the selection converted for the screen
     /// and composed with the image), in milliseconds; 0 if the last frame had no overlay.
     [[nodiscard]] double last_overlay_milliseconds() const noexcept { return overlay_ms_; }

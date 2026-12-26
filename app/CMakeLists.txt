@@ -66,6 +66,8 @@ add_library(starbench_app_core STATIC
     src/clone_stamp.h
     src/colour_calibration_panel.cpp
     src/colour_calibration_panel.h
+    src/colour_profiles.cpp
+    src/colour_profiles.h
     src/colour_ranges_panel.cpp
     src/colour_ranges_panel.h
     src/continuum_panel.cpp

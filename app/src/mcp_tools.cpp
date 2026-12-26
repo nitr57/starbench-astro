@@ -7,6 +7,7 @@
 #include "channel_commands.h"
 #include "channel_dialog.h"
 #include "colour_calibration_panel.h"
+#include "colour_profiles.h"
 #include "compute_devices.h"
 #include "drizzle_run.h"
 #include "field_illumination_window.h"
@@ -3414,7 +3415,10 @@ QJsonArray make_definitions() {
                  "index and id), and \"image\" chooses the one to open, the first by default. "
                  "A Starbench project (XISF with layers) opens with its layers; \"file\" says "
                  "what the image's file holds, and file_not_read what of a project was not read, "
-                 "such as damaged layers, which saving over the file loses."),
+                 "such as damaged layers, which saving over the file loses. colour_profile is "
+                 "there when the image has an ICC colour profile other than sRGB, which "
+                 "Starbench shows with wrong colours. It says whether the image looks "
+                 "stretched, and so whether convert_to_srgb fits it; the user is not asked."),
              object_schema(
                  {{QStringLiteral("path"),
                    QJsonObject{{QStringLiteral("type"), QStringLiteral("string")},
@@ -3443,9 +3447,11 @@ QJsonArray make_definitions() {
             "image with layers, a selection, applied steps, snapshots or a workflow then stays "
             "modified until saved as a project. XISF records the display "
             "stretch. An existing file is replaced only with overwrite true, and never one that "
-            "holds several images, or tables beside its image. notes, not given for exports, says "
+            "holds several images, or tables beside its image. notes says "
             "what the format does not hold of the image, with the formats that do, and what the "
-            "replaced file held beside its image. "
+            "replaced file held beside its image; for an export only that the colours of the file "
+            "are wrong because the image has a colour profile other than sRGB, and what helps "
+            "(convert_to_srgb, once the image is stretched). "
             "Integer sample formats map 0..1 to the full range of the type and clip values outside "
             "it; "
             "float32 keeps every value. Where the integers clipped samples, the result holds "
@@ -4091,7 +4097,8 @@ QJsonArray make_definitions() {
                  "measures each layer for itself. Refused for a process that makes a selection, "
                  "changes only the header or changes the size (which acts on every layer "
                  "already), while the active layer's mask is chosen, and together with "
-                 "keep_model, keep_removed, common_area or new_image.")}});
+                 "keep_model, keep_removed, common_area or new_image. convert_to_srgb always "
+                 "acts so, whatever is given here, and the selection does not limit it.")}});
     apply_properties.insert(
         QStringLiteral("new_image"),
         QJsonObject{
@@ -4132,7 +4139,7 @@ QJsonArray make_definitions() {
             "Applies a process to the image as a new step of its history, exactly as the "
             "Apply button of a process window does; the user sees it and can undo it (so can "
             "the undo tool). Acts on the image's active layer, or with all_layers on every "
-            "pixel layer as one step. Returns when the step has "
+            "pixel layer as one step, as convert_to_srgb always does. Returns when the step has "
             "finished: its duration, the device, and the new statistics of the image; or why it "
             "failed, in which case the image is unchanged. With background true it returns as "
             "soon as the step has started, and step_result gives this answer afterwards. image is "
@@ -6933,6 +6940,16 @@ void McpTools::open_image(Call& call) {
                     !unread.isEmpty()) {
                     text += QLatin1Char(' ') + unread;
                 }
+                // The user is asked about it in a box (ColourProfileOffer); here the answer says
+                // it.
+                if (const auto foreign = foreign_profile(*image.session)) {
+                    QString note = foreign_profile_note(image.session->name(), *foreign);
+                    if (foreign->kind == ForeignProfile::Case::stretched) {
+                        note += QStringLiteral(" apply_process with convert_to_srgb does that.");
+                    }
+                    data.insert(QStringLiteral("colour_profile"), note);
+                    text += QLatin1Char(' ') + note;
+                }
                 guarded->finish(McpToolResult::data(with_opened_text(text, {image}), data));
                 return;
             }
@@ -8083,7 +8100,8 @@ void McpTools::list_processes(Call& call) {
                         {QStringLiteral("summary"), to_qstring(declaration.summary)},
                         {QStringLiteral("parameters"), parameters},
                         {QStringLiteral("gpu"), declaration.gpu.has_value()},
-                        {QStringLiteral("keeps_size"), declaration.keeps_size}});
+                        {QStringLiteral("keeps_size"), declaration.keeps_size},
+                        {QStringLiteral("every_layer"), declaration.every_layer}});
     }
     call.finish(McpToolResult::data(QStringLiteral("%1 processes.").arg(processes.size()),
                                     QJsonObject{{QStringLiteral("processes"), processes}}));

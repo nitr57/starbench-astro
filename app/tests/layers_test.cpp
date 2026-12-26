@@ -592,7 +592,7 @@ TEST_CASE("layers: processes act on the target, an adjustment layer on the layer
                !declaration.uses_catalogue &&
                (!declaration.uses_images || declaration.layer_without_images) &&
                declaration.external_tool.empty() && !declaration.header_only &&
-               !declaration.defaults_incomplete));
+               !declaration.every_layer && !declaration.defaults_incomplete));
     }
     CHECK(starbench::app::suits_adjustment_layer(midtone_stretch().declaration()));
     CHECK_FALSE(starbench::app::suits_adjustment_layer(
@@ -1118,6 +1118,17 @@ TEST_CASE("layers: an adjustment layer whose settings do not fit the image is re
     CHECK_FALSE(session.set_adjustment_parameters(&owner, layer, crossed));
     CHECK_FALSE(session.busy());
     CHECK(*session.document().layer(layer).parameters() == midtone(0.2));
+}
+
+TEST_CASE("layers: a process that acts on every layer is no adjustment layer, and says why",
+          "[app][layers][colour_profile]") {
+    SessionEnvironment environment;
+    auto session = environment.session(starbench::app::test::linear_image(40, 30, 3));
+    const auto& convert = starbench::app::test::process("convert_to_srgb");
+    const QString reason = refused(*session, [&](QObject* owner) {
+        return session->add_adjustment_layer(owner, convert, convert.default_parameters());
+    });
+    CHECK(reason.contains(QStringLiteral("it acts on the pixels of every layer")));
 }
 
 TEST_CASE("layers: closing, reopening and flattening the window of an adjustment layer",

@@ -356,6 +356,7 @@ QJsonObject mcp_process_description(const ProcessDeclaration& declaration, McpDe
                        {QStringLiteral("label"), to_qstring(declaration.label)},
                        {QStringLiteral("summary"), to_qstring(declaration.summary)},
                        {QStringLiteral("keeps_size"), declaration.keeps_size},
+                       {QStringLiteral("every_layer"), declaration.every_layer},
                        {QStringLiteral("gpu"), declaration.gpu.has_value()},
                        {QStringLiteral("detail"), QStringLiteral("compact")},
                        {QStringLiteral("parameters"), parameters}};
@@ -529,6 +530,7 @@ QJsonObject mcp_process_description(const ProcessDeclaration& declaration) {
                        {QStringLiteral("description"), to_qstring(declaration.description)},
                        {QStringLiteral("credits"), mcp_credits(declaration.credits)},
                        {QStringLiteral("keeps_size"), declaration.keeps_size},
+                       {QStringLiteral("every_layer"), declaration.every_layer},
                        {QStringLiteral("gpu"), gpu},
                        {QStringLiteral("parameters"), parameters},
                        {QStringLiteral("parameters_schema"), mcp_parameters_schema(declaration)}};

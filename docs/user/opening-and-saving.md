@@ -20,6 +20,28 @@ A file that cannot be opened is reported. Floating-point files with counts up to
 0 to 1 with a notice; see [Value ranges](../methods/value-ranges.md). Which forms of each format are
 read is on [Image files](../formats/image-files.md).
 
+### Colour profiles
+
+Starbench shows every colour image as sRGB. An image whose ICC colour profile describes another colour
+space, such as Display P3, therefore shows wrong colours. Starbench tells you so when you open it:
+
+| Image | What happens |
+|---|---|
+| Stretched already | A message box names the image and its profile. **Convert to sRGB** converts it with [Convert to sRGB](../processes/convert_to_srgb.md), as a step you can undo. **Leave as It Is** or Escape changes nothing |
+| Linear by its looks | A note in the console and the status line. The tone curve of a profile does not fit linear data. If the image is stretched already, apply Convert to sRGB yourself |
+| With samples in data numbers | A note in the console and the status line. Scale the image to 0 to 1 first |
+| With a profile that Starbench cannot convert | A note that says why. Convert the image in the program it comes from |
+| In a project, or brought back by a [workspace](workspace.md) | A note in the console only. You decided about it when you opened the image first |
+
+- Starbench judges by the background: an image counts as stretched if the median of its samples is at 0.25
+  or above, where the automatic display stretch would put it. A finished picture with a dark sky therefore
+  looks linear to it.
+- Several images opened together are named in one box, and its button converts all of them. Images that
+  are still loading join the box while it is open. An image that you close leaves it. An image that no
+  longer has the profile it was opened with is not converted, and the console says so.
+- Nothing is said about an image without a profile, with an sRGB profile, or with one channel.
+- Saving keeps the profile of the image in XISF and TIFF files.
+
 ### Camera raw files
 
 A raw file opens as one channel with the sensor's colour filter pattern, without debayering and
@@ -138,8 +160,10 @@ itself does not change. In the window you choose:
 An export loses layers, masks, history, the selection, header keywords and the astrometric solution.
 Without As shown, an image whose samples are counts up to 65535 (data numbers) is divided by 65535
 first. Values are then cut to 0 to 1 and rounded to 8 or 16 bits, and undefined pixels become black.
-The file is tagged as sRGB. The status line and the console say how many values were cut. See
-[Export](../formats/export.md).
+The file is tagged as sRGB. The status line and the console say how many values were cut. They also warn
+if the image has a colour profile other than sRGB, since the colours of the file are then wrong. If the
+warning advises it, apply [Convert to sRGB](../processes/convert_to_srgb.md) to the stretched image and
+export again. Some profiles cannot be converted; the warning then gives the reason. See [Export](../formats/export.md).
 
 ## Closing and quitting
 
