@@ -358,6 +358,23 @@ void scnr(Pen& p) {
     p.head(p.at(8, 6.5), QPointF(0, 1), 2.2);
 }
 
+/// Convert to sRGB: the triangle of a wide colour space, and the smaller one of sRGB in it,
+/// filled.
+void convert_to_srgb(Pen& p) {
+    QPainterPath wide;
+    wide.moveTo(6.2, 2.0);
+    wide.lineTo(14.0, 9.4);
+    wide.lineTo(3.4, 14.0);
+    wide.closeSubpath();
+    p.path(wide);
+    QPainterPath inner;
+    inner.moveTo(6.9, 6.4);
+    inner.lineTo(10.6, 9.5);
+    inner.lineTo(5.7, 11.6);
+    inner.closeSubpath();
+    p.solid(inner);
+}
+
 /// Saturation: a drop of colour, filled to half.
 void saturation(Pen& p) {
     QPainterPath drop;
@@ -1015,6 +1032,7 @@ constexpr std::array symbols{
     Symbol{"sky_grid_reprojection", sky_grid_reprojection, false},
     Symbol{"field_match", field_match, false},
     Symbol{"field_join", field_join, false},
+    Symbol{"convert_to_srgb", convert_to_srgb, false},
     Symbol{"linear_fit", linear_fit, false},
     Symbol{"spectrophotometric_colour_calibration", spectrophotometric_colour_calibration, false},
     Symbol{"broadband_star_colour", broadband_star_colour, false},

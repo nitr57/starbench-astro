@@ -51,6 +51,7 @@ struct.
 | `keeps_size` | the result has the width, height and channels of the input, with `makes_selection` one channel. `Process::apply` checks it |
 | `makes_selection` | the result is one channel of weights |
 | `header_only` | only the header changes; the process computes metadata and no samples |
+| `every_layer` | the process always acts on the pixels of every pixel layer, whatever is active or selected, because it changes the samples together with the metadata that explain them. `Document::apply` then works as `apply_to_all_layers` without the selection and gives every layer the metadata from before the step. It is no adjustment layer and acts on no mask |
 | `keeps_linearity`, `changes_linearity_with`, `stretches` | see [Linearity and stretches](#linearity-and-stretches) |
 | `keeps_flux_scale`, `changes_flux_scale_with` | see [The flux scale](#the-flux-scale) |
 | `pointwise`, `measures_image_when`, `measures_image_with` | see [Pointwise processes](#pointwise-processes) |
@@ -502,6 +503,7 @@ A parameter must not have a name that is taken already:
 | `tests/dual_band_kept_curves_test.cpp` | the curves a step keeps |
 | `tests/frame_commands_test.cpp` | the declarations of the frame commands |
 
-The tests of all processes leave out the bridges and the processes that need an astrometric solution
-where they have to run them (`builtin_processes` in `tests/test_support.cpp`). The latter run on solved
-images in `tests/sky_mosaic_test.cpp`.
+The tests of all processes leave out the bridges, the processes that need an astrometric solution and those
+that act on every layer (`every_layer`) where they have to run them (`builtin_processes` in
+`tests/test_support.cpp`). The second run on solved images in `tests/sky_mosaic_test.cpp`, the last on images
+with a colour profile in `tests/convert_to_srgb_test.cpp`. The checks of the declaration run on every process.

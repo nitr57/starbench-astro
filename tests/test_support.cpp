@@ -318,7 +318,7 @@ std::vector<const Process*> builtin_processes() {
     std::vector<const Process*> result;
     for (const Process* process : all_processes()) {
         if (process->declaration().external_tool.empty() &&
-            !process->declaration().needs_solution) {
+            !process->declaration().needs_solution && !process->declaration().every_layer) {
             result.push_back(process);
         }
     }

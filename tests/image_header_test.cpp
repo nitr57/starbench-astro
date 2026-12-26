@@ -5,6 +5,7 @@
 // rule, the history step in a document, and the way the header comes back from a FITS file.
 // Headers are made up; no real observation is used.
 
+#include "colour_profile_support.h"
 #include "io/fits_format.h"
 #include "test_support.h"
 
@@ -737,7 +738,18 @@ TEST_CASE("Image properties: geometry, solution, profile, display function", "[i
     REQUIRE(find("Astrometry:DistortionA") != nullptr);
     CHECK(find("Astrometry:DistortionA")->size == "3x3");
     CHECK(find("Astrometry:Mirrored")->type == "Boolean");
-    CHECK(find("ICCProfile")->value == "132 bytes");
+    // The name the profile gives itself; these bytes are none.
+    CHECK(find("ICCProfile")->value == "132 bytes, without a name");
+    CHECK(find("ICCProfile")->size == "132");
+    const auto profile = starbench::test::profile_bytes(starbench::test::matrix_profile(
+        "Invented\nRGB", starbench::test::adobe_rgb_colorants, starbench::test::gamma_curve(563)));
+    metadata.icc_profile = profile;
+    for (const std::size_t channels : {1U, 3U}) {
+        properties = image_properties(metadata, 64, 48, channels);
+        REQUIRE(find("ICCProfile") != nullptr);
+        CHECK(find("ICCProfile")->value ==
+              std::to_string(profile.size()) + " bytes, \"InventedRGB\"");
+    }
     REQUIRE(find("DisplayFunction") != nullptr);
     CHECK(find("DisplayFunction")->size == "4x5");
     CHECK_THAT(find("DisplayFunction")->value, ContainsSubstring("..."));

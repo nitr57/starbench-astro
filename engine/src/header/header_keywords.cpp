@@ -7,6 +7,7 @@
 #include "io/header_text.h"
 #include "text/number_text.h"
 
+#include <starbench/colour_profile.h>
 #include <starbench/common_area.h>
 #include <starbench/field_matching.h>
 #include <starbench/frame_weight.h>
@@ -1622,9 +1623,12 @@ std::vector<ImageProperty> image_properties(const ImageMetadata& metadata, std::
              "why the world coordinate keywords hold no solution Starbench reads"});
     }
     if (!metadata.icc_profile.empty()) {
+        // The name comes from the file, already without control characters and cut.
+        const std::string name = read_colour_profile(metadata.icc_profile).name;
         properties.push_back({"ICCProfile", "ByteArray",
                               std::to_string(metadata.icc_profile.size()),
-                              std::to_string(metadata.icc_profile.size()) + " bytes",
+                              std::to_string(metadata.icc_profile.size()) + " bytes, " +
+                                  (name.empty() ? "without a name" : "\"" + name + "\""),
                               "the embedded ICC colour profile"});
     }
     if (const auto& function = metadata.display_function) {

@@ -47,13 +47,15 @@ def builtin_processes():
     """The processes of Starbench itself that run on any image at their defaults: all but the
     bridges to external tools, which need their program and are tested with the fake tool in
     test_external.py, the processes that ask the star catalogue, which need a solved image
-    and a catalogue and are tested in test_colour_calibration.py, and those that read another
-    image, which need it and are tested in test_linear_fit.py and test_channels.py. pixel_math
-    stays: its expression reads another image only where it names one, which its default and
-    first example do not (test_channels.py tests it with images). convolution stays too: it
-    reads another image only with the kernel Image, which is not its default."""
+    and a catalogue and are tested in test_colour_calibration.py, those that act on every layer
+    (convert_to_srgb), which need an image with a colour profile and are tested in
+    test_colour_profile.py, and those that read another image, which need it and are tested in
+    test_linear_fit.py and test_channels.py. pixel_math stays: its expression reads
+    another image only where it names one, which its default and first example do not
+    (test_channels.py tests it with images). convolution stays too: it reads another image only
+    with the kernel Image, which is not its default."""
     return tuple(d for d in starbench.processes()
-                 if d.external_tool is None and not d.uses_catalogue
+                 if d.external_tool is None and not d.uses_catalogue and not d.every_layer
                  and (not d.uses_images or d.identifier in ("pixel_math", "convolution")))
 
 

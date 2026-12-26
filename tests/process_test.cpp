@@ -494,6 +494,15 @@ TEST_CASE("every process declaration is complete and consistent", "[process]") {
             CHECK_FALSE(declaration.makes_selection);
             CHECK_FALSE(declaration.gpu);
         }
+        if (declaration.every_layer) {
+            // It changes the pixels of every layer and leaves the size.
+            CHECK(declaration.keeps_size);
+            CHECK_FALSE(declaration.header_only);
+            CHECK_FALSE(declaration.makes_selection);
+        }
+        if (declaration.pointwise) {
+            CHECK_FALSE(declaration.reads_metadata);
+        }
 
         std::set<std::string> identifiers;
         for (const auto& parameter : declaration.parameters) {
@@ -792,7 +801,7 @@ TEST_CASE("processes say whether they are stretches", "[process]") {
         CAPTURE(identifier);
         REQUIRE(starbench::find_process(identifier) != nullptr);
     }
-    for (const Process* process : starbench::test::builtin_processes()) {
+    for (const Process* process : starbench::all_processes()) {
         const ProcessDeclaration& declaration = process->declaration();
         CAPTURE(declaration.identifier);
         const bool listed = std::find(stretches.begin(), stretches.end(), declaration.identifier) !=
@@ -1020,9 +1029,6 @@ TEST_CASE("a process that can be an adjustment layer reads the metadata only whe
     for (const Process* process : starbench::test::builtin_processes()) {
         const ProcessDeclaration& declaration = process->declaration();
         CAPTURE(declaration.identifier);
-        if (declaration.pointwise) {
-            CHECK_FALSE(declaration.reads_metadata);
-        }
         const bool layer = declaration.keeps_size && declaration.repeatable &&
                            !declaration.header_only && !declaration.uses_catalogue &&
                            !declaration.makes_selection &&

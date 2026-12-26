@@ -198,7 +198,11 @@ target_sources(starbench_tests PRIVATE
     broadband_star_colour_test.cpp
     camera_description_test.cpp
     colour_balance_test.cpp
+    colour_profile_support.cpp
+    colour_profile_support.h
+    colour_profile_test.cpp
     common_area_test.cpp
+    convert_to_srgb_test.cpp
     crop_test.cpp
     geometry_test.cpp
     curves_test.cpp
@@ -392,7 +396,8 @@ add_test(NAME cli.unknown_argument
         "-DEMULATOR=${STARBENCH_TEST_EMULATOR}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_usage_error.cmake")
 
-add_executable(make_cli_test_image make_cli_test_image.cpp survey_test_support.cpp
+add_executable(make_cli_test_image make_cli_test_image.cpp colour_profile_support.cpp
+    colour_profile_support.h survey_test_support.cpp
     survey_test_support.h)
 target_link_libraries(make_cli_test_image PRIVATE starbench::engine)
 target_include_directories(make_cli_test_image PRIVATE "${PROJECT_SOURCE_DIR}/engine/src")
@@ -692,6 +697,46 @@ set_tests_properties(cli.convert_jpeg PROPERTIES
 add_test(NAME cli.convert_jpeg_result
     COMMAND check_cli_export "${_cli_dir}/input.fits" "${_cli_dir}/exported.jpg" jpeg 14 10)
 set_tests_properties(cli.convert_jpeg_result PROPERTIES FIXTURES_REQUIRED cli_exported_jpeg)
+
+# A colour profile other than sRGB: an export warns of it, and the process convert_to_srgb gives
+# an image that needs no warning and no second conversion.
+foreach(_format IN ITEMS xisf tiff)
+    string(TOUPPER "${_format}" _upper)
+    if(NOT STARBENCH_WITH_${_upper})
+        continue()
+    endif()
+    set(_adobe "${_cli_dir}/adobe_rgb.${_format}")
+    set(_srgb "${_cli_dir}/adobe_rgb_as_srgb.${_format}")
+    add_test(NAME cli.prepare_profile_${_format} COMMAND make_cli_test_image "${_adobe}" --profile)
+    set_tests_properties(cli.prepare_profile_${_format} PROPERTIES
+        FIXTURES_SETUP cli_profile_${_format})
+    string(CONCAT _warning "warning: The image has the colour profile .Adobe RGB \\(1998\\)., but "
+        "the exported file says sRGB.*Once the image is stretched, apply Convert to sRGB")
+    starbench_cli_test(export_foreign_profile_${_format} EXIT_CODE 0
+        ARGS convert "${_adobe}" "${_cli_dir}/adobe_rgb_${_format}.png"
+        OPTIONS -DSTDOUT_EMPTY=ON "-DSTDERR_MATCHES=${_warning}"
+            "-DREMOVE_FIRST=${_cli_dir}/adobe_rgb_${_format}.png")
+    starbench_cli_test(convert_to_srgb_${_format} EXIT_CODE 0
+        ARGS apply convert_to_srgb "${_adobe}" "${_srgb}"
+        OPTIONS -DSTDOUT_EMPTY=ON "-DREMOVE_FIRST=${_srgb}"
+            "-DSTDERR_MATCHES=converted from the colour profile .Adobe RGB")
+    set_tests_properties(cli.export_foreign_profile_${_format} cli.convert_to_srgb_${_format}
+        PROPERTIES FIXTURES_REQUIRED cli_profile_${_format})
+    set_tests_properties(cli.convert_to_srgb_${_format} PROPERTIES
+        FIXTURES_SETUP cli_as_srgb_${_format})
+    starbench_cli_test(header_converted_profile_${_format} EXIT_CODE 0
+        ARGS header "${_srgb}" --properties
+        OPTIONS "-DSTDOUT_MATCHES=ICCProfile.*bytes, .sRGB \\(IEC 61966-2-1\\)")
+    starbench_cli_test(export_converted_profile_${_format} EXIT_CODE 0
+        ARGS convert "${_srgb}" "${_cli_dir}/as_srgb_${_format}.png"
+        OPTIONS -DSTDOUT_EMPTY=ON -DSTDERR_LACKS=warning)
+    starbench_cli_test(convert_to_srgb_again_${_format} EXIT_CODE 1
+        ARGS apply convert_to_srgb "${_srgb}" "${_cli_dir}/never.${_format}"
+        OPTIONS "-DSTDERR_MATCHES=which is sRGB already")
+    set_tests_properties(cli.header_converted_profile_${_format}
+        cli.export_converted_profile_${_format} cli.convert_to_srgb_again_${_format}
+        PROPERTIES FIXTURES_REQUIRED cli_as_srgb_${_format})
+endforeach()
 
 starbench_cli_test(convert_png_float EXIT_CODE 2
     ARGS convert "${_cli_dir}/input.fits" "${_cli_dir}/never.png" --samples f32

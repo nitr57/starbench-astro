@@ -5,7 +5,7 @@
 # Usage: cmake -DCLI=<path to starbench-cli> -DARGS=<arguments separated by '|'>
 #              -DEXIT_CODE=<expected exit code>
 #              [-DSTDOUT_MATCHES=<regex>] [-DSTDOUT_LACKS=<regex>] [-DSTDERR_MATCHES=<regex>]
-#              [-DSTDERR_ONE_LINE=ON] [-DSTDOUT_EMPTY=ON]
+#              [-DSTDERR_LACKS=<regex>] [-DSTDERR_ONE_LINE=ON] [-DSTDOUT_EMPTY=ON]
 #              [-DREMOVE_FIRST=<file>] [-DNEEDS_GPU=ON] [-DINPUT_FILE=<file>]
 #              [-DEMULATOR=<program and arguments separated by '|'>]
 #              -P run_cli.cmake
@@ -59,6 +59,9 @@ if(DEFINED STDOUT_LACKS AND stdout MATCHES "${STDOUT_LACKS}")
 endif()
 if(DEFINED STDERR_MATCHES AND NOT stderr MATCHES "${STDERR_MATCHES}")
     message(FATAL_ERROR "stderr does not match '${STDERR_MATCHES}'.\n${report}")
+endif()
+if(DEFINED STDERR_LACKS AND stderr MATCHES "${STDERR_LACKS}")
+    message(FATAL_ERROR "stderr matches '${STDERR_LACKS}'.\n${report}")
 endif()
 if(STDERR_ONE_LINE AND NOT stderr MATCHES "^[^\n]+\n$")
     message(FATAL_ERROR "Expected exactly one line on stderr.\n${report}")

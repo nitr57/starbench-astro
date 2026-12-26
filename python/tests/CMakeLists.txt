@@ -28,6 +28,7 @@ set(_test_files
     test_continuum_subtraction.py
     test_dual_band.py
     test_colour_calibration.py
+    test_colour_profile.py
     test_document.py
     test_execution.py
     test_external.py

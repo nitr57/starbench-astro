@@ -78,8 +78,10 @@ $$
 Code: `engine/src/processes/brightness.h`, function `brightness_plane`.
 Source: [S1].
 
-The program assumes the primaries of sRGB and BT.709 for every colour image. On a linear image
-$\bar{Y}$ is proportional to the light. An image of one or two channels gives its first sample.
+The program assumes the primaries of sRGB and BT.709 for every colour image. An image whose ICC profile
+says otherwise has to be converted first: with [Convert to sRGB](../processes/convert_to_srgb.md) if the
+image is stretched and the process can read the profile, else in the program the image comes from. On a
+linear image $\bar{Y}$ is proportional to the light. An image of one or two channels gives its first sample.
 
 ## Decoding and encoding sRGB
 

@@ -4,11 +4,14 @@
 // libjpeg directly, not through the engine, and the embedded ICC profile is taken apart byte by
 // byte after ICC.1:2001-04 (sections 6.1, 6.2 and 6.5).
 
+#include "colour_profile_support.h"
 #include "export_reading.h"
 #include "test_support.h"
 
 #include "io/icc_profile.h"
 
+#include <starbench/colour_profile.h>
+#include <starbench/data_numbers.h>
 #include <starbench/display.h>
 #include <starbench/image.h>
 #include <starbench/image_export.h>
@@ -31,6 +34,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <jpeglib.h>
@@ -572,6 +576,87 @@ TEST_CASE("Export refuses what it cannot write and keeps an existing file", "[ex
     CHECK_THROWS_AS(starbench::export_image(image, directory / "kept.png", options), ImageIoError);
     CHECK(starbench::test::read_file(directory / "kept.png") == "earlier");
     CHECK(starbench::test::directory_entries(directory) == std::vector<std::string>{"kept.png"});
+}
+
+TEST_CASE("Export names a colour profile that is not sRGB and writes the same file", "[export]") {
+    namespace profiles = starbench::test;
+    const auto directory = starbench::test::fresh_directory("export_profiles");
+    const std::string name = GENERATE("a.png", "a.jpg");
+    const auto written = [&](std::size_t channels, const std::vector<std::byte>& profile) {
+        Image image = varied(channels);
+        image.metadata().icc_profile = profile;
+        const auto result = starbench::export_image(image, directory / name);
+        return std::pair(result.foreign_profile, starbench::test::read_file(directory / name));
+    };
+    const auto adobe = profiles::profile_bytes(profiles::adobe_rgb());
+    profiles::ProfileParts cmyk_parts = profiles::adobe_rgb();
+    cmyk_parts.colour_space = "CMYK";
+    const auto cmyk = profiles::profile_bytes(cmyk_parts);
+    const auto srgb = starbench::detail::icc_profile(starbench::detail::IccProfileKind::srgb);
+
+    // No profile, an sRGB one, and any on a grey picture: nothing to say.
+    const auto [none, plain] = written(3, {});
+    CHECK_FALSE(none);
+    CHECK_FALSE(written(3, srgb).first);
+    CHECK_FALSE(written(1, adobe).first);
+    CHECK_FALSE(written(2, cmyk).first);
+    // Otherwise the profile, and the file as it is without one.
+    for (const auto& [bytes, words] :
+         {std::pair{adobe,
+                    "Once the image is stretched, apply Convert to sRGB (convert_to_srgb) and"},
+          std::pair{cmyk, "Convert to sRGB cannot convert it: The profile describes CMYK"}}) {
+        const auto [foreign, file] = written(3, bytes);
+        REQUIRE(foreign);
+        CHECK(*foreign == starbench::read_colour_profile(bytes));
+        CHECK(file == plain);
+        const std::string warning = starbench::export_profile_warning(*foreign);
+        CHECK_THAT(warning, ContainsSubstring("\"Adobe RGB (1998)\"") && ContainsSubstring(words));
+    }
+    CHECK(starbench::export_profile_warning(starbench::read_colour_profile(srgb)).empty());
+}
+
+TEST_CASE("Export of an image converted to sRGB shows its colours, also from a reopened file",
+          "[export]") {
+    // Magenta in Adobe RGB. With its colours kept, two of its three samples would lie above 1,
+    // and the export would take the picture for data numbers and write it black. The values were
+    // computed apart from the engine (tests/convert_to_srgb_test.cpp): 1, 0.4164574, 0.8975731.
+    const auto directory = starbench::test::fresh_directory("export_converted");
+    Image image(4, 3, 3);
+    std::ranges::fill(image.plane(0), 1.0F);
+    std::ranges::fill(image.plane(2), 1.0F);
+    image.metadata().icc_profile = starbench::test::profile_bytes(starbench::test::adobe_rgb());
+    const starbench::Process* convert = starbench::find_process("convert_to_srgb");
+    REQUIRE(convert != nullptr);
+    convert->apply(image, convert->default_parameters());
+
+    const auto check_export = [&](const Image& picture, const std::string& name) {
+        CAPTURE(name);
+        const auto result = starbench::export_image(picture, directory / name);
+        CHECK_FALSE(result.foreign_profile);
+        CHECK_FALSE(result.data_numbers.scaled());
+        CHECK(result.limited.below + result.limited.above == 0);
+        const auto png = starbench::test::read_png(directory / name);
+        REQUIRE(png.samples.size() == 36);
+        for (std::size_t i = 0; i < png.samples.size(); i += 3) {
+            CHECK(png.samples[i] == 255);
+            CHECK(png.samples[i + 1] == 106);
+            CHECK(png.samples[i + 2] == 229);
+        }
+    };
+    check_export(image, "converted.png");
+    // Saved with floating-point samples and opened as the program and the command line do.
+    for (const auto& [format, extension] : {std::pair{starbench::FileFormat::fits, "fits"},
+                                            std::pair{starbench::FileFormat::xisf, "xisf"},
+                                            std::pair{starbench::FileFormat::tiff, "tif"}}) {
+        if (!starbench::format_available(format)) {
+            continue;
+        }
+        const auto path = directory / (std::string("converted.") + extension);
+        starbench::save_image(image, path);
+        Image reopened = starbench::load_image(path);
+        CHECK_FALSE(starbench::scale_data_numbers(reopened).scaled());
+        check_export(reopened, std::string(extension) + ".png");
+    }
 }
 
 TEST_CASE("Export formats are told by the extension", "[export]") {

@@ -796,6 +796,18 @@ struct ProcessDeclaration {
     /// pixel operation: it cannot be an adjustment layer, act on a mask or the selection, or
     /// make a selection. Requires keeps_size, and neither pointwise nor makes_selection.
     bool header_only = false;
+    /// Whether the process always acts on the whole image, however a step of it is asked for: on
+    /// the pixels of every pixel layer, hidden ones and those in groups included, whichever layer
+    /// is active, and not limited by the selection. For a process whose result holds for the
+    /// image only as a whole, because it changes the samples together with the metadata that
+    /// explains them, which the image has once: a conversion of the colours by the image's ICC
+    /// profile, which would leave a layer or an area it skipped without the profile it needs.
+    /// Document::apply, with or without a target, is then Document::apply_to_all_layers without
+    /// the selection, and every layer is computed with the metadata the image had before the
+    /// step; masks and the selection stay. The process acts on no mask and no selection and
+    /// cannot be an adjustment layer. Requires keeps_size, and neither header_only nor
+    /// makes_selection. Process::apply, which sees one image, does nothing else for it.
+    bool every_layer = false;
     /// Whether the defaults lack a value that only the user can give, such as the position of
     /// the star whose halo Halo Removal removes: Process::check refuses them, saying what to
     /// give, until it is given. The program and its MCP server do not offer such a process as an

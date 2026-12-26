@@ -24,6 +24,7 @@ add_library(starbench_engine STATIC
     include/starbench/brush.h
     include/starbench/calibration.h
     include/starbench/channels.h
+    include/starbench/colour_profile.h
     include/starbench/colour_ranges.h
     include/starbench/continuum.h
     include/starbench/convolution_kernel.h
@@ -218,6 +219,8 @@ add_library(starbench_engine STATIC
     src/io/fits_format.cpp
     src/io/fits_format.h
     src/io/format.h
+    src/io/colour_matrix.h
+    src/io/colour_profile.cpp
     src/io/format_notes.cpp
     src/io/header_text.cpp
     src/io/header_text.h
@@ -228,6 +231,7 @@ add_library(starbench_engine STATIC
     src/io/image_preview.cpp
     src/io/lossless_jpeg.cpp
     src/io/lossless_jpeg.h
+    src/io/matrix_profile.h
     src/io/opened_image.cpp
     src/io/private_directory.h
     src/io/project_file.cpp
@@ -349,6 +353,7 @@ target_sources(starbench_engine PRIVATE
     src/processes/colour_balance.cpp
     src/processes/colour_ranges.cpp
     src/processes/continuum_subtraction.cpp
+    src/processes/convert_to_srgb.cpp
     src/processes/convolution.cpp
     src/processes/convolution_gpu.cpp
     src/processes/convolution_gpu.h

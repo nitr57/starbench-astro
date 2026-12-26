@@ -23,6 +23,7 @@ the files is on the pages [Image files](../formats/image-files.md),
 | `engine/src/io/binary_file.h`, `engine/src/io/save_progress.h` | files, flushing to the disk, digests, progress of a save |
 | `engine/include/starbench/image_preview.h` | a reduced copy of a file |
 | `engine/include/starbench/image_export.h` | PNG and JPEG |
+| `engine/include/starbench/colour_profile.h` | what the ICC profile of an image says |
 | `engine/include/starbench/header_keywords.h`, `engine/include/starbench/result_metadata.h` | editing a header; the header of an image made from others |
 | `engine/include/starbench/data_numbers.h`, `engine/include/starbench/sample_range.h` | images in data numbers; counts of samples outside 0 to 1 |
 | `engine/include/starbench/statistics.h` | statistics of the samples |
@@ -54,7 +55,7 @@ with the metadata of the document, without a copy of the samples. The image it r
 | Field | Contents |
 |---|---|
 | `keywords` | the header keywords in the order of the file: name, value, comment. A value is nothing, a logical value, a 64-bit integer, a double or a text. `COMMENT`, `HISTORY` and the blank name have no value; their text is the comment. |
-| `icc_profile` | the bytes of a colour profile, not interpreted |
+| `icc_profile` | the bytes of a colour profile, kept as they are. `read_colour_profile` (`starbench/colour_profile.h`) says what they mean, and only the process [Convert to sRGB](../processes/convert_to_srgb.md) converts the samples |
 | `display_function` | how the image is meant to be shown, from an XISF file |
 
 Keywords that only say how the samples are stored, such as `BITPIX` or `BZERO`, are not kept. The
@@ -290,6 +291,7 @@ files and says that the build does not support them.
 | `tests/row_reader_test.cpp` | rows against whole images |
 | `tests/image_preview_test.cpp` | reduced copies |
 | `tests/image_export_test.cpp` | the samples, tags and profiles of exports |
+| `tests/colour_profile_test.cpp` | reading colour profiles, damaged and misleading ones included |
 | `tests/saved_sample_range_test.cpp`, `tests/data_numbers_test.cpp` | counts of limited samples; data numbers |
 | `tests/image_header_test.cpp` | edits of the header |
 | `tests/statistics_test.cpp`, `tests/statistics_options_test.cpp` | statistics |

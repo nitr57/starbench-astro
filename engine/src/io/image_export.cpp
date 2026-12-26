@@ -42,6 +42,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 #include <jpeglib.h>
 #include <png.h>
@@ -558,9 +559,26 @@ ExportResult export_image(const Image& image, const std::filesystem::path& path,
             file.close();
         },
         options.replace_existing);
+    if (std::optional<ColourProfile> profile = image_colour_profile(image);
+        profile && profile->kind != ColourProfileKind::srgb) {
+        result.foreign_profile = std::move(profile);
+    }
     // Once the file has its name: an export that failed limited nothing.
     detail::report_stored_range(path, result.bits == 16 ? "u16" : "u8", result.limited, context);
     return result;
+}
+
+std::string export_profile_warning(const ColourProfile& profile) {
+    if (profile.kind == ColourProfileKind::srgb) {
+        return {};
+    }
+    const std::string start = "The image has " + colour_profile_text(profile) +
+                              ", but the exported file says sRGB, so its colours look wrong. ";
+    if (profile.kind == ColourProfileKind::convertible) {
+        return start + "Once the image is stretched, apply Convert to sRGB (convert_to_srgb) and "
+                       "export it again.";
+    }
+    return start + "Convert to sRGB cannot convert it: " + profile.reason;
 }
 
 std::vector<std::byte> export_icc_profile(bool grey) {

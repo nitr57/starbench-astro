@@ -2,6 +2,8 @@
 
 #include "io/icc_profile.h"
 
+#include "io/colour_matrix.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -11,49 +13,11 @@ namespace starbench::detail {
 
 namespace {
 
-using Matrix = std::array<std::array<double, 3>, 3>;
-using Vector = std::array<double, 3>;
+using Matrix = ColourMatrix;
+using Vector = ColourVector;
 
 // The XYZ of a chromaticity x, y with Y = 1.
 Vector xyz_of(double x, double y) { return {x / y, 1.0, (1.0 - x - y) / y}; }
-
-Vector multiply(const Matrix& m, const Vector& v) {
-    Vector result{};
-    for (std::size_t r = 0; r < 3; ++r) {
-        result[r] = m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2];
-    }
-    return result;
-}
-
-Matrix multiply(const Matrix& a, const Matrix& b) {
-    Matrix result{};
-    for (std::size_t r = 0; r < 3; ++r) {
-        for (std::size_t c = 0; c < 3; ++c) {
-            result[r][c] = a[r][0] * b[0][c] + a[r][1] * b[1][c] + a[r][2] * b[2][c];
-        }
-    }
-    return result;
-}
-
-Matrix inverse(const Matrix& m) {
-    const double determinant = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
-                               m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
-                               m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
-    Matrix result{};
-    result[0][0] = (m[1][1] * m[2][2] - m[1][2] * m[2][1]) / determinant;
-    result[0][1] = (m[0][2] * m[2][1] - m[0][1] * m[2][2]) / determinant;
-    result[0][2] = (m[0][1] * m[1][2] - m[0][2] * m[1][1]) / determinant;
-    result[1][0] = (m[1][2] * m[2][0] - m[1][0] * m[2][2]) / determinant;
-    result[1][1] = (m[0][0] * m[2][2] - m[0][2] * m[2][0]) / determinant;
-    result[1][2] = (m[0][2] * m[1][0] - m[0][0] * m[1][2]) / determinant;
-    result[2][0] = (m[1][0] * m[2][1] - m[1][1] * m[2][0]) / determinant;
-    result[2][1] = (m[0][1] * m[2][0] - m[0][0] * m[2][1]) / determinant;
-    result[2][2] = (m[0][0] * m[1][1] - m[0][1] * m[1][0]) / determinant;
-    return result;
-}
-
-// The white of the profile connection space, D50 (ICC.1:2001-04, 6.1.13 and annex A.1).
-constexpr Vector pcs_white{0.9642, 1.0, 0.8249};
 
 // --- Writing big-endian values ------------------------------------------------------------------
 
@@ -177,7 +141,7 @@ std::array<std::array<double, 3>, 3> srgb_colorants_d50() {
     const Matrix bradford{
         {{0.8951, 0.2664, -0.1614}, {-0.7502, 1.7135, 0.0367}, {0.0389, -0.0685, 1.0296}}};
     const Vector source = multiply(bradford, d65);
-    const Vector target = multiply(bradford, pcs_white);
+    const Vector target = multiply(bradford, profile_white);
     Matrix ratio{};
     for (std::size_t i = 0; i < 3; ++i) {
         ratio[i][i] = target[i] / source[i];
@@ -198,7 +162,7 @@ std::vector<std::byte> icc_profile(IccProfileKind kind) {
     add("desc", description_type(grey ? "Grey with the sRGB tone curve (IEC 61966-2-1)"
                                       : "sRGB (IEC 61966-2-1)"));
     add("cprt", text_type("No copyright. Made by Starbench from the numbers of IEC 61966-2-1."));
-    add("wtpt", xyz_type(pcs_white));
+    add("wtpt", xyz_type(profile_white));
     if (grey) {
         add("kTRC", curve_type());
     } else {
@@ -244,7 +208,7 @@ std::vector<std::byte> icc_profile(IccProfileKind kind) {
     w.zeros(4); // device model
     w.zeros(8); // device attributes
     w.u32(0);   // rendering intent: perceptual
-    for (const double value : pcs_white) {
+    for (const double value : profile_white) {
         w.s15_fixed16(value);
     }
     w.zeros(4);  // creator

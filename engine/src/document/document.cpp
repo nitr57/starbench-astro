@@ -131,6 +131,12 @@ void check_repeatable(const Process& process, const ParameterSet& parameters) {
                            ": this process changes the header of the image, not its pixels, so "
                            "it cannot be an adjustment layer. Apply it to the image instead.");
     }
+    if (process.declaration().every_layer) {
+        throw ProcessError(process.declaration().label +
+                           ": this process converts the pixels of every layer together with the "
+                           "header of the image, so it cannot be an adjustment layer. Apply it "
+                           "to the image instead.");
+    }
     if (process.declaration().uses_catalogue) {
         throw ProcessError(process.declaration().label +
                            ": this process asks the star catalogue, which a layer computed at "
@@ -160,6 +166,16 @@ void check_repeatable(const Process& process, const ParameterSet& parameters) {
                            ": this process runs an external program, whose result can differ "
                            "from run to run, so it cannot be an adjustment layer. Apply it to a "
                            "layer instead.");
+    }
+}
+
+/// Refuses a mask as the target of a process that acts on the pixels of every layer
+/// (ProcessDeclaration::every_layer).
+void check_not_a_mask(const Process& process, const Target& target) {
+    if (target.part == TargetPart::mask) {
+        throw DocumentError(process.declaration().label +
+                            " acts on the pixels of every layer, not on a mask. Choose the "
+                            "layer's pixels first.");
     }
 }
 
@@ -1921,6 +1937,10 @@ HistoryStep Document::Implementation::apply_to_selection_in_state(
         throw ProcessError(label + ": this process changes the header of the image, which a "
                                    "selection does not have.");
     }
+    if (process.declaration().every_layer) {
+        throw ProcessError(label + ": this process acts on the pixels of every layer, not on the "
+                                   "selection.");
+    }
     if (!state.selection) {
         throw DocumentError("There is no selection for " + label + " to act on.");
     }
@@ -1989,9 +2009,16 @@ void Document::apply(const Process& process, const ParameterSet& parameters,
     Implementation& self = implementation();
     DocumentState state = self.current();
     std::vector<detail::PendingRecipe> recipes;
+    if (process.declaration().every_layer && state.mask_selected) {
+        // The target rule names the mask. It is not asked for more: the process also acts where
+        // it names nothing, as with an adjustment layer below all pixel layers.
+        check_not_a_mask(process, Target{state.active, TargetPart::mask});
+    }
     HistoryStep step =
         process.declaration().header_only
             ? self.apply_to_header(state, process, parameters, context)
+        : process.declaration().every_layer
+            ? self.apply_to_all_in_state(state, process, parameters, context, recipes)
         : process.declaration().keeps_size
             ? self.apply_to_state(state, process, parameters, self.default_target(), context,
                                   recipes)
@@ -2226,7 +2253,9 @@ HistoryStep Document::Implementation::apply_to_all_in_state(
                                    "every layer included, already.");
     }
     check_parameters(process, parameters);
-    if (state.mask_selected) {
+    // A process that always acts on the whole image (ProcessDeclaration::every_layer).
+    const bool whole = process.declaration().every_layer;
+    if (state.mask_selected && !whole) {
         throw DocumentError(label +
                             " cannot act on all layers while the mask of the active layer is "
                             "chosen (Edit Mask): all layers means their pixels. Choose the "
@@ -2241,6 +2270,30 @@ HistoryStep Document::Implementation::apply_to_all_in_state(
     // Each layer as a step on it alone, from the bottom up, on a working state, so that a
     // failure in any layer leaves state as it was.
     DocumentState work = state;
+    if (whole) {
+        // Not limited by the selection, which comes back at the end.
+        work.selection.reset();
+    }
+    // Such a process speaks for the whole image: what it says of a layer names the layer, and
+    // what is the same for each is said once.
+    ExecutionContext heard = context;
+    std::string speaking;
+    std::vector<std::string> cautioned;
+    if (whole && positions.size() > 1) {
+        if (context.messages) {
+            heard.messages = [&context, &speaking](std::string_view message) {
+                context.messages("Layer " + speaking + ": " + std::string(message));
+            };
+        }
+        if (context.cautions || context.messages) {
+            heard.cautions = [&context, &cautioned](std::string_view message) {
+                if (std::find(cautioned.begin(), cautioned.end(), message) == cautioned.end()) {
+                    cautioned.emplace_back(message);
+                    context.report_caution(message);
+                }
+            };
+        }
+    }
     std::vector<detail::PendingRecipe> pending;
     // The results by the pixels and the metadata they were made from, with the metadata they
     // left: a layer that shares its pixels with one computed before, and comes to the same
@@ -2261,7 +2314,12 @@ HistoryStep Document::Implementation::apply_to_all_in_state(
             throw ProcessCancelled();
         }
         const std::size_t position = positions[i];
+        if (whole) {
+            // The step on the layer before changed the metadata that explain this layer too.
+            work.metadata = state.metadata;
+        }
         const Layer& layer = *work.layers[position];
+        speaking = layer_label(layer);
         const Image* original = layer.pixels().get();
         const auto shared = std::find_if(made.begin(), made.end(), [&](const Made& entry) {
             return entry.original == original && (entry.metadata_before == work.metadata ||
@@ -2276,7 +2334,7 @@ HistoryStep Document::Implementation::apply_to_all_in_state(
             continue;
         }
         const ExecutionContext part =
-            context.part(static_cast<double>(i) / count, static_cast<double>(i + 1) / count);
+            heard.part(static_cast<double>(i) / count, static_cast<double>(i + 1) / count);
         std::vector<detail::PendingRecipe> one;
         std::shared_ptr<const ImageMetadata> before = work.metadata;
         const HistoryStep step = apply_to_state(work, process, parameters,
@@ -2291,6 +2349,9 @@ HistoryStep Document::Implementation::apply_to_all_in_state(
             same_kept = false;
         }
         pending.insert(pending.end(), one.begin(), one.end());
+    }
+    if (whole) {
+        work.selection = state.selection;
     }
     // A cancellation requested after the last layer's process looked for one (during its last
     // progress report, or while layers that share a result were taken) keeps the document as
@@ -2312,7 +2373,7 @@ HistoryStep Document::Implementation::apply_to_all_in_state(
                                      with_files_settled(process, parameters, *state.metadata), {});
     recorded.all_layers = true;
     std::string description =
-        label + (positions.size() == 1 ? std::string(" on all layers (1)")
+        label + (positions.size() == 1 ? std::string(whole ? "" : " on all layers (1)")
                                        : " on all " + std::to_string(positions.size()) + " layers");
     if (const std::string summary = process.change_summary(recorded.parameter_set(process));
         !summary.empty()) {
@@ -2346,10 +2407,16 @@ void Document::apply(const Process& process, const ParameterSet& parameters, con
     DocumentState state = self.current();
     std::vector<detail::PendingRecipe> recipes;
     // A process that changes only the header acts on the document's metadata, whatever the
-    // target.
+    // target, and one that acts on every layer on all of them, whichever is named.
+    if (process.declaration().every_layer) {
+        static_cast<void>(find_position(state, target.layer));
+        check_not_a_mask(process, target);
+    }
     HistoryStep step =
         process.declaration().header_only
             ? self.apply_to_header(state, process, parameters, context)
+        : process.declaration().every_layer
+            ? self.apply_to_all_in_state(state, process, parameters, context, recipes)
             : self.apply_to_state(state, process, parameters, target, context, recipes);
     std::vector<detail::Change> changes;
     changes.push_back(detail::Change{std::move(state), std::move(step), std::move(recipes), {}});
@@ -2398,7 +2465,11 @@ void Document::Implementation::replay(const ProcessSequence& sequence,
             throw ProcessError("The sequence makes the selection with " +
                                process->declaration().label + ", which does not make a selection.");
         }
-        on_layer = on_layer || (on_image && !step.all_layers && process->declaration().keeps_size &&
+        const bool on_all = step.all_layers || process->declaration().every_layer;
+        if (process->declaration().every_layer && !step.all_layers && target) {
+            check_not_a_mask(*process, *target);
+        }
+        on_layer = on_layer || (on_image && !on_all && process->declaration().keeps_size &&
                                 !process->declaration().header_only);
         ParameterSet parameters = step.parameter_set(*process);
         check_parameters(*process, parameters);
@@ -2452,7 +2523,7 @@ void Document::Implementation::replay(const ProcessSequence& sequence,
                 return apply_to_selection_in_state(state, process, parameters, part, recipes,
                                                    intermediates);
             }
-            if (recorded.all_layers) {
+            if (recorded.all_layers || process.declaration().every_layer) {
                 return apply_to_all_in_state(state, process, parameters, part, recipes);
             }
             if (process.declaration().header_only) {

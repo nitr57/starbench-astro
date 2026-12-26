@@ -230,7 +230,10 @@ if one of its samples is NaN or infinite. Extract Luminance gives NaN where a ch
 **Values outside 0 to 1** are kept by a mix; nothing is clipped.
 
 **Colour.** The program treats a colour image as sRGB with the D65 white, a linear one as linear
-sRGB. There is no colour management. Combined, split and extracted images get no ICC profile.
+sRGB. An ICC profile that says otherwise is not applied here;
+[Convert to sRGB](../processes/convert_to_srgb.md) converts such an image first, if it can read the
+profile. Combined, split and
+extracted images get no ICC profile.
 Replacing the lightness keeps the profile of the colour image.
 
 **Header.** The result keeps the keywords on which its sources agree, and their astrometric solution if

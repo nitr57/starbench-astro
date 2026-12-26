@@ -5,6 +5,7 @@
 
 #include "binding.h"
 
+#include <starbench/colour_profile.h>
 #include <starbench/data_numbers.h>
 #include <starbench/header_keywords.h>
 #include <starbench/image.h>
@@ -515,6 +516,9 @@ void export_to(PyImage& image, const std::filesystem::path& path, ExportFormat f
             throw py::error_already_set();
         }
     }
+    if (result.foreign_profile) {
+        warnings.push_back(export_profile_warning(*result.foreign_profile));
+    }
     raise_warnings(warnings);
 }
 
@@ -643,6 +647,34 @@ py::list properties_of(const py::handle& source) {
         info = inspect_image(path);
     }
     return properties_list(info.metadata, info.width, info.height, info.channels);
+}
+
+py::object colour_profile_of(const ImageObject& image_object) {
+    PyImage& image = image_argument(image_object, "colour_profile");
+    std::optional<ColourProfile> profile;
+    {
+        const ImageLock lock(image);
+        profile = image_colour_profile(*image.storage);
+    }
+    if (!profile) {
+        return py::none();
+    }
+    const char* kind = "not_convertible";
+    switch (profile->kind) {
+    case ColourProfileKind::srgb:
+        kind = "srgb";
+        break;
+    case ColourProfileKind::convertible:
+        kind = "convertible";
+        break;
+    case ColourProfileKind::not_convertible:
+        break;
+    }
+    py::dict result;
+    result["kind"] = kind;
+    result["name"] = text_object(profile->name);
+    result["reason"] = text_object(profile->reason);
+    return result;
 }
 
 py::list uses_of(const std::string& name) {
@@ -1016,7 +1048,9 @@ void register_image(py::module_& m) {
           "three otherwise. No header keyword goes into the file. The samples are written as "
           "they are: stretch a linear image first (auto_stretch); samples outside 0 to 1 are "
           "clamped with a UserWarning as above. An image in data numbers is divided by 65535 "
-          "first, with a UserWarning.");
+          "first, with a UserWarning. An image whose ICC profile is not sRGB is written "
+          "unconverted, with a UserWarning that says whether convert_to_srgb can convert it; if "
+          "so, apply that first.");
     m.def("file_written", &file_written, py::arg("path"), py::kw_only(),
           py::arg("image") = py::none(),
           "Return the timestamp recorded in FITS DATE or XISF:CreationTime as text, or None "
@@ -1040,6 +1074,14 @@ void register_image(py::module_& m) {
           "vectors and matrices shortened with '...') and description: the size, the "
           "astrometric solution of the header keywords, the ICC profile and the display "
           "function. XISF properties of a file are not kept when it is read.");
+    m.def("colour_profile", &colour_profile_of, py::arg("image"),
+          "What the ICC colour profile of an image (Image.icc_profile) says about its colours, "
+          "judged by its numbers and not by its name, as a dict with the keys kind, name and "
+          "reason; None for an image without a profile or with fewer than three channels. kind "
+          "is 'srgb' (Starbench takes the samples of every colour image so), 'convertible' "
+          "(another colour space, which starbench.convert_to_srgb converts) or "
+          "'not_convertible', with the reason as a sentence. name is the name the profile gives "
+          "itself, '' for none.");
     m.def("keyword_uses", &uses_of, py::arg("name"),
           "What Starbench reads a header keyword for, as a list of (reader, purpose) tuples: "
           "the processes and windows that read it by its name; [] for a keyword nothing "
