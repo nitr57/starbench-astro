@@ -61,7 +61,7 @@
 #include <QTest>
 #include <QThreadPool>
 #include <QTranslator>
-#include <QWindow>
+#include <QWheelEvent>
 
 #include <algorithm>
 #include <cmath>
@@ -129,10 +129,15 @@ class Pointer {
         release(to, button);
     }
     /// A turn of the wheel that the window system reports: only such a one goes on to the parent
-    /// of a widget that ignores it.
+    /// of a widget that ignores it. (QTest::wheelEvent would do, but Qt 6.4 does not have it.)
     void wheel(QPointF at, int delta) {
-        QTest::wheelEvent(view_.window()->windowHandle(), view_.mapTo(view_.window(), at),
-                          QPoint(0, delta));
+        QWidget* target = under(at);
+        const QPointF place = target->mapFrom(&view_, at);
+        QWheelEvent event(place, target->mapToGlobal(place), QPoint(), QPoint(0, delta),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QSpontaneKeyEvent::setSpontaneous(&event);
+        // Not sendEvent, which marks the event as the program's own.
+        qApp->notify(target, &event);
     }
     /// The pointer goes elsewhere.
     void leave() {
