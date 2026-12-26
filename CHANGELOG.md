@@ -5,6 +5,14 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [0.2.6] - 2026-12-26
+
+### Fixed
+
+- Version 0.2.5 was tagged but never published: the last step of its release unpacked the package
+  for Windows and then missed it. The step now keeps every package as it was built and tested. The
+  program itself is the same as in 0.2.5.
+
 ## [0.2.5] - 2026-12-25
 
 ### Changed

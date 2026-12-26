@@ -314,7 +314,7 @@ is installed.
 | `.github/workflows/ci.yml` | a push to `develop` or `main`, a pull request | builds and tests on Ubuntu 24.04 and Windows, then calls the package workflow for a push; builds everything as Release |
 | `.github/workflows/macos.yml` | a push to `develop` or `main`, a pull request | builds and tests on macOS, then calls the package workflow for a push |
 | `.github/workflows/ci-platform.yml` | called by CI and macOS for each system | builds the test binaries and runs them in a separate job on the same platform |
-| `.github/workflows/retry-macos.yml` | after the macOS workflow finishes | retries a macOS job if GitHub could not assign a runner |
+| `.github/workflows/retry-macos.yml` | after the macOS or the Release workflow finishes | retries a macOS job if GitHub could not assign a runner |
 | `.github/workflows/package.yml` | called by CI, macOS and Release | gathers the sources, then makes and smoke-tests the packages of the caller's systems, and the AppImage |
 | `.github/workflows/release.yml` | a tag `v<major>.<minor>.<patch>` | checks the tag, waits for passed runs of `ci.yml` and `macos.yml` on the commit, makes the packages anew and drafts the release |
 

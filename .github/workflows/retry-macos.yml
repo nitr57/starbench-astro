@@ -4,7 +4,7 @@ name: Retry unassigned macOS jobs
 
 on:
   workflow_run:
-    workflows: [macOS]
+    workflows: [macOS, Release]
     types: [completed]
 
 # Only query GitHub metadata. Never check out a PR or run its code with this token.
@@ -15,7 +15,8 @@ permissions:
 jobs:
   retry:
     if: >-
-      github.event.workflow_run.path == '.github/workflows/macos.yml' &&
+      (github.event.workflow_run.path == '.github/workflows/macos.yml' ||
+       github.event.workflow_run.path == '.github/workflows/release.yml') &&
       github.event.workflow_run.run_attempt < 3 &&
       (github.event.workflow_run.conclusion == 'cancelled' ||
        github.event.workflow_run.conclusion == 'failure')
@@ -29,6 +30,7 @@ jobs:
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           EVENT: ${{ github.event.workflow_run.event }}
+          WORKFLOW: ${{ github.event.workflow_run.workflow_id }}
         run: |
           api="repos/$GITHUB_REPOSITORY"
           # Leave manual cancellations alone, even if a different job missed a runner.
@@ -46,7 +48,7 @@ jobs:
           done <<< "$jobs"
 
           # A rerun of an old commit could cancel the newer run for the same ref.
-          latest=$(gh api --method GET "$api/actions/workflows/macos.yml/runs" \
+          latest=$(gh api --method GET "$api/actions/workflows/$WORKFLOW/runs" \
             -f branch="$BRANCH" -f event="$EVENT" -f per_page=1 --jq '
             .workflow_runs[0] | select(.status == "completed") | "\(.id)/\(.run_attempt)"')
           [[ "$latest" == "$RUN/$ATTEMPT" ]] || exit 0
