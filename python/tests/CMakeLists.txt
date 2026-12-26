@@ -43,6 +43,7 @@ set(_test_files
     test_mosaic.py
     test_io.py
     test_linear_fit.py
+    test_line_profile.py
     test_plate_solver.py
     test_preprocess.py
     test_preprocessing.py
@@ -79,6 +80,7 @@ set(_environment
     STARBENCH_TEST_FORMATS=${_formats}
     STARBENCH_TEST_GPU_SUPPORT=${_gpu_support}
     STARBENCH_TEST_CLI=$<TARGET_FILE:starbench-cli>
+    STARBENCH_TEST_CHECK_LINE_PROFILE=$<TARGET_FILE:check_cli_line_profile>
     STARBENCH_TEST_FAKE_TOOL=$<TARGET_FILE:fake_external_tool>
     STARBENCH_TEST_FAKE_CURL=$<TARGET_FILE:fake_curl>
     STARBENCH_TEST_MAKE_PLATE_FIELD=$<TARGET_FILE:make_plate_field>

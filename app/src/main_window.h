@@ -112,6 +112,7 @@ class DisplayStretchWindow;
 class StarMeasurementWindow;
 class AberrationInspectorWindow;
 class FieldIlluminationWindow;
+class LineProfileWindow;
 class IntegrationWindow;
 class LocalNormalisationWindow;
 struct IntegratedDocuments;
@@ -200,6 +201,11 @@ class MainWindow : public QMainWindow {
     StatisticsWindow* open_statistics_window();
     /// The Statistics window, if it is open.
     [[nodiscard]] StatisticsWindow* statistics_window() const;
+    /// Opens the Line Profile window (Process › Information › Line Profile), or activates the
+    /// open one; its line is drawn on the active image or the one pinned in it.
+    LineProfileWindow* open_line_profile_window();
+    /// The Line Profile window, if it is open.
+    [[nodiscard]] LineProfileWindow* line_profile_window() const;
     /// Opens the Display Stretch window (View › Adjust Display Stretch, the tool panel's group
     /// Stretch, the right button on an image window's cell of the display stretch), or activates
     /// the open one; it follows the active image.
@@ -663,6 +669,7 @@ class MainWindow : public QMainWindow {
     QPointer<IntegrationWindow> integration_;
     QPointer<DrizzleWindow> drizzle_;
     QPointer<StatisticsWindow> statistics_;
+    QPointer<LineProfileWindow> line_profile_;
     QPointer<DisplayStretchWindow> display_stretch_;
     QPointer<LocalNormalisationWindow> local_normalisation_;
     QPointer<StarMeasurementWindow> star_measurement_;
