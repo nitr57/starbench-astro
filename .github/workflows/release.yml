@@ -132,10 +132,20 @@ jobs:
           cmake "-DTAG=${GITHUB_REF_NAME}" -DNOTES=release/notes.md \
             -P cmake/StarbenchReleaseCheck.cmake
 
+      # The packages are uploaded as they are (package.yml). Without skip-decompress the action
+      # would unpack the one for Windows, since it is a ZIP file itself.
       - name: Download the packages
         uses: actions/download-artifact@v8
         with:
-          pattern: starbench-*
+          pattern: starbench-[0-9]*
+          path: release/files
+          merge-multiple: true
+          skip-decompress: true
+
+      - name: Download the sources and the records of the tested files
+        uses: actions/download-artifact@v8
+        with:
+          pattern: starbench-{sources,checked-*}
           path: release/files
           merge-multiple: true
 
