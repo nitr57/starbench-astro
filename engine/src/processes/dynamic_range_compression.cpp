@@ -1700,16 +1700,17 @@ class DeviceSmoothing {
 
 /// The sums on a GPU device, one plane at a time: the plane x goes to the device in double
 /// precision, the sums J come back as floats. The result is that of ProcessorSums, bit for bit.
-/// With medians the CPU computes a plane in which samples take no part. The input has none then,
-/// but a pass can make some: with the midtones balance a white sample can end a rounding error
-/// above 1, whose inverse, below 0, has no power, and a midtone rounded to 1 has no curve.
+/// Without masks the device has no way to leave samples out, but a pass can make some NaN where the
+/// input had a value: with the midtones balance a white or black sample can end a rounding error
+/// outside 0 to 1, so that the next pass has a y below 0, which has no power, and a midtone
+/// rounded to 1 has no curve. The CPU computes the sums of such a plane.
 class DeviceSums final : public Sums {
   public:
     /// masks and medians as for DeviceSmoothing.
     DeviceSums(GpuDevice& device, Size size, std::size_t layers, bool masks, std::size_t medians)
         : size_(size), smoothing_(device, size, layers, masks, medians) {
-        if (medians != 0) {
-            processor_.emplace(size, layers, Smoothing::median);
+        if (!masks) {
+            processor_.emplace(size, layers, medians != 0 ? Smoothing::median : Smoothing::wavelet);
         }
     }
 
@@ -1756,7 +1757,7 @@ class DeviceSums final : public Sums {
 
   private:
     /// Puts the plane into the input of the smoothing; returns whether some sample takes no
-    /// part, as detail_sums finds it (with medians, whether one is not finite).
+    /// part, as detail_sums finds it; without buffers for the weights, whether one is not finite.
     bool upload(std::span<const double> plane, const ExecutionContext& context) {
         const std::size_t count = size_.count();
         const std::size_t blocks = (count + samples_per_block - 1) / samples_per_block;
@@ -1775,7 +1776,7 @@ class DeviceSums final : public Sums {
 
     Size size_;
     DeviceSmoothing smoothing_;
-    /// For the planes the medians of the device cannot take; none with the wavelets.
+    /// For the planes with samples to leave out; none where the device can do it (masks).
     std::optional<ProcessorSums> processor_;
     Plane sum_;
 };
@@ -2188,8 +2189,9 @@ constexpr std::size_t extremes_words = 2;
 /// The process with the whole image on a GPU device: it goes there once and its result comes
 /// back once. dynamic_range_compression_image.comp does what compressed does on the CPU, with
 /// DeviceSmoothing for the sums and device_median for the medians; only the two medians come
-/// back in between. With the median smoothing it gives up, with no result, where a pass has made
-/// samples that take no part in the next one (see DeviceSums).
+/// back in between. Without NaN or infinite samples in the image it gives up, with no result,
+/// where a pass has made samples that take no part in the next one (see DeviceSums): then it has no
+/// buffers for the weights.
 std::optional<Image> whole_image_on_device(GpuDevice& device, const Image& input,
                                            const ParameterSet& parameters,
                                            const ExecutionContext& context) {
@@ -2199,7 +2201,7 @@ std::optional<Image> whole_image_on_device(GpuDevice& device, const Image& input
     const std::size_t count = size.count();
     const std::size_t channels = input.channels();
     const std::size_t planes = treatment.planes;
-    const std::vector<bool> masked = planes_with_special_values(input, treatment, quiet(context));
+    std::vector<bool> masked = planes_with_special_values(input, treatment, quiet(context));
     const bool masks = std::any_of(masked.begin(), masked.end(), [](bool m) { return m; });
 
     const GpuKernel kernel = detail::create_tile_kernel(device, "dynamic_range_compression_image",
@@ -2309,15 +2311,20 @@ std::optional<Image> whole_image_on_device(GpuDevice& device, const Image& input
         // The median of the pass's input y rounded to float over all planes, before the floats
         // take J.
         double before = std::numeric_limits<double>::quiet_NaN();
-        const bool may_have_lost = settings.smoothing == Smoothing::median && k > 0;
-        if (settings.midtones == Midtones::automatic || may_have_lost) {
+        if (settings.midtones == Midtones::automatic || k > 0) {
             for (std::size_t p = 0; p < planes; ++p) {
                 run(ImageOperation::keys, iteration, of_plane(p), groups);
             }
         }
-        if (may_have_lost && detail::device_finite_count(device, float_planes, count, context) !=
-                                 std::uint64_t{planes} * count) {
-            return std::nullopt;
+        // The samples the pass before made NaN are left out from here on.
+        for (std::size_t p = 0; p < planes && k > 0; ++p) {
+            if (!masked[p] && detail::device_finite_count(device, std::span(&float_planes[p], 1),
+                                                          count, context) != count) {
+                if (!masks) {
+                    return std::nullopt;
+                }
+                masked[p] = true;
+            }
         }
         if (settings.midtones == Midtones::automatic) {
             before = detail::device_median(device, float_planes, count, context);
@@ -2719,9 +2726,11 @@ Image dynamic_range_compression_on_device(const Image& input, const ParameterSet
                 processes::whole_image_on_device(device, input, parameters, context)) {
             return std::move(*result);
         }
-        // It starts again one plane at a time; the progress reported stands until the end.
+        // It starts again one plane at a time, with the wavelets in the buffers that leave samples
+        // out, which take no more than the whole image. The progress reported stands until the end.
         const ExecutionContext silent = processes::quiet(context);
-        processes::DeviceSums sums(device, size, settings.layers, masks,
+        processes::DeviceSums sums(device, size, settings.layers,
+                                   settings.smoothing == processes::Smoothing::wavelet,
                                    processes::median_steps(settings));
         Image result = processes::compressed(input, parameters, sums, silent);
         context.report_progress(1.0);

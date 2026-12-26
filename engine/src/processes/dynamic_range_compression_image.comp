@@ -25,14 +25,14 @@
 //             is not NaN.
 //   results   the plane of the image bound at 0 = the pass's result y^(1 - overdrive) N on y = x
 //             or 1 - x (p.inverted), rounded to float, before the balance and the mask; NaN where
-//             x is NaN (for the median of the automatic balance; x stays).
+//             x is NaN or y has no such power (for the median of the automatic balance; x stays).
 //   weights   the weights of the lightness mask in RGB (buffer 0, doubles) = L* / 100 of the
 //             pixel's y = x or 1 - x (p.inverted) of the three planes x at 3, 4 and 5; NaN if a
 //             sample of the pixel is NaN.
 //   pass      x = the pass's result on y = x or 1 - x (p.inverted), with N from J and its
 //             extremes, the power y^(1 - overdrive), the midtones balance (p.balanced, p.midtone)
 //             and the lightness mask (p.lightness_mask: 1 weighted by y, 2 by the weight bound at
-//             1 where it is not NaN); NaN stays.
+//             1 where it is not NaN); NaN stays, and is the result where y has no such power.
 //   finish    the image = the result: the amount, and for a colour mode or preserve hue the
 //             pixel's colour; where x is NaN the image keeps its samples.
 // The ringing corrections (each on the samples whose x is not NaN; the least and the greatest
@@ -731,7 +731,9 @@ void correct(uint i) {
     }
 }
 
-// The pass's result z = y^(1 - overdrive) N of sample i, before the balance and the mask.
+// The pass's result z = y^(1 - overdrive) N of sample i, before the balance and the mask. NaN where
+// y is below 0 and has no such power, as std::pow gives it: rounding can leave the x of a white or
+// black sample a little outside 0 to 1.
 double pass_value(uint i, double y) {
     double normalised = 0.0lf;
     uint least = values[0];
@@ -746,6 +748,9 @@ double pass_value(uint i, double y) {
         }
     }
     dvec2 exponent = dvec2(packDouble2x32(uvec2(p.exponent_low, p.exponent_high)), 0.0lf);
+    if (y < 0.0lf && exponent.x > 0.0lf && exponent.x < 1.0lf) {
+        return nan_value();
+    }
     precise double z = power(y, exponent) * normalised;
     return z;
 }
@@ -763,6 +768,10 @@ void pass(uint i) {
     }
     double y = pass_input(value);
     precise double z = pass_value(i, y);
+    if (is_nan(z)) {
+        set_first(i, nan_value());
+        return;
+    }
     if (p.balanced != 0u) {
         z = balanced(z);
     }

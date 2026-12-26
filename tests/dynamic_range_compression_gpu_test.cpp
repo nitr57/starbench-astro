@@ -384,6 +384,37 @@ double reference_median(const std::vector<std::vector<float>>& planes, bool uppe
         .median;
 }
 
+/// 48 x 48 pixels with a white area in the middle wider than the first discs and kernels, which
+/// keeps the greatest sum, on a falling slope; only the first of three channels is white. In a pass
+/// the midtones balance can put its 1 a rounding error above 1 (the manual midtone 0.078 does);
+/// inverted that is below 0, which has no power between 0 and 1.
+Image white_core(std::size_t channels) {
+    Image image(48, 48, channels);
+    for (std::size_t c = 0; c < channels; ++c) {
+        const double height = 0.8 - 0.1 * static_cast<double>(c);
+        for (std::size_t y = 0; y < image.height(); ++y) {
+            for (std::size_t x = 0; x < image.width(); ++x) {
+                const double dx = static_cast<double>(x) - 24.0;
+                const double dy = static_cast<double>(y) - 24.0;
+                const double square = dx * dx + dy * dy;
+                const bool white = c == 0 && square < 324.0;
+                image.at(x, y, c) =
+                    white ? 1.0F : static_cast<float>(0.1 + height * std::exp(-square / 300.0));
+            }
+        }
+    }
+    return image;
+}
+
+/// The settings under which an iteration loses the white samples of white_core.
+std::vector<std::pair<std::string, std::string>> losing_white() {
+    return {{"layers", "4"},
+            {"iterations", "3"},
+            {"overdrive", "0.5"},
+            {"midtones", "manual"},
+            {"midtones_balance", "0.078"}};
+}
+
 } // namespace
 
 TEST_CASE("dynamic_range_compression declares its GPU tolerance",
@@ -657,6 +688,49 @@ TEST_CASE("dynamic_range_compression gives the same result both ways on a GPU de
                 CHECK(compare(whole, planes).differing == 0);
             }
         }
+    });
+}
+
+TEST_CASE("dynamic_range_compression leaves out samples that a pass loses on a GPU device",
+          "[dynamic_range_compression][gpu]") {
+    const Image mono = white_core(1);
+    const Image colour = white_core(3);
+    // White in all channels, for the settings that treat one plane made of the three.
+    Image grey(mono.width(), mono.height(), 3);
+    for (std::size_t c = 0; c < 3; ++c) {
+        std::copy_n(mono.samples().begin(), mono.sample_count(), grey.plane(c).begin());
+    }
+    // Nothing white, and a black border as aligning leaves it: its inverse is white.
+    Image border = mono;
+    for (std::size_t y = 0; y < border.height(); ++y) {
+        for (std::size_t x = 0; x < border.width(); ++x) {
+            float& sample = border.plane(0)[y * border.width() + x];
+            sample = x < 12 || y < 12 ? 0.0F : 0.8F * sample;
+        }
+    }
+    // With a sample without a value the device has the buffers to leave out others as well.
+    Image hole = colour;
+    hole.plane(1)[100] = std::numeric_limits<float>::quiet_NaN();
+    const auto losing_with = [](const std::vector<std::pair<std::string, std::string>>& more) {
+        std::vector<std::pair<std::string, std::string>> values = losing_white();
+        values.insert(values.end(), more.begin(), more.end());
+        return parameters_with(values);
+    };
+    on_each_float64_way([&](GpuDevice& device) {
+        for (const Image* image : std::array<const Image*, 3>{&mono, &colour, &hole}) {
+            check(*image, losing_with({}), device);
+            // Lost in the last pass: the image keeps its samples there.
+            check(*image, losing_with({{"iterations", "2"}, {"overdrive", "0.95"}}), device);
+            check(*image,
+                  losing_with(
+                      {{"iterations", "4"}, {"fine_ringing", "0.05"}, {"broad_ringing", "0.2"}}),
+                  device);
+        }
+        check(colour, losing_with({{"lightness_mask", "true"}, {"overdrive", "0.1"}}), device);
+        check(grey, losing_with({{"colour", "intensity"}}), device);
+        check(grey, losing_with({{"colour", "lightness"}}), device);
+        check(mono, losing_with({{"midtones", "automatic"}}), device);
+        check(border, losing_with({}), device);
     });
 }
 
@@ -992,22 +1066,11 @@ TEST_CASE("dynamic_range_compression's medians on the GPU keep special values an
 TEST_CASE(
     "dynamic_range_compression's medians on the GPU leave out samples that an iteration loses",
     "[dynamic_range_compression][median][gpu]") {
-    // A white area wider than the discs keeps the greatest sum. The curve with the midtone 0.078
-    // puts its 1 a rounding error above 1; inverted that is below 0, which has no power 0.5.
-    Image white(48, 48, 1);
+    const Image white = white_core(1);
     // The sky is far below 1e-7, the greatest sum stands at the 2 x 2 squares a little brighter,
     // and the holes in the bright part have so low a sum that the sky's is next to 1 between
     // the two. The automatic midtone is 1 then, and the curve of the squares' 1 is 0 / 0.
     Image squares(96, 64, 1);
-    for (std::size_t y = 0; y < white.height(); ++y) {
-        for (std::size_t x = 0; x < white.width(); ++x) {
-            const double dx = static_cast<double>(x) - 24.0;
-            const double dy = static_cast<double>(y) - 24.0;
-            const double square = dx * dx + dy * dy;
-            white.at(x, y, 0) =
-                square < 324.0 ? 1.0F : static_cast<float>(0.1 + 0.8 * std::exp(-square / 300.0));
-        }
-    }
     for (std::size_t y = 0; y < squares.height(); ++y) {
         for (std::size_t x = 0; x < squares.width(); ++x) {
             const bool hole = (x - 60) % 12 == 6 && y % 12 == 6;
@@ -1015,11 +1078,7 @@ TEST_CASE(
             squares.at(x, y, 0) = x >= 60 && !hole ? 0.9F : square ? 2.7e-6F : 1e-10F;
         }
     }
-    const ParameterSet with_power = medians_with({{"layers", "4"},
-                                                  {"iterations", "3"},
-                                                  {"overdrive", "0.5"},
-                                                  {"midtones", "manual"},
-                                                  {"midtones_balance", "0.078"}});
+    const ParameterSet with_power = medians_with(losing_white());
     const ParameterSet without = medians_with({{"layers", "4"},
                                                {"iterations", "2"},
                                                {"overdrive", "1"},
@@ -1029,7 +1088,7 @@ TEST_CASE(
             return;
         }
         for (const auto& [image, set] :
-             {std::pair{&white, &with_power}, std::pair{&squares, &without}}) {
+             {std::pair{&white, &with_power}, std::pair{&std::as_const(squares), &without}}) {
             CAPTURE(set->to_text("overdrive"));
             const Run run = run_on(device, *image, *set);
             CHECK(compare(on_cpu(*image, *set), run.image).differing == 0);
