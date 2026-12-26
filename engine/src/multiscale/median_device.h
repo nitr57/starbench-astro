@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The scales of radius 8 to 64 of the multiscale median transform (median_transform.h) on a GPU
-// device: multiscale/disc_median.comp computes the same medians, so the result is the CPU's bit
-// for bit. The other radii stay on the CPU: below 8 it takes as long as the copies to and from
-// the device, and above 64 the kernel would need more memory per work group than devices offer.
+// The scales of the multiscale median transform (median_transform.h) on a GPU device, whose
+// kernels compute the same medians, so the result is the CPU's bit for bit. Two ways:
 //
-// A run keeps one DeviceMedian for all its layers and channels, which share its buffers. The
-// source and the result of a scale lie on the device whole, or in strips of rows where its
-// memory or its largest buffer is too small for that.
+// DeviceMedian is for a process that keeps its planes in the memory of the CPU. It takes the radii
+// 8 to 64 (multiscale/disc_median.comp). The others stay on the CPU: below 8 it takes as long as
+// the copies to and from the device, and above 64 the kernel would need more memory per work
+// group than devices offer. A run keeps one object for all its layers and channels, which share
+// its buffers. The source and the result of a scale lie on the device whole, or in strips of rows
+// where its memory or its largest buffer is too small for that.
+//
+// DevicePlaneMedian is for a process that keeps its planes on the device. Without copies the radii
+// 1, 2 and 4 are worth computing there too (multiscale/small_disc_median.comp).
 
 #pragma once
 
@@ -18,6 +22,7 @@
 #include <starbench/process.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <string>
@@ -67,6 +72,50 @@ class DeviceMedian {
     void limit_steps(unsigned steps) noexcept;
 
   private:
+    struct State;
+    std::unique_ptr<State> state_;
+};
+
+/// The medians of planes that lie on the device whole and stay there, with two discs.
+class DevicePlaneMedian {
+  public:
+    /// Whether it computes scales of this radius: the powers of two from 1 to 64.
+    [[nodiscard]] static constexpr bool takes(std::size_t radius) noexcept {
+        return radius == 1 || radius == 2 || radius == 4 || device_takes_median_radius(radius);
+    }
+
+    /// Why the device cannot compute the medians of planes of the size, whatever its memory, to
+    /// follow "... ran on the processor: "; empty if it can.
+    [[nodiscard]] static std::string refusal(GpuDevice& device, PlaneSize size);
+
+    /// The memory of the device it needs beside the planes, for scales up to the radius largest.
+    [[nodiscard]] static std::uint64_t bytes(PlaneSize size, std::size_t largest);
+
+    /// Makes its buffers, which the caller has reserved, for planes of the size and scales up to
+    /// the radius largest, whose kernels the first scale compiles together. Throws
+    /// std::invalid_argument where refusal gives a reason, and GpuMemoryError if the device
+    /// refuses the memory.
+    DevicePlaneMedian(GpuDevice& device, PlaneSize size, std::size_t largest);
+    ~DevicePlaneMedian();
+    DevicePlaneMedian(const DevicePlaneMedian&) = delete;
+    DevicePlaneMedian& operator=(const DevicePlaneMedian&) = delete;
+
+    /// median_scale from source into target, planes of doubles as their two words, low word
+    /// first; every sample of source must be finite. False, with target in no particular state,
+    /// where the CPU has to compute the scale: a radius it does not take, or a plane on which the
+    /// search for a median took too many steps. Kernels submitted may still run when it returns
+    /// (finish_device_work waits for them). Honours the cancellation of context
+    /// (ProcessCancelled) and throws GpuError if the device fails.
+    [[nodiscard]] bool scale(GpuBuffer& source, std::size_t radius, GpuBuffer& target,
+                             const ExecutionContext& context);
+
+    /// For tests: the steps a tile may take, as DeviceMedian::limit_steps.
+    void limit_steps(unsigned steps) noexcept;
+
+  private:
+    /// The least radius of disc_median.comp, whose invocations share the samples of a tile.
+    static constexpr std::size_t smallest_shared_radius = 8;
+
     struct State;
     std::unique_ptr<State> state_;
 };

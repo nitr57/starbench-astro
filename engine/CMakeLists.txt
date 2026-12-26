@@ -586,6 +586,7 @@ starbench_embed_kernels(starbench_engine
     src/gpu/median.comp
     src/gpu/tile_header.glsl
     src/multiscale/disc_median.comp
+    src/multiscale/small_disc_median.comp
     src/process/tone_range.glsl
     src/processes/adaptive_histogram_equalisation.comp
     src/processes/equalisation_blocks.comp

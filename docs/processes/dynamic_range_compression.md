@@ -43,7 +43,7 @@ depends on the whole image.
 | Parameter | Identifier | Section | Type and values | Default | Used when | Meaning |
 |---|---|---|---|---|---|---|
 | Layers | `layers` | | whole number from 2 to 10 | `6` | | How many scales take part: structures up to about 2 to the power of Layers pixels across gain contrast against their surroundings, larger ones are scaled down with the rest of the image. 6 (the default) reaches about 64 pixels. Raise it for a large core in a large image, lower it to act on fine structure only. The shorter side of the image needs at least 33 pixels for 4 layers, 129 for 6, 513 for 8 and 2049 for 10; with more layers than it has room for, the result follows only its large-scale brightness and loses the local structure. This holds for Wavelets; Medians have no such limit. |
-| Smoothing | `smoothing` | | one of `wavelet`, `median` | `wavelet` | | How the surroundings of each pixel are found at each scale. Wavelets (the default) take a weighted mean, which is fast. Medians take the middle value of a disc around each pixel, which a small bright star cannot pull up: on the sky they leave shallower dark rings around stars, and they keep sharp edges. Medians take longer, the more so the more layers: about 3 times as long as Wavelets with 6 layers, 6 times with 8 and 30 times with 10. A GPU device computes the medians of the 4th to the 7th layer, the processor the others.<br>`wavelet` (Wavelets): The surroundings as a weighted mean at each scale: fast.<br>`median` (Medians): The surroundings as the median of a disc at each scale: fewer rings around stars, far slower. |
+| Smoothing | `smoothing` | | one of `wavelet`, `median` | `wavelet` | | How the surroundings of each pixel are found at each scale. Wavelets (the default) take a weighted mean, which is fast. Medians take the middle value of a disc around each pixel, which a small bright star cannot pull up: on the sky they leave shallower dark rings around stars, and they keep sharp edges. Medians take longer, the more so the more layers: on the processor about 3 times as long as Wavelets with 6 layers, 6 times with 8 and 30 times with 10. A GPU device computes the medians of the first seven layers, the processor those of the others.<br>`wavelet` (Wavelets): The surroundings as a weighted mean at each scale: fast.<br>`median` (Medians): The surroundings as the median of a disc at each scale: fewer rings around stars, far slower. |
 | Iterations | `iterations` | | whole number from 1 to 8 | `1` | | How often the treatment is repeated on its own result. Each repetition brings out the structure further; 1 (the default) is usually enough. |
 | Invert every second iteration | `inverted_iterations` | Fine tuning | `true` or `false` | `true` | | Used with two or more iterations: every second iteration treats the negative of the image and turns the result back, so that it brings out dark structure where the others bring out bright structure. On by default, since at Overdrive 0 each iteration on the image itself darkens it and each one on its negative brightens it, so that the two kinds take turns rather than darkening it further every time; with one iteration it changes nothing. |
 | Overdrive | `overdrive` | | real number from 0 to 1 | `0` | | Makes the effect stronger by keeping less of the brightness of the input: at 0 (the default) the input is scaled by its local contrast, at 1 only the local contrast is left and the image looks like a relief of its structure. |
@@ -469,10 +469,16 @@ The page [GPU exactness](../methods/gpu-exactness.md) says when the program take
 the GPU device. Dynamic Range Compression has no fast variant, so previews and kept steps on a GPU
 device use the same reference path.
 
-With **Smoothing** set to Medians a device computes only the medians of radius 8 to 64, those of the
-4th to the 7th layer, and the CPU everything else. The result then has the bits of the CPU. With
-fewer than 4 layers there is no such median, and the CPU computes everything; with the broad ringing
-correction, which takes one median more, this holds for fewer than 3 layers.
+With **Smoothing** set to Medians the result has the bits of the CPU with every setting. A device computes
+the medians of radius 1 to 64, those of the first seven layers, and the CPU those of the further ones. The
+rest of the process also runs on the device, except with **Overdrive** between 0 and 1, **Lightness**,
+**Preserve hue**, or **Lightness mask** with **Red, green and blue**: the device would only come close to the
+CPU's bits there, so the CPU computes the rest.
+
+If the image has NaN or infinite samples, or the device has no room for even one channel at a time, the device
+computes only the medians of radius 8 to 64, those of the 4th to the 7th layer. With fewer than 4 layers there
+is no such median, and the CPU computes everything; with the broad ringing correction, which takes one median
+more, this holds for fewer than 3 layers.
 
 What follows is about Wavelets. The CPU computes everything, and the process says so in a message, on
 a device without 64-bit floating point that rounds to nearest, or if not even one plane fits into the

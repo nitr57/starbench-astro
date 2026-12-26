@@ -5,6 +5,13 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [Unreleased]
+
+### Changed
+
+- Dynamic Range Compression with Medians is about twice as fast on the graphics card with up to 7
+  layers, because the image stays there from one layer to the next. The results are the same.
+
 ## [0.2.6] - 2026-12-26
 
 ### Fixed

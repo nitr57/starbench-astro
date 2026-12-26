@@ -17,10 +17,11 @@
 // ways and the CPU follows
 // the memory of the device; a device without 64-bit floating point (faked with
 // GpuDeviceOptions::float64) and a device whose largest buffer cannot hold a plane give the CPU
-// result and say so in a message. With the median smoothing the device computes only medians
-// (multiscale/median_device.h) and the result must have the CPU's bits; its last tests cover the
-// settings that reach the device, special values, memory, cancellation and a device that cannot
-// take the medians. They run on every usable device with validation (see test_support.h).
+// result and say so in a message. With the median smoothing the result must have the CPU's bits
+// with every setting, along both ways and where the planes stay on the CPU and the device
+// computes single medians (multiscale/median_device.h); its last tests cover the settings, special
+// values, memory, cancellation and a device that cannot take the medians. They run on every usable
+// device with validation (see test_support.h).
 
 #include "dynamic_range_compression_reference.h"
 #include "near_grey_images.h"
@@ -225,8 +226,7 @@ std::vector<std::string> median_messages(const Image& input, const ParameterSet&
 
 /// Checks the result on the device against the CPU's: as the process chooses its way (the whole
 /// image for the images of these tests), bit for bit or within the tolerance, without a
-/// message; and plane by plane, bit for bit. With the median smoothing, which takes a way of its
-/// own, always bit for bit.
+/// message; and plane by plane, bit for bit. With the median smoothing always bit for bit.
 void check(const Image& input, const ParameterSet& parameters, GpuDevice& device) {
     const Image cpu = on_cpu(input, parameters);
     std::vector<std::string> messages;
@@ -343,7 +343,7 @@ GpuDeviceInfo device_with(std::uint64_t memory, std::uint64_t largest_buffer, bo
 }
 
 /// The median that device_median finds for the planes, put into buffers of the device, or with
-/// upper the value of device_upper_median.
+/// upper the value of device_upper_median. Checks what device_finite_count counts there.
 double median_on(GpuDevice& device, const std::vector<std::vector<float>>& planes,
                  bool upper = false) {
     std::vector<GpuBuffer> buffers;
@@ -355,6 +355,13 @@ double median_on(GpuDevice& device, const std::vector<std::vector<float>>& plane
     for (GpuBuffer& buffer : buffers) {
         pointers.push_back(&buffer);
     }
+    std::uint64_t finite = 0;
+    for (const auto& plane : planes) {
+        finite += static_cast<std::uint64_t>(
+            std::count_if(plane.begin(), plane.end(), [](float v) { return std::isfinite(v); }));
+    }
+    CHECK(starbench::detail::device_finite_count(device, pointers, planes.front().size(), {}) ==
+          finite);
     return upper
                ? starbench::detail::device_upper_median(device, pointers, planes.front().size(), {})
                : starbench::detail::device_median(device, pointers, planes.front().size(), {});
@@ -723,6 +730,15 @@ TEST_CASE("dynamic_range_compression chooses its way on a GPU device by the memo
                ContainsSubstring("has 2.0 GiB of memory and does not report how much is free, so "
                                  "a process may take half of it, 1.0 GiB, and an image of 6000 x "
                                  "4000 pixels needs 1.1 GiB."));
+    // With medians what their kernels work in comes on top, along both paths: a colour image of
+    // 1.8 GiB in the 2 GiB it may take no longer fits whole with 256 MiB more.
+    constexpr std::uint64_t quarter = gib / 4;
+    CHECK(dynamic_range_compression_device_bytes(6000, 4000, 3, 3, false, whole, quarter) ==
+          80 * pixels + small + quarter);
+    CHECK(dynamic_range_compression_device_bytes(6000, 4000, 3, 3, false, planes, quarter) ==
+          32 * pixels + quarter);
+    CHECK(way(dynamic_range_compression_path(info, card(4), 6000, 4000, 3, 3, false, quarter)) ==
+          planes);
     // A largest buffer below a plane of doubles (183 MiB).
     const auto narrow =
         path(device_with(20 * gib, 128 * (std::uint64_t{1} << 20U)), card(19), 3, 3, false);
@@ -856,6 +872,15 @@ ParameterSet medians_with(std::vector<std::pair<std::string, std::string>> value
     return parameters_with(values);
 }
 
+/// varied_image with a value in every sample: with medians the planes stay on the device then.
+Image finite_image(std::size_t width, std::size_t height, std::size_t channels, unsigned seed) {
+    Image image = starbench::test::varied_image(width, height, channels, seed);
+    std::replace_if(
+        image.samples().begin(), image.samples().end(), [](float v) { return std::isnan(v); },
+        0.25F);
+    return image;
+}
+
 /// Whether the device computes the medians. One that has only the emulation of 64-bit arithmetic
 /// is made to use it, as graphics cards are not.
 bool takes_medians(GpuDevice& device) {
@@ -874,24 +899,17 @@ bool takes_medians(GpuDevice& device) {
 
 } // namespace
 
-TEST_CASE("dynamic_range_compression computes its medians of radius 8 and more on the GPU",
+TEST_CASE("dynamic_range_compression with medians runs on the GPU with every setting",
           "[dynamic_range_compression][median][gpu]") {
-    // Layer j has the radius 2^j, from 1 on; the broad correction adds a layer.
     CHECK(compression().computes_on_gpu(compression().default_parameters()));
-    CHECK(compression().computes_on_gpu(parameters_with({{"layers", "2"}})));
     CHECK(compression().computes_on_gpu(medians_with({})));
-    CHECK(compression().computes_on_gpu(medians_with({{"layers", "4"}})));
-    CHECK_FALSE(compression().computes_on_gpu(medians_with({{"layers", "3"}})));
-    CHECK_FALSE(
-        compression().computes_on_gpu(medians_with({{"layers", "3"}, {"fine_ringing", "0.1"}})));
-    CHECK(compression().computes_on_gpu(medians_with({{"layers", "3"}, {"broad_ringing", "0.1"}})));
-    CHECK_FALSE(
-        compression().computes_on_gpu(medians_with({{"layers", "2"}, {"broad_ringing", "0.1"}})));
+    CHECK(compression().computes_on_gpu(medians_with({{"layers", "2"}})));
 
     const Image mono = hard_image(1);
     const Image colour = hard_image(3);
     const std::vector<std::vector<std::pair<std::string, std::string>>> settings{
         {},
+        {{"layers", "2"}},
         {{"layers", "4"}, {"midtones", "none"}},
         {{"layers", "3"}, {"broad_ringing", "0.4"}},
         {{"layers", "8"}},
@@ -925,10 +943,15 @@ TEST_CASE("dynamic_range_compression computes its medians of radius 8 and more o
             same(colour, medians_with({{"colour", mode}}));
         }
         same(colour, medians_with({{"preserve_hue", "true"}}));
-        // Without a median for the device it runs on the CPU, with nothing to say.
+        same(colour, medians_with({{"colour", "intensity"}, {"lightness_mask", "true"}}));
+        // Samples without a value keep the planes on the CPU, and the device computes the medians
+        // of radius 8 and more; with three layers there are none, and the CPU computes them all.
+        Image holes = mono;
+        holes.samples()[777] = std::numeric_limits<float>::quiet_NaN();
+        same(holes, medians_with({}));
         const ParameterSet small = medians_with({{"layers", "3"}});
-        const Run run = run_on(device, mono, small);
-        CHECK(compare(on_cpu(mono, small), run.image).differing == 0);
+        const Run run = run_on(device, holes, small);
+        CHECK(compare(on_cpu(holes, small), run.image).differing == 0);
         CHECK(run.processor);
         CHECK_FALSE(run.device);
         CHECK(run.messages.empty());
@@ -955,12 +978,77 @@ TEST_CASE("dynamic_range_compression's medians on the GPU keep special values an
              {std::tuple{1, 1, 1}, std::tuple{5, 7, 1}, std::tuple{2, 3, 3}, std::tuple{3, 129, 1},
               std::tuple{65, 64, 1}}) {
             CAPTURE(width, height, channels);
-            check(starbench::test::varied_image(static_cast<std::size_t>(width),
-                                                static_cast<std::size_t>(height),
-                                                static_cast<std::size_t>(channels), 3),
-                  medians_with({{"layers", "7"}, {"iterations", "2"}, {"broad_ringing", "0.5"}}),
-                  device);
+            for (const auto& image_of : {&starbench::test::varied_image, &finite_image}) {
+                check(
+                    image_of(static_cast<std::size_t>(width), static_cast<std::size_t>(height),
+                             static_cast<std::size_t>(channels), 3),
+                    medians_with({{"layers", "7"}, {"iterations", "2"}, {"broad_ringing", "0.5"}}),
+                    device);
+            }
         }
+    });
+}
+
+TEST_CASE(
+    "dynamic_range_compression's medians on the GPU leave out samples that an iteration loses",
+    "[dynamic_range_compression][median][gpu]") {
+    // A white area wider than the discs keeps the greatest sum. The curve with the midtone 0.078
+    // puts its 1 a rounding error above 1; inverted that is below 0, which has no power 0.5.
+    Image white(48, 48, 1);
+    // The sky is far below 1e-7, the greatest sum stands at the 2 x 2 squares a little brighter,
+    // and the holes in the bright part have so low a sum that the sky's is next to 1 between
+    // the two. The automatic midtone is 1 then, and the curve of the squares' 1 is 0 / 0.
+    Image squares(96, 64, 1);
+    for (std::size_t y = 0; y < white.height(); ++y) {
+        for (std::size_t x = 0; x < white.width(); ++x) {
+            const double dx = static_cast<double>(x) - 24.0;
+            const double dy = static_cast<double>(y) - 24.0;
+            const double square = dx * dx + dy * dy;
+            white.at(x, y, 0) =
+                square < 324.0 ? 1.0F : static_cast<float>(0.1 + 0.8 * std::exp(-square / 300.0));
+        }
+    }
+    for (std::size_t y = 0; y < squares.height(); ++y) {
+        for (std::size_t x = 0; x < squares.width(); ++x) {
+            const bool hole = (x - 60) % 12 == 6 && y % 12 == 6;
+            const bool square = x >= 12 && x < 44 && y >= 12 && y < 52 && x % 3 != 0 && y % 3 != 0;
+            squares.at(x, y, 0) = x >= 60 && !hole ? 0.9F : square ? 2.7e-6F : 1e-10F;
+        }
+    }
+    const ParameterSet with_power = medians_with({{"layers", "4"},
+                                                  {"iterations", "3"},
+                                                  {"overdrive", "0.5"},
+                                                  {"midtones", "manual"},
+                                                  {"midtones_balance", "0.078"}});
+    const ParameterSet without = medians_with({{"layers", "4"},
+                                               {"iterations", "2"},
+                                               {"overdrive", "1"},
+                                               {"inverted_iterations", "false"}});
+    on_each_float64_way([&](GpuDevice& device) {
+        if (!takes_medians(device)) {
+            return;
+        }
+        for (const auto& [image, set] :
+             {std::pair{&white, &with_power}, std::pair{&squares, &without}}) {
+            CAPTURE(set->to_text("overdrive"));
+            const Run run = run_on(device, *image, *set);
+            CHECK(compare(on_cpu(*image, *set), run.image).differing == 0);
+            CHECK(run.device);
+            // The CPU computed the plane with the samples lost.
+            CHECK(run.processor);
+            CHECK(run.rising);
+            CHECK(run.messages.empty());
+        }
+        // Samples lost in the last iteration: only the ringing corrections meet them, there.
+        const ParameterSet corrected = medians_with({{"layers", "4"},
+                                                     {"overdrive", "1"},
+                                                     {"fine_ringing", "0.05"},
+                                                     {"broad_ringing", "0.3"}});
+        const Run run = run_on(device, squares, corrected);
+        CHECK(compare(on_cpu(squares, corrected), run.image).differing == 0);
+        CHECK(run.device);
+        CHECK_FALSE(run.processor);
+        CHECK(run.messages.empty());
     });
 }
 
@@ -969,8 +1057,10 @@ TEST_CASE("dynamic_range_compression's medians on the GPU keep to the memory the
     using starbench::detail::fail_gpu_buffer_allocations;
     using starbench::detail::fix_gpu_memory_allowance;
     using starbench::detail::GpuMemoryAllowance;
-    const Image image = starbench::test::varied_image(300, 400, 1, 8);
+    const Image image = finite_image(300, 400, 1, 8);
     const ParameterSet set = medians_with({{"iterations", "2"}, {"broad_ringing", "0.2"}});
+    // Without a median of radius 8 or more: the device computes them only if the planes stay there.
+    const ParameterSet few = medians_with({{"layers", "3"}});
     const Image cpu = on_cpu(image, set);
     on_each_device([&](GpuDevice& device) {
         if (!takes_medians(device)) {
@@ -986,6 +1076,23 @@ TEST_CASE("dynamic_range_compression's medians on the GPU keep to the memory the
         // refuses the buffers it had reported free.
         allow(2'500'000);
         const Run strips = run_on(device, image, set);
+        // One plane at a time, for which the whole image leaves too little.
+        const std::uint64_t for_medians = starbench::detail::DevicePlaneMedian::bytes(
+            {.width = image.width(), .height = image.height()}, 64);
+        const auto needs = [&](DynamicRangeCompressionPath path, std::uint64_t median_bytes) {
+            return starbench::detail::dynamic_range_compression_device_bytes(
+                image.width(), image.height(), 1, 1, false, path, median_bytes);
+        };
+        constexpr auto whole_image = DynamicRangeCompressionPath::whole_image;
+        constexpr auto plane_by_plane = DynamicRangeCompressionPath::plane_by_plane;
+        allow(needs(whole_image, for_medians) - 1);
+        const Run planes = run_on(device, image, set);
+        allow(needs(plane_by_plane, for_medians) - 1);
+        const Run single = run_on(device, image, set);
+        allow(needs(plane_by_plane, 0));
+        const Run few_planes = run_on(device, image, few);
+        allow(needs(plane_by_plane, 0) - 1);
+        const Run nothing = run_on(device, image, few);
         allow(100'000);
         const Run refused = run_on(device, image, set);
         allow(std::uint64_t{1} << 30U);
@@ -997,6 +1104,23 @@ TEST_CASE("dynamic_range_compression's medians on the GPU keep to the memory the
         CHECK(strips.device);
         CHECK_FALSE(strips.processor);
         CHECK(strips.messages.empty());
+        for (const Run* run : {&planes, &single}) {
+            CHECK(compare(cpu, run->image).differing == 0);
+            CHECK(run->device);
+            CHECK_FALSE(run->processor);
+            CHECK(run->rising);
+            CHECK(run->messages.empty());
+        }
+        const Image few_on_cpu = on_cpu(image, few);
+        CHECK(compare(few_on_cpu, few_planes.image).differing == 0);
+        CHECK(few_planes.device);
+        CHECK_FALSE(few_planes.processor);
+        CHECK(few_planes.messages.empty());
+        CHECK(compare(few_on_cpu, nothing.image).differing == 0);
+        CHECK(nothing.processor);
+        CHECK_FALSE(nothing.device);
+        REQUIRE(nothing.messages.size() == 1);
+        CHECK_THAT(nothing.messages[0], ContainsSubstring("and an image of 300 x 400 pixels"));
         CHECK(compare(cpu, refused.image).differing == 0);
         CHECK(refused.processor);
         REQUIRE(refused.messages.size() == 1);
@@ -1019,24 +1143,27 @@ TEST_CASE("dynamic_range_compression's medians on the GPU keep to the memory the
 
 TEST_CASE("dynamic_range_compression with medians on the GPU stops when it is cancelled",
           "[dynamic_range_compression][median][gpu]") {
-    const Image image = starbench::test::varied_image(300, 400, 1, 8);
+    const std::array<Image, 2> images{finite_image(300, 400, 1, 8),
+                                      starbench::test::varied_image(300, 400, 1, 8)};
     const ParameterSet set = medians_with({{"broad_ringing", "0.2"}});
     on_each_device([&](GpuDevice& device) {
         if (!takes_medians(device)) {
             return;
         }
-        // In the sums, in the last median of theirs, and in the broad correction.
-        for (const double at : {0.1, 0.5, 0.92}) {
-            CAPTURE(at);
-            std::atomic<bool> cancel{false};
-            ExecutionContext context = device_context(device, nullptr);
-            context.cancel = &cancel;
-            context.progress = [&](double fraction) { cancel = cancel || fraction >= at; };
-            Image cancelled = image;
-            CHECK_THROWS_AS(compression().apply(cancelled, set, context),
-                            starbench::ProcessCancelled);
-            CHECK(compare(image, cancelled).differing == 0);
-            CHECK(starbench::detail::gpu_memory_reserved(device).second == 0);
+        for (const Image& image : images) {
+            // In the sums, in the last median of theirs, and in the broad correction.
+            for (const double at : {0.1, 0.5, 0.92}) {
+                CAPTURE(at);
+                std::atomic<bool> cancel{false};
+                ExecutionContext context = device_context(device, nullptr);
+                context.cancel = &cancel;
+                context.progress = [&](double fraction) { cancel = cancel || fraction >= at; };
+                Image cancelled = image;
+                CHECK_THROWS_AS(compression().apply(cancelled, set, context),
+                                starbench::ProcessCancelled);
+                CHECK(compare(image, cancelled).differing == 0);
+                CHECK(starbench::detail::gpu_memory_reserved(device).second == 0);
+            }
         }
     });
 }
@@ -1045,22 +1172,26 @@ TEST_CASE("dynamic_range_compression's medians run on the CPU on a device withou
           "[dynamic_range_compression][median][gpu]") {
     const std::size_t index = starbench::test::device_under_test();
     const Image image = reference_image("colour");
+    // With and without a median of radius 8 or more.
     const ParameterSet set = medians_with({{"iterations", "2"}});
+    const ParameterSet few = medians_with({{"layers", "2"}});
     const starbench::test::ValidationMessages validation;
     {
         starbench::GpuDeviceOptions options = validation.options();
         options.float64 = false;
         GpuDevice device = starbench::open_gpu_device(index, options);
-        const Run run = run_on(device, image, set);
-        CHECK(compare(on_cpu(image, set), run.image).differing == 0);
-        CHECK(run.processor);
-        CHECK_FALSE(run.device);
-        REQUIRE(run.messages.size() == 1);
-        CHECK(run.messages[0] ==
-              "Dynamic Range Compression ran on the processor: the GPU device " +
-                  device.info().name +
-                  " has no 64-bit floating point with rounding to nearest in its kernels, which "
-                  "the medians need.");
+        for (const ParameterSet* parameters : {&set, &few}) {
+            const Run run = run_on(device, image, *parameters);
+            CHECK(compare(on_cpu(image, *parameters), run.image).differing == 0);
+            CHECK(run.processor);
+            CHECK_FALSE(run.device);
+            REQUIRE(run.messages.size() == 1);
+            CHECK(run.messages[0] ==
+                  "Dynamic Range Compression ran on the processor: the GPU device " +
+                      device.info().name +
+                      " has no 64-bit floating point with rounding to nearest in its kernels, "
+                      "which the medians need.");
+        }
     }
     validation.check_none();
 }

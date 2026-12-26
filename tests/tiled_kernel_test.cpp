@@ -265,7 +265,7 @@ TEST_CASE("every kernel the engine ships compiles on every device", "[gpu][tiles
     };
     const auto whole_planes = [&needs_float64](std::string_view name) {
         return needs_float64(name) || name == "resampling" || name == "disc_median" ||
-               name == "median" || name == "float64_check";
+               name == "small_disc_median" || name == "median" || name == "float64_check";
     };
     on_each_device([&](GpuDevice& device) {
         // Each kernel in the way the device chooses for it and with the emulation forced, which

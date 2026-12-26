@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <numeric>
 #include <stdexcept>
 
 namespace starbench::detail {
@@ -111,6 +112,14 @@ class Selection {
     std::uint32_t count_;
 };
 
+/// Throws std::invalid_argument for more samples than the kernel can count.
+void check_sample_count(std::span<GpuBuffer* const> buffers, std::size_t count) {
+    if (count > (std::size_t{1} << 31U) ||
+        buffers.size() * count > std::numeric_limits<std::uint32_t>::max()) {
+        throw std::invalid_argument("device_median: too many samples");
+    }
+}
+
 /// The median of device_median, or with upper the value at rank n / 2 of device_upper_median.
 double selected(GpuDevice& device, std::span<GpuBuffer* const> buffers, std::size_t count,
                 const ExecutionContext& context, bool upper) {
@@ -118,10 +127,7 @@ double selected(GpuDevice& device, std::span<GpuBuffer* const> buffers, std::siz
     if (buffers.empty() || count == 0) {
         return none;
     }
-    if (count > (std::size_t{1} << 31U) ||
-        buffers.size() * count > std::numeric_limits<std::uint32_t>::max()) {
-        throw std::invalid_argument("device_median: too many samples");
-    }
+    check_sample_count(buffers, count);
     Selection selection(device, buffers, count);
     std::uint32_t prefix = 0;
     std::uint64_t rank = 0;
@@ -136,10 +142,7 @@ double selected(GpuDevice& device, std::span<GpuBuffer* const> buffers, std::siz
         const std::uint32_t shift = 24 - 8 * pass;
         const auto counts = selection.counts(prefix, shift);
         if (pass == 0) {
-            std::uint64_t total = 0;
-            for (const std::uint32_t n : counts) {
-                total += n;
-            }
+            const auto total = std::accumulate(counts.begin(), counts.end(), std::uint64_t{0});
             if (total == 0) {
                 return none;
             }
@@ -181,6 +184,21 @@ double device_median(GpuDevice& device, std::span<GpuBuffer* const> buffers, std
 double device_upper_median(GpuDevice& device, std::span<GpuBuffer* const> buffers,
                            std::size_t count, const ExecutionContext& context) {
     return selected(device, buffers, count, context, true);
+}
+
+std::uint64_t device_finite_count(GpuDevice& device, std::span<GpuBuffer* const> buffers,
+                                  std::size_t count, const ExecutionContext& context) {
+    if (buffers.empty() || count == 0) {
+        return 0;
+    }
+    check_sample_count(buffers, count);
+    if (context.cancel_requested()) {
+        throw ProcessCancelled();
+    }
+    // The first pass of a selection counts every finite sample, by the upper 8 bits of its key.
+    Selection selection(device, buffers, count);
+    const auto counts = selection.counts(0, 24);
+    return std::accumulate(counts.begin(), counts.end(), std::uint64_t{0});
 }
 
 } // namespace starbench::detail
