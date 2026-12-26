@@ -15462,6 +15462,323 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     </message>
 </context>
 <context>
+    <name>starbench::app::LineProfilePlot</name>
+    <message>
+        <source>Values along the line</source>
+        <translation>Werte entlang der Linie</translation>
+    </message>
+    <message>
+        <source>The values along the line (up) against the distance from its start (across), a curve for each channel. The curve is broken where there is no value: outside the image, or where it holds no numbers. The pointer reads the values, and so do Left, Right, Home and End; a ring on the image marks the place.</source>
+        <translation>Die Werte entlang der Linie (nach oben) über dem Abstand von ihrem Anfang (nach rechts), eine Kurve für jeden Kanal. Die Kurve ist unterbrochen, wo es keinen Wert gibt: außerhalb des Bildes oder wo es keine Zahlen enthält. Der Zeiger liest die Werte ab, ebenso Links, Rechts, Pos1 und Ende; ein Ring im Bild markiert die Stelle.</translation>
+    </message>
+    <message>
+        <source>distance from the start (arcsec)</source>
+        <translation>Abstand vom Anfang (Bogensekunden)</translation>
+    </message>
+    <message>
+        <source>distance from the start (px)</source>
+        <translation>Abstand vom Anfang (px)</translation>
+    </message>
+    <message>
+        <source>sample value</source>
+        <translation>Wert</translation>
+    </message>
+    <message>
+        <source>red</source>
+        <translation>Rot</translation>
+    </message>
+    <message>
+        <source>green</source>
+        <translation>Grün</translation>
+    </message>
+    <message>
+        <source>blue</source>
+        <translation>Blau</translation>
+    </message>
+    <message>
+        <source>channel %1</source>
+        <translation>Kanal %1</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::LineProfileWindow</name>
+    <message>
+        <source>Line Profile</source>
+        <translation>Helligkeitsprofil</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <source>The image measured: the active image, or another open image pinned here.</source>
+        <translation>Das gemessene Bild: das aktive Bild oder ein anderes geöffnetes Bild, das hier angeheftet ist.</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Linie</translation>
+    </message>
+    <message>
+        <source>Draw on Image</source>
+        <translation>Im Bild zeichnen</translation>
+    </message>
+    <message>
+        <source>Start x</source>
+        <translation>Anfang x</translation>
+    </message>
+    <message>
+        <source>Start y</source>
+        <translation>Anfang y</translation>
+    </message>
+    <message>
+        <source>End x</source>
+        <translation>Ende x</translation>
+    </message>
+    <message>
+        <source>End y</source>
+        <translation>Ende y</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Breite</translation>
+    </message>
+    <message>
+        <source> px</source>
+        <translation> px</translation>
+    </message>
+    <message>
+        <source>Distance in</source>
+        <translation>Abstand in</translation>
+    </message>
+    <message>
+        <source>Pixels</source>
+        <translation>Pixel</translation>
+    </message>
+    <message>
+        <source>Arcseconds</source>
+        <translation>Bogensekunden</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>Copies the values along the line as a table, its columns separated by tabs.</source>
+        <translation>Kopiert die Werte entlang der Linie als Tabelle, die Spalten durch Tabulatoren getrennt.</translation>
+    </message>
+    <message>
+        <source>Save as CSV...</source>
+        <translation>Als CSV speichern...</translation>
+    </message>
+    <message>
+        <source>Saves the values along the line as a CSV file, after lines that name the image, the line and the width.</source>
+        <translation>Speichert die Werte entlang der Linie als CSV-Datei, nach Zeilen, die das Bild, die Linie und die Breite nennen.</translation>
+    </message>
+    <message>
+        <source>Active image: %1</source>
+        <translation>Aktives Bild: %1</translation>
+    </message>
+    <message>
+        <source>Active image</source>
+        <translation>Aktives Bild</translation>
+    </message>
+    <message>
+        <source>The pinned image was closed; the window follows the active image again.</source>
+        <translation>Das angeheftete Bild wurde geschlossen; das Fenster folgt wieder dem aktiven Bild.</translation>
+    </message>
+    <message>
+        <source>Line Profile: the image is shown in other coordinates by a preview or Free Transform; the line and Draw on Image wait until it ends.</source>
+        <translation>Helligkeitsprofil: Eine Vorschau oder Frei transformieren zeigt das Bild in anderen Koordinaten; die Linie und „Im Bild zeichnen“ warten, bis sie endet.</translation>
+    </message>
+    <message>
+        <source>Line Profile: drag to move the whole line. Esc takes the drag back.</source>
+        <translation>Helligkeitsprofil: Ziehen verschiebt die ganze Linie. Esc nimmt das Ziehen zurück.</translation>
+    </message>
+    <message>
+        <source>Line Profile: drag to move this end of the line. Esc takes the drag back.</source>
+        <translation>Helligkeitsprofil: Ziehen verschiebt dieses Ende der Linie. Esc nimmt das Ziehen zurück.</translation>
+    </message>
+    <message>
+        <source>The unit of the distance. Arcseconds use one scale for the whole image, %1 arcsec per pixel from its astrometric solution: an approximation, since the scale changes a little over the field.</source>
+        <translation>Die Einheit des Abstands. Bogensekunden rechnen mit einem Maßstab für das ganze Bild, %1 Bogensekunden pro Pixel aus seiner astrometrischen Lösung: eine Näherung, denn der Maßstab ändert sich ein wenig über das Feld.</translation>
+    </message>
+    <message>
+        <source>Arcseconds need an astrometric solution, which this image does not have: Plate Solve finds it.</source>
+        <translation>Bogensekunden brauchen eine astrometrische Lösung, die dieses Bild nicht hat: Plate Solving findet sie.</translation>
+    </message>
+    <message>
+        <source>No image</source>
+        <translation>Kein Bild</translation>
+    </message>
+    <message>
+        <source>The image is shown reduced: the profile is measured once its full image is ready.</source>
+        <translation>Das Bild wird verkleinert gezeigt: Das Profil wird gemessen, sobald das volle Bild bereit ist.</translation>
+    </message>
+    <message>
+        <source>No line yet</source>
+        <translation>Noch keine Linie</translation>
+    </message>
+    <message>
+        <source>The line has no length: its ends are at the same place.</source>
+        <translation>Die Linie hat keine Länge: Ihre Enden liegen an derselben Stelle.</translation>
+    </message>
+    <message>
+        <source>The profile could not be computed: %1</source>
+        <translation>Das Profil konnte nicht berechnet werden: %1</translation>
+    </message>
+    <message>
+        <source>The image is shown in other coordinates by a preview or Free Transform: the line waits until it ends. The values are those of the image.</source>
+        <translation>Eine Vorschau oder Frei transformieren zeigt das Bild in anderen Koordinaten: Die Linie wartet, bis sie endet. Die Werte sind die des Bildes.</translation>
+    </message>
+    <message>
+        <source>A preview is shown: the profile is of the image, not of the preview.</source>
+        <translation>Eine Vorschau wird gezeigt: Das Profil ist das des Bildes, nicht das der Vorschau.</translation>
+    </message>
+    <message>
+        <source>No sample of the line lies on the image.</source>
+        <translation>Kein Messpunkt der Linie liegt auf dem Bild.</translation>
+    </message>
+    <message>
+        <source>In pixels of the image from its top left corner; the centre of the first pixel is at 0.5, 0.5. An end may lie outside the image, by at most its width or height; there are no values there.</source>
+        <translation>In Pixeln des Bildes ab seiner oberen linken Ecke; die Mitte des ersten Pixels liegt bei 0.5, 0.5. Ein Ende darf außerhalb des Bildes liegen, höchstens um dessen Breite oder Höhe; dort gibt es keine Werte.</translation>
+    </message>
+    <message>
+        <source>The width across the line, in pixels: each value is the mean of the points across it, one pixel apart or closer. A wider line has less noise, and blurs what does not run at right angles to it. Up to 1, the line itself is read.</source>
+        <translation>Die Breite quer zur Linie in Pixeln: Jeder Wert ist der Mittelwert der Punkte quer zu ihr, die höchstens ein Pixel auseinanderliegen. Eine breitere Linie rauscht weniger und verwischt, was nicht im rechten Winkel zu ihr verläuft. Bis 1 wird die Linie selbst gelesen.</translation>
+    </message>
+    <message>
+        <source>Line Profile: finish or cancel the shape in progress first, then drag to draw the line.</source>
+        <translation>Helligkeitsprofil: Schließen Sie zuerst die begonnene Form ab oder brechen Sie sie ab, dann ziehen Sie, um die Linie zu zeichnen.</translation>
+    </message>
+    <message>
+        <source>Line Profile: drag with the left button to draw the line. Esc or a click on the button stops drawing; the wheel zooms, Space held pans.</source>
+        <translation>Helligkeitsprofil: Mit der linken Maustaste ziehen, um die Linie zu zeichnen. Esc oder ein Klick auf den Knopf beendet das Zeichnen; das Mausrad zoomt, die gehaltene Leertaste verschiebt.</translation>
+    </message>
+    <message>
+        <source>The profile is still being measured.</source>
+        <translation>Das Profil wird noch gemessen.</translation>
+    </message>
+    <message>
+        <source>There is no profile yet.</source>
+        <translation>Es gibt noch kein Profil.</translation>
+    </message>
+    <message>
+        <source>There is no image to draw on.</source>
+        <translation>Es gibt kein Bild, in dem gezeichnet werden könnte.</translation>
+    </message>
+    <message>
+        <source>Draw on Image: then drag with the left button on the image to draw the line. Esc or a click on the button stops drawing; the wheel zooms and Space held pans as always. Later, drag an end of the line or the line itself to move it.</source>
+        <translation>Im Bild zeichnen: Danach mit der linken Maustaste im Bild ziehen, um die Linie zu zeichnen. Esc oder ein Klick auf den Knopf beendet das Zeichnen; das Mausrad zoomt und die gehaltene Leertaste verschiebt wie immer. Später ein Ende der Linie oder die Linie selbst ziehen, um sie zu verschieben.</translation>
+    </message>
+    <message>
+        <source>The image is shown in other coordinates by a preview or Free Transform: drawing waits until it ends.</source>
+        <translation>Eine Vorschau oder Frei transformieren zeigt das Bild in anderen Koordinaten: Das Zeichnen wartet, bis sie endet.</translation>
+    </message>
+    <message>
+        <source>The image has another size than when the line was drawn, so the line is put away. Undo or redo to that size brings it back, or draw a new one.</source>
+        <translation>Das Bild hat eine andere Größe als beim Zeichnen der Linie, daher ist sie ausgeblendet. Rückgängig oder Wiederherstellen bis zu dieser Größe bringt sie zurück, oder zeichnen Sie eine neue.</translation>
+    </message>
+    <message>
+        <source>The image holds no values along the line.</source>
+        <translation>Das Bild enthält entlang der Linie keine Werte.</translation>
+    </message>
+    <message>
+        <source>Length %1 px (%2 arcsec), %3 samples</source>
+        <translation>Länge %1 px (%2 Bogensekunden), %3 Messpunkte</translation>
+    </message>
+    <message>
+        <source>Length %1 px, %2 samples</source>
+        <translation>Länge %1 px, %2 Messpunkte</translation>
+    </message>
+    <message>
+        <source>Open an image to measure along a line on it.</source>
+        <translation>Öffnen Sie ein Bild, um entlang einer Linie darauf zu messen.</translation>
+    </message>
+    <message>
+        <source>Set the ends of the line to measure along in the four fields above.</source>
+        <translation>Geben Sie die Enden der Linie, entlang der gemessen wird, in die vier Felder oben ein.</translation>
+    </message>
+    <message>
+        <source>Press Draw on Image and drag on the image to draw the line to measure along, or set its ends in the four fields above.</source>
+        <translation>Drücken Sie „Im Bild zeichnen“ und ziehen Sie im Bild, um die Linie zu zeichnen, entlang der gemessen wird, oder geben Sie ihre Enden in die vier Felder oben ein.</translation>
+    </message>
+    <message>
+        <source>Point at the plot, or use Left and Right in it, to read the values.</source>
+        <translation>Zeigen Sie auf das Diagramm oder drücken Sie darin die Pfeiltasten Links und Rechts, um die Werte abzulesen.</translation>
+    </message>
+    <message>
+        <source>%1 arcsec</source>
+        <translation>%1 Bogensekunden</translation>
+    </message>
+    <message>
+        <source>%1 px</source>
+        <translation>%1 px</translation>
+    </message>
+    <message>
+        <source>x %1, y %2</source>
+        <translation>x %1, y %2</translation>
+    </message>
+    <message>
+        <source>no value</source>
+        <translation>kein Wert</translation>
+    </message>
+    <message>
+        <source>R</source>
+        <comment>red</comment>
+        <translation>R</translation>
+    </message>
+    <message>
+        <source>G</source>
+        <comment>green</comment>
+        <translation>G</translation>
+    </message>
+    <message>
+        <source>B</source>
+        <comment>blue</comment>
+        <translation>B</translation>
+    </message>
+    <message>
+        <source>The profile was still being measured, so nothing was copied or saved. Try again.</source>
+        <translation>Das Profil wurde noch gemessen, daher wurde nichts kopiert oder gespeichert. Versuchen Sie es noch einmal.</translation>
+    </message>
+    <message>
+        <source>There is no profile to copy or save.</source>
+        <translation>Es gibt kein Profil zum Kopieren oder Speichern.</translation>
+    </message>
+    <message>
+        <source>The image measured is no longer the same, so nothing was saved.</source>
+        <translation>Das gemessene Bild ist nicht mehr dasselbe, daher wurde nichts gespeichert.</translation>
+    </message>
+    <message>
+        <source>%1 could not be written: %2</source>
+        <translation>%1 konnte nicht geschrieben werden: %2</translation>
+    </message>
+    <message>
+        <source>Saved as %1.</source>
+        <translation>Gespeichert als %1.</translation>
+    </message>
+    <message>
+        <source>%1 line profile.csv</source>
+        <translation>%1 Helligkeitsprofil.csv</translation>
+    </message>
+    <message>
+        <source>line profile.csv</source>
+        <translation>Helligkeitsprofil.csv</translation>
+    </message>
+    <message>
+        <source>Save Line Profile as CSV</source>
+        <translation>Helligkeitsprofil als CSV speichern</translation>
+    </message>
+    <message>
+        <source>CSV files (*.csv)</source>
+        <translation>CSV-Dateien (*.csv)</translation>
+    </message>
+    <message>
+        <source>Shows the values of an image along a line drawn on it, per channel: the width of a filament, the course of a gradient, the step at a seam; changes nothing.</source>
+        <translation>Zeigt die Werte eines Bildes entlang einer darauf gezeichneten Linie, je Kanal: die Breite eines Filaments, den Verlauf eines Gradienten, die Stufe an einer Naht; ändert nichts.</translation>
+    </message>
+</context>
+<context>
     <name>starbench::app::LiveComparison</name>
     <message>
         <source>Live Comparison</source>

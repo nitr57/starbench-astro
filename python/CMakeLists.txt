@@ -52,6 +52,7 @@ pybind11_add_module(starbench_python MODULE NO_EXTRAS
     src/illumination.cpp
     src/image.cpp
     src/integration.cpp
+    src/line_profile.cpp
     src/local_normalisation.cpp
     src/module.cpp
     src/mosaic.cpp

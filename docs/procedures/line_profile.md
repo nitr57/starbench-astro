@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Line profile
+# Line Profile
 
 A line profile lists the values of an image along a line, like a cut through a landscape. It shows how
 fast the brightness rises and falls, which is hard to judge by eye.
@@ -17,14 +17,104 @@ For numbers over an area, use [Statistics](statistics.md). For the width of star
 
 ## In the program
 
-The program has no window for line profiles. An assistant connected to the program can take one with
-the tool `line_profile`; [Assistants](../user/assistants.md) describes how to connect one. Ask it, for
-example, for the brightness from one corner of the image to the other, or across a filament at a
-certain place.
+Process › Information › Line Profile opens the window. You can also drag its row from the process list
+onto an image. The window shows a curve for each channel along one straight line, which you draw on
+the image. It changes nothing in the image.
 
-The tool reads the open image without changing it. It uses the composite of all layers, without the
-display stretch. It is refused as long as the program shows a reduced version of the image, until the
-full image is ready.
+### Draw the line
+
+1. Press **Draw on Image**. The pointer over the image becomes a cross.
+2. Drag with the left mouse button from the start of the line to its end. When you release the button,
+   the line is drawn and measured.
+
+A click without a drag draws nothing. Esc during the drag brings back the line that was there. Esc
+without a drag, or a click on the button, ends the drawing. It also ends when the window goes to
+another image.
+
+The start of the line has a round handle, the end a square one. Drag a handle to move that end. Drag
+the line between them to move the whole line; its length and direction stay. Esc takes a drag back.
+This works with every tool, for a press within a few screen pixels of the line. Everywhere else the
+image and its tool work as usual.
+
+You can always zoom with the wheel and pan with the middle mouse button. Over the line, and while you
+draw, the left button pans too while you hold Space. Beside the line this works only if your last click
+was on the image. After a click in the Line Profile window, a tool such as the brush paints although
+you hold Space. Pan with the middle button then, or click on the title of the image first.
+
+The fields **Start x**, **Start y**, **End x** and **End y** show the ends in pixels, to a tenth of a
+pixel, and you can type them. The centre of the top left pixel is at 0.5, 0.5. An end may lie outside
+the image, by at most the width or height of the image. Without a line the fields show 0. The first
+number you change makes a line, so set all four before you read the curve.
+
+Only one window at a time draws or picks on an image: **Draw on Image** switches off **Pick on Image**
+of Halo Removal and Colour Ranges, and they switch it off.
+
+### Read the curve
+
+The plot shows the values upwards and the distance from the start of the line to the right. There is
+one sample per pixel from the start of the line. A line longer than about 10,000 pixels gets 10,000
+samples, spaced wider. The last sample can lie just before the end of the line. The axis of the values
+covers the values that occur and need not start at 0.
+
+Where there is no value, the curve has a gap. That is the case outside the image and where the image
+holds no numbers. A gap never stands for the value 0.
+
+Move the pointer over the plot to read a sample. The line below the plot shows its distance, its
+position and the values, and a ring on the image marks the place. With the keyboard, go to the plot
+with Tab. Left and Right move by one sample, Home and End go to the ends.
+
+**Width** sets how wide the line is measured, from 0.01 to 200 pixels. Each value is the mean across
+that width. Up to a width of 1, the line itself is read. A wider line has less noise. It blurs what
+does not run at right angles to the line, so draw the line straight across a filament or a seam.
+
+**Distance in** chooses pixels or arcseconds. Arcseconds need an astrometric solution, which
+[Plate Solve](plate_solve.md) finds; without one the choice is disabled. One scale is used for the
+whole image. It is an approximation, because the scale of a real image changes a little over the field.
+
+### What is measured
+
+The window measures all visible layers together, without the display stretch. It does not measure the
+preview of a process. While a preview is shown, the window says so. After each step and each undo it
+measures again. While it computes, the old curve stays; if that takes noticeably long, the curve is
+dimmed.
+
+During a preview of a process that can change the size of the image, such as Crop or Rotate, and during
+Free Transform, the line and the drawing wait, because the image is shown in other coordinates.
+
+### Several images
+
+**Image** chooses the active image or one certain open image. Each image has its own line. Only the
+image that is measured shows its line, and only while the window is open and not minimised.
+
+A line belongs to the size the image had. After a crop or a resampling the line is put away, and the
+window says why. Undo or redo to that size brings it back. A mirror image keeps the size, so the line
+stays at its coordinates and lies on other parts of the picture.
+
+When you close the window, all lines are forgotten. A line is never saved with the image or in a
+project. The window keeps the width and the unit for the next time.
+
+### Copy and save the values
+
+**Copy** puts the values on the clipboard as a table with tabs. **Save as CSV...** writes them to a
+file. The file starts with lines that name the image, its file, if it has one, without the folder, the
+ends of the line, the width, the spacing and the length, and for a solved image the scale. Each row
+then holds the distance in pixels, for a solved image also in arcseconds, then $x$, $y$, the number of
+points averaged and the value of each channel. A missing value is `nan`, and its number of points is 0.
+The names of the columns are English in every language. While a change is still being measured, **Copy**
+and **Save as CSV...** do nothing, and the window says so.
+
+### Limits
+
+The window measures one straight line at a time. It has no bends, no second line across, no selection
+and no fit. For a path with bends or a profile across it, use an assistant, the command line or Python.
+Only an assistant can use a selection.
+
+### With an assistant
+
+An assistant connected to the program can take a profile with the tool `line_profile`;
+[Assistants](../user/assistants.md) describes how to connect one. The tool reads the same image as the
+window and changes nothing. It is refused as long as the program shows a reduced version of the image,
+until the full image is ready.
 
 The assistant can set:
 
@@ -175,8 +265,34 @@ There is no GPU version; the CPU does the work.
 
 ## From the command line and Python
 
-The command line and Python have no line profile. In Python you can read the samples of an image as a
-NumPy array and take a row or a column from it.
+The [command line](../cli.md#line-profile) reads the values of an image file along a path and prints a
+table. `--csv` writes the profile to a file instead. `--cross-at` adds a profile at right angles to the
+path and `--cross-csv` writes it to a second file.
+
+```sh
+starbench-cli line-profile m31.xisf --points "10.5,20.5; 100.5,20.5; 100.5,80.5" \
+    --width 5 --cross-at 90 --csv path.csv --cross-csv cross.csv
+```
+
+Here the second profile crosses the path at its bend, 90 pixels from the start. With an
+astrometric solution the CSV files also give distances in arcseconds. They are approximate,
+because one pixel scale is used for the whole image.
+
+In [Python](../python.md#line-profiles), the distances, positions, counts and values are
+NumPy arrays. The following reads the same path and prints the first channel of each profile.
+
+```python
+import starbench
+
+image = starbench.load_image("m31.xisf", as_stored=True)
+profile = starbench.line_profile(image, [(10.5, 20.5), (100.5, 20.5), (100.5, 80.5)],
+                                 width=5, cross_at=90)
+print(profile["distances"], profile["values"][:, 0])
+print(profile["cross"]["values"][:, 0])
+```
+
+Neither interface uses a selection. Where no point is counted, the table shows `-`, the CSV
+file holds `nan` and the Python values are NaN.
 
 ## Sources
 
