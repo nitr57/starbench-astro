@@ -47,6 +47,9 @@
 //   bayerhelper.h: "This file is part of librtprocess. Copyright (c) 2018 Carlo Vaccari,
 //   Copyright (c) 2019 Ingo Weyrich", under the GNU General Public License, "either version 3
 //   of the license, or (at your option) any later version".
+//   All three are distributed "in the hope that" they "will be useful, but WITHOUT ANY WARRANTY;
+//   without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+//   See the GNU General Public License for more details."
 //
 // See docs/procedures/debayer.md for the rules.
 

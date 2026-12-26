@@ -215,6 +215,8 @@ void UpdateChecker::request(const QString& path) {
     QNetworkRequest request(url);
     request.setRawHeader("Accept", "application/vnd.github+json");
     request.setRawHeader("User-Agent", "Starbench");
+    // Qt would otherwise send the languages of the system.
+    request.setRawHeader("Accept-Language", "en");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::ManualRedirectPolicy);
     request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);

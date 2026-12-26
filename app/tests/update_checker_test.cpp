@@ -78,6 +78,7 @@ class GitHub final : public QNetworkAccessManager {
         CHECK(request.url().host() == QStringLiteral("api.github.com"));
         CHECK(request.url().scheme() == QStringLiteral("https"));
         CHECK(request.rawHeader("User-Agent") == "Starbench");
+        CHECK(request.rawHeader("Accept-Language") == "en");
         ++requests;
         latest = new Reply(request, this);
         return latest;

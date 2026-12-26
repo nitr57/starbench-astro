@@ -102,8 +102,10 @@ environment variable (`STARBENCH_GRAXPERT`, `STARBENCH_STARNET`, `STARBENCH_SIRI
 the agreement of your installation and records your acceptance: you type `accept` at a terminal;
 without a terminal it needs `--i-accept-the-licence`, and declining exits with 1. `withdraw`
 removes the acceptance. `--path-only` prints the path of the agreement instead of its text, and
-`--agreement <file>` selects the original text. Which tools there are and how to set them up:
-[External tools](user/external-tools.md); the terms: [Licensing](licensing.md).
+`--agreement <file>` selects the original text. If you accepted other terms before,
+`--i-accept-the-licence` works only without `--path-only`, so that the new terms are shown. Which
+tools there are and how to set them up: [External tools](user/external-tools.md); the terms:
+[Licensing](licensing.md).
 
 ```sh
 starbench-cli tools

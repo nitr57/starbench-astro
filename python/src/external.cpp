@@ -110,7 +110,8 @@ void use_licence_file(const std::optional<std::filesystem::path>& file) {
         {.store = path.empty() ? nullptr : std::make_shared<FileLicenceAcceptanceStore>(path),
          .how_to_accept = "Read it with starbench.external_tool_agreement(\"{tool}\").text and, "
                           "if you accept it, accept it with "
-                          "starbench.accept_external_tool_licence(\"{tool}\")."});
+                          "starbench.accept_external_tool_licence(\"{tool}\"); if you accepted "
+                          "other terms before, pass the agreement's fingerprint as well."});
 }
 
 } // namespace
@@ -392,6 +393,16 @@ void register_external_tools(py::module_& m) {
                                          " is not the one with this fingerprint now; read it "
                                          "again before accepting it.");
             }
+            // A script that repeats its call must not accept terms that nobody was shown.
+            const auto accepted = external_tool_licence(identifier).acceptance;
+            if (!fingerprint && accepted && !agreement.fingerprint.empty() &&
+                accepted->fingerprint != agreement.fingerprint) {
+                throw std::runtime_error("The licence agreement of " +
+                                         find_external_tool(identifier)->name +
+                                         " is not the one accepted on " + accepted->date +
+                                         "; read it as it is now and pass its fingerprint to "
+                                         "accept it.");
+            }
             accept_external_tool_licence(agreement);
         },
         py::arg("identifier"), py::arg("fingerprint") = py::none(),
@@ -401,7 +412,8 @@ void register_external_tools(py::module_& m) {
         "acceptance of those terms. Pass the same agreement_file if one was selected. "
         "Call it only when the user has read the agreement and "
         "accepted it, never on the user's behalf. With fingerprint, only that agreement is "
-        "accepted (the one that was shown). The acceptance is kept in the file of "
+        "accepted (the one that was shown); it is required when other terms were accepted "
+        "before. The acceptance is kept in the file of "
         "licence_acceptance_file(), which the command line and the graphical program share. "
         "ValueError for a tool that needs no acceptance, RuntimeError when the program is not "
         "found, the agreement has changed or the file cannot be written, KeyError for an "

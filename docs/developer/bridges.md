@@ -315,8 +315,8 @@ test points a tool at it with the class `FakeTool`.
 | `app/tests/external_tools_test.cpp`, `app/tests/licence_test.cpp` | the settings, the windows and the dialog |
 | `python/tests/test_external.py` | the binding |
 
-One test case of `tests/external_bridge_test.cpp` can run the installed programs of `graxpert`, `siril`
-and `rc_astro`: those that `STARBENCH_REAL_TOOL_TESTS` names. Without the variable it is skipped.
+One test case of `tests/external_bridge_test.cpp` can run the installed programs of `graxpert` and
+`siril`: those that `STARBENCH_REAL_TOOL_TESTS` names. Without the variable it is skipped.
 
 Code: `engine/src/external/bridge.cpp` (`Bridge::compute`), `engine/src/external/exchange.cpp`
 (`write_exchange_input`, `read_exchange_result`), `engine/src/external/subprocess_posix.cpp`

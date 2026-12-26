@@ -107,7 +107,8 @@ def cli_value(value):
 def accept_licence(tool):
     """Records the acceptance of a tool's licence agreement as it is now, as the user would, in
     the file of the test run (conftest.py); for a tool whose program is set."""
-    starbench.accept_external_tool_licence(tool)
+    starbench.accept_external_tool_licence(
+        tool, fingerprint=starbench.external_tool_agreement(tool).fingerprint)
 
 
 def run_python(code, timeout=120):

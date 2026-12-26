@@ -69,7 +69,8 @@ found and its version, and set_external_time_limit limits how long a program may
 StarNet2 and DeepSNR run only after the user has read and accepted the licence agreement that
 came with them: external_tool_agreement(tool).text is the agreement of the user's installation,
 external_tool_licence(tool) tells whether it is accepted, accept_external_tool_licence(tool)
-records the user's acceptance (calling it states that the user accepted the terms) and
+records the user's acceptance (calling it states that the user accepted the terms; revised terms
+need the fingerprint of the agreement that was shown) and
 withdraw_external_tool_licence(tool) removes it. Acceptances are kept in the file the command
 line and the graphical program share (licence_acceptance_file; set_licence_acceptance_file
 chooses another).

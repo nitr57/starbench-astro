@@ -5,6 +5,23 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [0.2.5] - 2026-12-25
+
+### Changed
+
+- When the licence agreement of StarNet2 or DeepSNR differs from the one you accepted, a script can
+  no longer accept it unseen: `starbench-cli tools accept` with `--i-accept-the-licence` then works
+  only without `--path-only`, and Python's `accept_external_tool_licence` needs the fingerprint of
+  the agreement that was shown.
+
+### Fixed
+
+- The check for updates and the requests to star catalogue services no longer send the languages
+  set on your system.
+- The packages now carry licence notices that were missing: those of the hash sets, the PixarLog,
+  LogLuv and LZW compression and the fax decoder in libtiff and, on Windows, that of Qt's start-up
+  code in the program.
+
 ## [0.2.4] - 2026-12-23
 
 ### Fixed

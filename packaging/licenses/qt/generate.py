@@ -31,6 +31,7 @@ docs/licensing.md, "Releases").
 import html
 import json
 import os
+import re
 import sys
 import urllib.request
 
@@ -168,6 +169,20 @@ def classify(name):
              "the packages hold its code and add it to one of them")
 
 
+def editable_source(entry):
+    """Where the editable form of a component is that Qt's sources hold only as generated code: the
+    Public Suffix List, at the revision Qt made psl_data.cpp from. Its licence, MPL-2.0, asks for
+    that form."""
+    if entry.get("Id") != "psl-data":
+        return ""
+    match = re.match(r"pkg:generic/psl-data@([0-9a-f]{40})\?", entry.get("PURL", ""))
+    if not match:
+        sys.exit("the attribution of the Public Suffix List names no revision")
+    return ("https://github.com/publicsuffix/list, file public_suffix_list.dat at the revision "
+            f"{match.group(1)}. Qt's sources hold only the code generated from it, "
+            "psl_data.cpp.")
+
+
 def wrap(prefix, text, width=89):
     """Lines of at most width characters, the first starting with prefix, the others indented
     as far."""
@@ -240,6 +255,7 @@ def main():
                     "copyright": copyright_lines,
                     "usage": " ".join(entry.get("QtUsage", "").split()),
                     "homepage": entry.get("Homepage", ""),
+                    "source": editable_source(entry),
                     "where": where[0],
                     "packages": where[1],
                     "attribution": name,
@@ -264,9 +280,10 @@ def main():
     out.append(f"Qt version: {version}")
     out.append("")
     intro = (
-        "A package of Starbench carries Qt's libraries and plugins unchanged, from Qt's own "
-        "binary release (THIRD-PARTY-NOTICES.txt names the Qt modules of the package and "
-        "where their source is). Qt contains code of third parties under their own licences. "
+        "A package of Starbench carries Qt's libraries and plugins from Qt's own binary "
+        "release (THIRD-PARTY-NOTICES.txt names the Qt modules of the package, says where "
+        "their source is and what packaging changes in the files). Qt contains code of third "
+        "parties under their own licences. "
         "This file names each such component of the Qt libraries and plugins that a package "
         "can hold, with its version, where in Qt it is, in which packages, its licence, the "
         "copyright Qt records for it and its licence text, as Qt's attribution files "
@@ -305,6 +322,8 @@ def main():
             out.extend(wrap("  Qt's note: ", component["usage"]))
         if component["homepage"]:
             out.extend(wrap("  Home:      ", component["homepage"]))
+        if component["source"]:
+            out.extend(wrap("  Source:    ", component["source"]))
         out.extend(wrap("  Qt's file: ", component["attribution"]))
         if component["copyright"]:
             out.append("  Copyright:")

@@ -2178,12 +2178,11 @@ TEST_CASE("external tools: the real programs, when asked for", "[external][real]
     for (std::string tool; std::getline(stream, tool, ',');) {
         tools.push_back(tool);
     }
-    // StarNet and DeepSNR are not among them: their agreements forbid using the programs to
-    // test other software (docs/licensing.md), so no test runs them.
+    // StarNet, DeepSNR and the RC-Astro tools are not among them: their agreements restrict using
+    // the programs to test other software, so no test runs them.
     const std::vector<std::pair<std::string, std::string>> runs{
         {"graxpert", "graxpert_background_extraction"},
         {"siril", "siril_denoise"},
-        {"rc_astro", "rc_astro_noise_reduction"},
     };
     for (const auto& [tool, identifier] : runs) {
         if (std::find(tools.begin(), tools.end(), tool) == tools.end()) {

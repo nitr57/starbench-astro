@@ -1119,17 +1119,24 @@ starbench_cli_test(tools EXIT_CODE 0
 # The acceptance of licence agreements: the fake tool plays StarNet2 from a folder of its own with
 # an invented agreement, and every acceptance goes to files of the tests (--licence-file), never
 # to the user's file. In order: not accepted (list, apply, a word that is not typed in a
-# terminal), accepted with the flag for scripts, accepted (list, apply), withdrawn.
+# terminal), accepted with the flag for scripts, accepted (list, apply), other terms (refused
+# unseen, accepted when shown), withdrawn.
 set(_licence_dir "${_cli_dir}/licence")
 set(_licence_tool "${_licence_dir}/StarNet2/starnet2${CMAKE_EXECUTABLE_SUFFIX}")
 set(_licence_file "${_licence_dir}/acceptances.json")
-file(WRITE "${_licence_dir}/StarNet2/LICENSE.txt"
+file(MAKE_DIRECTORY "${_licence_dir}/StarNet2")
+file(WRITE "${_licence_dir}/first_terms.txt"
     "INVENTED TEST AGREEMENT\nThese words stand in for the terms of a tool.\n")
+file(WRITE "${_licence_dir}/revised_terms.txt"
+    "INVENTED TEST AGREEMENT, revised\nThese words stand in for other terms.\n")
 file(WRITE "${_licence_dir}/typed.txt" "accept\n")
 add_test(NAME cli.licence_prepare
     COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:fake_external_tool>" "${_licence_tool}")
+add_test(NAME cli.licence_terms
+    COMMAND "${CMAKE_COMMAND}" -E copy "${_licence_dir}/first_terms.txt"
+        "${_licence_dir}/StarNet2/LICENSE.txt")
 add_test(NAME cli.licence_clear COMMAND "${CMAKE_COMMAND}" -E rm -f "${_licence_file}")
-set_tests_properties(cli.licence_prepare cli.licence_clear PROPERTIES
+set_tests_properties(cli.licence_prepare cli.licence_terms cli.licence_clear PROPERTIES
     FIXTURES_SETUP cli_licence_tool)
 
 set(_licence_options --external-tool "starnet=${_licence_tool}" --licence-file "${_licence_file}")
@@ -1173,6 +1180,17 @@ starbench_cli_test(apply_licence_accepted EXIT_CODE 1
     ARGS apply starnet_star_removal "${_cli_dir}/input.fits" "${_cli_dir}/never.fits"
         ${_licence_options}
     OPTIONS "-DSTDERR_MATCHES=StarNet2 needs an image of at least 512 x 512 pixels")
+# Other terms: a script that repeats its command without showing them does not accept them.
+add_test(NAME cli.licence_revise
+    COMMAND "${CMAKE_COMMAND}" -E copy "${_licence_dir}/revised_terms.txt"
+        "${_licence_dir}/StarNet2/LICENSE.txt")
+starbench_cli_test(tools_accept_revised_unseen EXIT_CODE 1
+    ARGS tools accept starnet --path-only --i-accept-the-licence ${_licence_options}
+    OPTIONS "-DSTDERR_MATCHES=StarNet2 is not the one accepted on .* without --path-only"
+            -DSTDOUT_EMPTY=ON)
+starbench_cli_test(tools_accept_revised_shown EXIT_CODE 0
+    ARGS tools accept starnet --i-accept-the-licence ${_licence_options}
+    OPTIONS "-DSTDOUT_MATCHES=INVENTED TEST AGREEMENT, revised.*these terms differ.*Accepted")
 starbench_cli_test(tools_withdraw EXIT_CODE 0
     ARGS tools withdraw starnet ${_licence_options}
     OPTIONS "-DSTDOUT_MATCHES=^The acceptance of the licence agreement of StarNet2 is withdrawn")
@@ -1184,7 +1202,8 @@ starbench_cli_test(tools_licence_withdrawn EXIT_CODE 0
 set(_licence_before cli_licence_tool)
 foreach(_name IN ITEMS tools_licence_not_accepted apply_licence_not_accepted
         tools_accept_not_typed tools_accept_stated tools_accept_again tools_licence_accepted
-        apply_licence_accepted tools_withdraw tools_licence_withdrawn)
+        apply_licence_accepted licence_revise tools_accept_revised_unseen
+        tools_accept_revised_shown tools_withdraw tools_licence_withdrawn)
     set_tests_properties(cli.${_name} PROPERTIES
         FIXTURES_REQUIRED "cli_input;${_licence_before}" FIXTURES_SETUP "cli_after_${_name}")
     set(_licence_before "cli_after_${_name}")

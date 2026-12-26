@@ -96,7 +96,7 @@ The tests of the graphical program have a second guard, `app/tests/test_main.cpp
 | `STARBENCH_SYNTHETIC_CURVES` | made-up curves of cameras and filters; CTest sets it |
 | `STARBENCH_FAKE_TOOL` | how the stand-in of the outside programs behaves; the tests set it |
 | `STARBENCH_LIVE_CATALOGUE_TESTS` | set to anything: two test cases, in `tests/catalogue_services_test.cpp` and `tests/gaia_bulk_test.cpp`, ask the real services. They need the network and curl |
-| `STARBENCH_REAL_TOOL_TESTS` | which of three installed outside programs the last test of `tests/external_bridge_test.cpp` runs, see [Bridges](bridges.md); without it that test is skipped |
+| `STARBENCH_REAL_TOOL_TESTS` | which of two installed outside programs the last test of `tests/external_bridge_test.cpp` runs, see [Bridges](bridges.md); without it that test is skipped |
 | `STARBENCH_PRINT_DUAL_BAND=1` | `tests/dual_band_test.cpp` prints its measured values |
 | `STARBENCH_WRITE_ENGINE_TEXTS` | `app/tests/language_test.cpp` writes the list of the engine's texts anew, see [Translations](translations.md) |
 | `STARBENCH_TEST_ACCENT=teal` or `violet` | the accent colours the program's tests run with |

@@ -421,10 +421,12 @@ def check_libraries(third, manifest, system=None):
             if folder.startswith(lib + "-"):
                 for path in (LICENCES / lib).rglob("*"):
                     # glslang's derived credits are checked separately by glslang-notices.py;
-                    # the texts in LibRaw's INCLUDED-CODE.txt come from no file of their own.
+                    # the texts in INCLUDED-CODE.txt of LibRaw and libtiff come from no file of
+                    # their own.
                     if path.is_file() and path not in (
                             LICENCES / "glslang/COPYRIGHT.txt",
-                            LICENCES / "libraw/INCLUDED-CODE.txt"):
+                            LICENCES / "libraw/INCLUDED-CODE.txt",
+                            LICENCES / "libtiff/INCLUDED-CODE.txt"):
                         licences[folder, path.relative_to(LICENCES / lib).as_posix()] = path
     readme = None
     prefix = third.name.removesuffix(".tar.xz")
@@ -477,8 +479,10 @@ def check_notices(folder, system, used):
                 f"Wrong {path}")
     text = (folder / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
     words = " ".join(text.split())
-    if "qttranslations-everywhere-src-" in words:
-        path = "qt/BSD-3-Clause.txt"
+    qt_texts = ["qt/BSD-3-Clause.txt"] if "qttranslations-everywhere-src-" in words else []
+    if system == "windows":  # Qt's start-up code is compiled into the program.
+        qt_texts.append("qt/QtEntryPoint.txt")
+    for path in qt_texts:
         require("licenses/" + path in words and
                 contents(LICENCES / path) == contents(folder / "licenses" / path), f"Wrong {path}")
     credits = [] if system == "macos" else [*KHRONOS, "Apache-2.0 for the C headers"]
