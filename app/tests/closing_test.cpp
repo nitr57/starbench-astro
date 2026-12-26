@@ -18,6 +18,7 @@
 #include "image_session.h"
 #include "image_window.h"
 #include "integration_window.h"
+#include "line_profile_window.h"
 #include "log.h"
 #include "main_window.h"
 #include "minimised_windows.h"
@@ -72,6 +73,7 @@ using starbench::app::FloatingProcessWindow;
 using starbench::app::ImageSession;
 using starbench::app::ImageWindow;
 using starbench::app::IntegrationWindow;
+using starbench::app::LineProfileWindow;
 using starbench::app::Log;
 using starbench::app::MainWindow;
 using starbench::app::PipelineWindow;
@@ -325,6 +327,9 @@ TEST_CASE("closing: windows whose work does not end with them ask nothing", "[ap
     fixture.window.open_integration_window();
     // Statistics measures the active image by itself while it is open.
     fixture.window.open_statistics_window();
+    // And Line Profile along its line.
+    LineProfileWindow* profile = fixture.window.open_line_profile_window();
+    profile->set_line({{2.0, 2.0}, {30.0, 20.0}});
     QuestionAnswerer answers;
     fixture.window.close_all_process_windows();
     CHECK(answers.texts().isEmpty());

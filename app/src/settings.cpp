@@ -50,7 +50,8 @@ Settings::Settings(QSettings& store, QString default_history_folder,
     : QObject(parent), store_(store), default_history_folder_(std::move(default_history_folder)),
       storage_(std::move(storage)), folder_of_this_run_(std::move(folder_of_this_run)),
       physical_memory_(starbench::physical_memory()) {
-    // Process windows open with the defaults; what an earlier version kept for them goes.
+    // What an earlier version kept for every process window goes; what Annotation keeps now
+    // (parameter_memory.h) has other keys.
     store_.remove(former_last_settings_key);
     store_.remove(former_last_settings_switch_key);
     apply();

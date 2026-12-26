@@ -74,8 +74,8 @@ Favourites and the last five used at the top.
 
 The Process menu lists Find Process, Recently Used, All Processes and then the groups of the
 panel. The group Channels also holds Combine Channels, Split Channels and Extract Luminance.
-These, Statistics, Star Measurement, Aberration Inspector, Field Illumination and Frame Review
-are tools rather than processes and cannot be kept as process icons. In the tool panel, a bridge whose program is not found is
+These, Statistics, Line Profile, Star Measurement, Aberration Inspector, Field Illumination and
+Frame Review are tools rather than processes and cannot be kept as process icons. In the tool panel, a bridge whose program is not found is
 marked "not found".
 
 ## Save and switch workspaces

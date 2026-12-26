@@ -17,13 +17,14 @@
 // Normalisation, Integration and Drizzle Integration work on frame files, not on an image, and open
 // their windows (calibration_window.h, cosmetic_correction_window.h, debayer_window.h,
 // star_alignment_window.h, local_normalisation_window.h, integration_window.h, drizzle_window.h);
-// Statistics, Star Measurement, Aberration Inspector and Field Illumination measure an image and
-// change nothing in it (statistics_window.h, star_measurement_window.h,
-// aberration_inspector_window.h, field_illumination_window.h); Frame Review looks through frame
-// files and opens its one window (frame_review_window.h), empty with a list of its own the first
-// time, as it was left afterwards; it keeps no settings as an icon, since its choices are views
-// kept in the program's settings and its frames are files; Display Stretch changes how an image
-// window shows the image, not the image, and opens its window (display_stretch_window.h). A command
+// Statistics, Line Profile, Star Measurement, Aberration Inspector and Field Illumination measure
+// an image and change nothing in it (statistics_window.h, line_profile_window.h,
+// star_measurement_window.h, aberration_inspector_window.h, field_illumination_window.h); Frame
+// Review looks through frame files and opens its one window (frame_review_window.h), empty with a
+// list of its own the first time, as it was left afterwards; it keeps no settings as an icon,
+// since its choices are views kept in the program's settings and its frames are files; Display
+// Stretch changes how an image window shows the image, not the image, and opens its window
+// (display_stretch_window.h). A command
 // cannot be applied again from the history or reached through the MCP tools or Python as a process;
 // only the windows of Calibration, Cosmetic Correction, Debayer, Star Alignment, Local
 // Normalisation, Integration, Drizzle Integration, Plate Solve and Display Stretch keep their

@@ -445,7 +445,7 @@ windows on the `offscreen` platform and send them mouse and key events.
 | Tools on the image | `clone_stamp`, `free_transform`, `gradient_tools`, `move_tool`, `paint_tools`, `selection`, `selection_tools` |
 | Process windows and icons | `command_icons`, `curve_editor`, `direct_processes`, `expression_editor`, `fine_adjustment`, `matrix_editor`, `parameter_form`, `process_icon_file`, `process_icon_settings`, `process_icon_workspace`, `process_icons`, `process_window`, `process_window_defaults`, `script_processes` |
 | Windows of single processes | `add_narrowband_window`, `channel_matching`, `channels`, `colour_calibration`, `colour_ranges_window`, `continuum_window`, `dual_band_window`, `faint_star_panel`, `geometry_window`, `gradient_background`, `gradient_window`, `halo_window`, `image_header_window`, `linear_fit_window`, `lrgb_window`, `narrowband_studio`, `object_catalogue_panel`, `pixel_math_window`, `plate_solve`, `plate_solve_icon`, `sky_mosaic_window`, `statistical_stretch_window` |
-| Measuring windows | `astro_detective`, `field_contours`, `field_illumination_window`, `observation_tools`, `stack_analysis`, `star_field_windows`, `statistics_window` |
+| Measuring windows | `astro_detective`, `field_contours`, `field_illumination_window`, `line_profile_window`, `observation_tools`, `profile_line`, `stack_analysis`, `star_field_windows`, `statistics_window` |
 | Preprocessing | `calibration_window`, `drizzle_window`, `frame_batch_window`, `frame_review`, `frame_review_rules`, `integration_window`, `local_normalisation_window`, `open_image_inputs`, `pipeline_window`, `preprocessing`, `star_alignment_window` |
 | Star catalogue and outside programs | `catalogue_download`, `catalogue_settings`, `external_tools`, `licence` |
 | MCP server | `mcp_end_to_end`, `mcp_http`, `mcp_protocol`, `mcp_tools` |
@@ -490,12 +490,25 @@ and a wide window and the keyboard.
 
 ### Measuring windows
 
-The tests of Statistics, Star Measurement, Aberration Inspector and Field Illumination compare what is
-shown with the figures of the engine, for the active image and for a pinned one. The tests decide
-themselves when a computation ends. So they can check, without relying on timing, that a late result of an
-older request never appears. `app/tests/statistics_window_test.cpp` and
+The tests of Statistics, Line Profile, Star Measurement, Aberration Inspector and Field Illumination
+compare what is shown with the figures of the engine, for the active image and for a pinned one. The
+tests decide themselves when a computation ends. So they can check, without relying on timing, that
+a late result of an older request never appears. `app/tests/statistics_window_test.cpp` and
 `app/tests/star_field_windows_test.cpp` also check that the cells keep their size and place whatever
 values they show, and the texts for copying and for CSV files.
+
+`app/tests/line_profile_window_test.cpp` drives the line on the image with events of the mouse that
+go to the widget under the pointer. It checks
+
+- drawing, dragging and Escape with every tool, and that a press beside the line reaches the tool;
+- zoom and pan over the line and while drawing;
+- that the line and the pick of another window exclude each other, also when one of them goes to
+  another image;
+- that Copy and Save give nothing that is not measured yet;
+- a crop, its undo, a closed image and a closed window while a computation runs.
+
+`app/tests/profile_line_test.cpp` checks the geometry of the line, the plot and the CSV file without
+the window.
 
 ### Requests for files
 

@@ -59,6 +59,7 @@ The window is also under View › Adjust Display Stretch..., and the switch unde
 | Procedure | What it does |
 |---|---|
 | [Statistics](statistics.md) | Shows how bright an image is, how much its samples vary, how strong the noise is and what is clipped |
+| [Line Profile](line_profile.md) | Shows the values of an image along a line that you draw on it |
 | [Star Measurement and Aberration Inspector](star_measurement.md) | Measures how wide and how round the stars are, and shows how this changes over the field |
 | [Field Illumination](field_illumination.md) | Measures how evenly an image is lit, and tests how well a flat corrected it |
 
@@ -82,7 +83,6 @@ These pages describe what several commands and processes use, or what has no win
 |---|---|
 | [Channel alignment](channel_alignment.md) | Laying the stacks of different filters onto each other, with Star Alignment |
 | [The area all frames cover](common_area.md) | The rectangle of a stack in which enough frames have data, and cropping to it |
-| [Line profile](line_profile.md) | The values of an image along a line, read by an assistant connected to the program |
 | [Spectral curves](spectral_curves.md) | The curves of filters, sensors and light sources that several colour processes choose from |
 | [Star catalogue](star_catalogue.md) | How Starbench finds the catalogue stars of an image, and which of its stores it asks first |
 

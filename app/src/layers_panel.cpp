@@ -1875,8 +1875,10 @@ struct DroppedProcess {
 };
 
 /// The process that dragged data carries: one process icon (with its settings) or a process of
-/// the tool panel (with its defaults); nothing for data that holds neither.
-std::optional<DroppedProcess> dropped_process(const QMimeData& data, const QString& image) {
+/// the tool panel (with what a new adjustment layer of it starts with, LayerActions::
+/// first_parameters); nothing for data that holds neither.
+std::optional<DroppedProcess> dropped_process(const QMimeData& data, const QString& image,
+                                              const LayerActions& actions) {
     const QString icon_type = QString::fromLatin1(process_icon_mime_type);
     const QString process_type = QString::fromLatin1(process_mime_type);
     const QString refused = LayersPanel::tr("No adjustment layer was added to %1.").arg(image);
@@ -1919,7 +1921,7 @@ std::optional<DroppedProcess> dropped_process(const QMimeData& data, const QStri
                                   .arg(dropped.label);
         } else {
             dropped.process = entry.process();
-            dropped.parameters = entry.process()->default_parameters();
+            dropped.parameters = actions.first_parameters(*entry.process());
         }
         return dropped;
     }
@@ -1935,7 +1937,7 @@ std::optional<LayerList::DataDrop> LayersPanel::process_drop(const QMimeData& dr
         return std::nullopt;
     }
     const QString image = QStringLiteral("'%1'").arg(session->name());
-    const std::optional<DroppedProcess> dropped = dropped_process(dragged, image);
+    const std::optional<DroppedProcess> dropped = dropped_process(dragged, image, *actions_);
     if (!dropped) {
         return std::nullopt;
     }
@@ -1978,7 +1980,7 @@ bool LayersPanel::drop_process(const QMimeData& dragged, int row) {
         return false;
     }
     const QString image = QStringLiteral("'%1'").arg(session->name());
-    const std::optional<DroppedProcess> dropped = dropped_process(dragged, image);
+    const std::optional<DroppedProcess> dropped = dropped_process(dragged, image, *actions_);
     if (!dropped) {
         return false;
     }

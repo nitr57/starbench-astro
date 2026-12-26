@@ -19,8 +19,8 @@ There is no signal-to-noise ratio among the numbers. From the samples of an imag
 not defined: the mean of a region holds the background, the sky glow and the target alike.
 
 For the shape of the distribution, use the
-[histogram panel](../user/preview-and-histogram.md#histogram-panel). For the values along a line, there
-is the [line profile](line_profile.md).
+[histogram panel](../user/preview-and-histogram.md#histogram-panel). For the values along a line, use
+[Line Profile](line_profile.md).
 
 ## In the program
 

@@ -5,7 +5,9 @@
 A process window holds the settings of one process and applies it to an image. Open one from the
 Process menu, from the tool panel (Enter or double-click), from a process icon, from a step in the
 history or by dragging a process onto an image. A window opened from the menu or the tool panel
-starts with the default settings; one opened from an icon or a history step starts with theirs.
+starts with the default settings; one opened from an icon or a history step starts with theirs. Only
+[Annotation](../processes/annotate.md#settings-kept-for-the-next-picture) starts with the settings it
+had last.
 
 ## Set and apply
 

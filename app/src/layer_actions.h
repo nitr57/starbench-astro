@@ -109,6 +109,11 @@ class LayerActions : public QObject {
     void set_open_images(std::function<std::vector<ImageWindow*>()> images);
     /// The open image windows, as set_open_images gives them; none until it is set.
     [[nodiscard]] std::vector<ImageWindow*> open_images() const;
+    /// Gives the parameters a new adjustment layer of a process starts with (first_parameters).
+    void set_first_parameters(std::function<ParameterSet(const Process&)> parameters);
+    /// The parameters a new adjustment layer of the process starts with: what
+    /// set_first_parameters gives, the defaults until it is set.
+    [[nodiscard]] ParameterSet first_parameters(const Process& process) const;
     /// Fills the menu with all actions in their groups.
     void fill_menu(QMenu* menu) const;
     /// Fills a context menu for the active layer: New Layer from Another Image, which goes above
@@ -125,6 +130,7 @@ class LayerActions : public QObject {
     bool mask_from_image(const ImageWindow& source);
     /// Lists the other open images in the submenu of Mask from Another Image.
     void fill_mask_image_menu();
+    /// An adjustment layer of the process with its first_parameters.
     bool new_adjustment_layer(const Process& process);
     /// The same with these parameters (a process icon's, a process window's): an adjustment
     /// layer directly above the active layer, whose process window then opens bound to it.
@@ -203,6 +209,7 @@ class LayerActions : public QObject {
     std::unique_ptr<QMenu> image_menu_;
     std::unique_ptr<QMenu> mask_image_menu_;
     std::function<std::vector<ImageWindow*>()> open_images_;
+    std::function<ParameterSet(const Process&)> first_parameters_;
     /// Whether the running step of these actions adds an adjustment layer.
     bool adding_adjustment_ = false;
 };

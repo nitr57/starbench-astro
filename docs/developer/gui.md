@@ -554,7 +554,8 @@ is hidden, destroyed or follows another image; the other bar shows the same stat
 ## Process windows and editors of parameters
 
 Files: `app/src/process_window.{h,cpp}`, `app/src/parameter_form.{h,cpp}`,
-`app/src/target_line.{h,cpp}`, `app/src/section_memory.{h,cpp}`, `app/src/process_help.{h,cpp}`,
+`app/src/target_line.{h,cpp}`, `app/src/section_memory.{h,cpp}`,
+`app/src/parameter_memory.{h,cpp}`, `app/src/process_help.{h,cpp}`,
 `app/src/direct_processes.{h,cpp}`, `app/src/layer_input.{h,cpp}`.
 
 `ProcessWindow` is one class for every process. It takes everything from the
@@ -566,6 +567,10 @@ one command row.
 A window opens with the defaults of its process and nothing of an earlier window. Whoever opens it
 for an icon, a step of the history or an adjustment layer sets the parameters afterwards
 (`show_parameters`). `Settings` removes keys that older versions stored for this.
+
+Annotation is the exception: `ParameterMemory` keeps its settings under `process_parameters/annotate`
+at every change of a form, and `make_process_window` and `LayerActions::first_parameters` start with
+them. It leaves out values of one image (`value_of_one_image`) and sets that `Process::check` refuses.
 
 **Target.** A window follows the active image or is pinned to one (`set_pinned`). The pin is not
 kept for the next start. The layer is always the one the image's layers panel chooses; see
@@ -708,10 +713,12 @@ What these parts have in common:
   them over in `StepResult::findings`. The panel keeps them with the settings and the samples they
   belong to and dims them when either changed. `GradientGrid` and `FaintStarPanel` draw the
   findings of the exact preview only.
-- **Picking on the image.** `HaloOverlay` is a child of the view that lets the mouse through unless
-  picking is on. Switching it on in one window switches it off in another on the same view, so that
-  one picker owns the click. While the target shows the preview of another window, whose
-  coordinates may differ, picking does not start.
+- **Picking on the image.** `HaloOverlay` and `ColourRangesOverlay` are children of the view that
+  let the mouse through unless picking is on. Their base `PickingOverlay`
+  (`app/src/image_picking.{h,cpp}`), which the line of Line Profile shares, sees to it that one
+  window owns the click: switching picking on in one window switches it off in every other on the
+  same view (`stop_others`). While the target shows the preview of another window, whose coordinates
+  may differ, picking does not start.
 - **Edits as text.** `HeaderEditor` and `GradientGrid` write their edits into a text parameter. So
   Keep as Icon, Reset and the history work as for any other parameter.
 - **Suggestions.** `CameraSuggestionBox` (`app/src/camera_suggestion_box.{h,cpp}`) shows what the
@@ -861,6 +868,8 @@ nearest pixel, and computes adjustment layers above the layer on block means.
 Files: `app/src/channel_commands.{h,cpp}`, `app/src/channel_dialog.{h,cpp}`,
 `app/src/channel_split_window.{h,cpp}`, `app/src/plate_solve.{h,cpp}`,
 `app/src/plate_solve_window.{h,cpp}`, `app/src/statistics_window.{h,cpp}`,
+`app/src/line_profile_window.{h,cpp}`, `app/src/line_profile_plot.{h,cpp}`,
+`app/src/profile_line.{h,cpp}`, `app/src/image_picking.{h,cpp}`,
 `app/src/star_field_window.{h,cpp}`, `app/src/star_measurement_window.{h,cpp}`,
 `app/src/aberration_inspector_window.{h,cpp}`, `app/src/field_illumination_window.{h,cpp}`,
 `app/src/field_contours.{h,cpp}`.
@@ -875,8 +884,8 @@ sentence that says what they were made from.
 changes the header; [Plate Solve](../procedures/plate_solve.md) describes its use. Its window hands
 the settings to the command, which writes the solution as one step.
 
-**Information windows.** Statistics, Star Measurement, Aberration Inspector and Field Illumination
-change nothing and make no step. They share one pattern:
+**Information windows.** Statistics, Line Profile, Star Measurement, Aberration Inspector and Field
+Illumination change nothing and make no step. They share one pattern:
 
 - They measure the render of the document (`ImageSession::image`), not a preview and not the
   display stretch. They follow the active image or one that is pinned.
@@ -885,9 +894,25 @@ change nothing and make no step. They share one pattern:
 - The old values stay, dimmed, while a computation runs. The cells of the tables have the width of
   the widest value, so nothing moves.
 
-`StarFieldWindow` is the common base of the two windows that measure stars. In it, in Statistics
-and in Field Illumination, `set_computation` lets a test end computations in an order of its
-choice. `field_contours` computes the bands and lines of the maps.
+`StarFieldWindow` is the common base of the two windows that measure stars. In it, in Statistics, in
+Line Profile and in Field Illumination, `set_computation` lets a test end computations in an order
+of its choice. `field_contours` computes the bands and lines of the maps.
+
+**The line of Line Profile.** `LineProfileWindow` differs from its siblings in two points:
+
+- A drag asks for many profiles in a row. One computation runs at a time and is not cancelled; the
+  newest request waits and replaces any other that waits. The old curve is dimmed only after a
+  moment, so that it does not flicker.
+- It draws on the image. `LineProfileOverlay` is a child of the view of the image measured. Its mask
+  is the band around the line, so every other press reaches the view, its tool or the frame of
+  another window as without it. While a line is drawn the mask is the whole view. `profile_line`
+  holds the geometry without widgets: what a press takes, what a drag makes of the line, and the
+  text of the CSV file.
+
+Copy and Save compare at the click what is shown with what is wanted (`may_export`), since the
+dimming comes later. The window keeps the lines by image and image size and forgets them when it
+closes. They are never part of the document. While the view shows other coordinates (a preview that
+changes the size, or `transform_shown_on`), the line and the drawing wait.
 
 The menu Astronomy (`app/src/astronomy_menu.cpp`) opens further tools for looking and planning,
 such as Live Comparison and Narrowband Studio.

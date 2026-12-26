@@ -15,6 +15,7 @@
 #include "image_session.h"
 #include "image_window.h"
 #include "layers_panel.h"
+#include "line_profile_window.h"
 #include "main_window.h"
 #include "parameter_form.h"
 #include "process_catalogue.h"
@@ -530,8 +531,8 @@ TEST_CASE("process icons: a command dragged from the tool panel",
         on_image += command.on_image ? 1 : 0;
         as_icon += icon ? 1 : 0;
     }
-    // Seven, and Display Stretch, which sets how the image is shown.
-    CHECK(on_image == 8);
+    // Eight, and Display Stretch, which sets how the image is shown.
+    CHECK(on_image == 9);
     CHECK(as_icon >= 7);
     const std::size_t count = fixture.icons().icons().size();
     CHECK_FALSE(drag_and_drop(*sub_window(&first), *named("integration")));
@@ -561,6 +562,19 @@ TEST_CASE("process icons: a command dragged from the tool panel",
     CHECK(fixture.window->active_image_window() == &first);
     CHECK(statistics->pinned() == &first.session());
     CHECK(statistics->session() == &first.session());
+
+    // Line Profile does the same, and leaves no icon on the workspace.
+    CHECK(drag_and_drop(*sub_window(&second), *named("line_profile")));
+    starbench::app::LineProfileWindow* profile = fixture.window->line_profile_window();
+    REQUIRE(profile != nullptr);
+    CHECK(profile->session() == &second.session());
+    profile->pin(&second.session());
+    CHECK(drag_and_drop(*sub_window(&first), *named("line_profile")));
+    CHECK(profile->pinned() == &first.session());
+    CHECK_FALSE(fixture.icons().layer().drop(*named("line_profile"), QPoint(40, 40), false));
+    CHECK(fixture.icons().icons().size() == count);
+    CHECK(steps(first) == 0);
+    CHECK(steps(second) == 0);
 
     // On the workspace a command with icons becomes an icon with its defaults, as its window's
     // Keep as Icon makes one from a new window.
