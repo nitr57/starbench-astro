@@ -7,6 +7,14 @@ Help › What's New.
 
 ## [Unreleased]
 
+### Fixed
+
+- With Review before integrating on, a run of Preprocessing that stops for the review now opens
+  Frame Review by itself on the lights of the first stack. Before, it only offered Review... on the
+  Run page and seemed to hang. If Frame Review shows other frames, it asks before it replaces them.
+- After the last step of a run, Preprocessing says that it reads the record of the run and its time
+  goes on. Before, it said "The run starts." and its time stood still. Between two steps it no
+  longer says "The run starts." either.
 ### Added
 
 - The new window Line Profile (Process › Information) shows the values of an image along a line
