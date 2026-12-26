@@ -40,6 +40,7 @@
 #include "file_io.h"
 #include "image_window_strip.h"
 #include "layer_id_stream.h"
+#include "parameter_memory.h"
 #include "process_icons.h"
 #include "process_window_places.h"
 #include "section_memory.h"
@@ -706,6 +707,8 @@ class MainWindow : public QMainWindow {
     QPointer<QMdiSubWindow> last_image_sub_;
     /// Which sections of process windows the user folded, per process.
     SectionMemory section_memory_;
+    /// The settings that the next window or adjustment layer of Annotation starts with.
+    ParameterMemory parameter_memory_;
     /// Where the windows of each process float, per process.
     ProcessWindowPlaces places_;
     MinimisedWindows* minimised_ = nullptr;

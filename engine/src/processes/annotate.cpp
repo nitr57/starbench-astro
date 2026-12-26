@@ -437,6 +437,7 @@ ProcessDeclaration annotate_declaration() {
                                                "4.68333 -11"}},
             .advanced = true,
             .group = "Grid",
+            .of_image = true,
         },
         ParameterDeclaration{
             .identifier = "figures",
@@ -451,6 +452,7 @@ ProcessDeclaration annotate_declaration() {
                                   .examples = {"Ori 5.919529 7.407064, 5.418851 6.349703"}},
             .advanced = true,
             .group = "Grid",
+            .of_image = true,
         },
         boolean("compass", "Compass", "Shows north and east.", true, true, "Grid"),
         boolean("scale_bar", "Scale bar", "Shows a bar of a round angular length.", true, true,

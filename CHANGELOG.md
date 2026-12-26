@@ -5,6 +5,14 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [Unreleased]
+
+### Changed
+
+- Annotation keeps its settings: a new window and a new adjustment layer start with those it had
+  last, also after a restart. Reset goes back to the defaults. What belongs to one picture, such as
+  the caption's title and the objects to hide, is not kept.
+
 ## [0.2.6] - 2026-12-26
 
 ### Fixed

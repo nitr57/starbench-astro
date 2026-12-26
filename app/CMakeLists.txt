@@ -286,6 +286,8 @@ add_library(starbench_app_core STATIC
     src/multiscale_editor.h
     src/parameter_form.cpp
     src/parameter_form.h
+    src/parameter_memory.cpp
+    src/parameter_memory.h
     src/pipeline_pages.cpp
     src/pipeline_texts.cpp
     src/pipeline_texts.h
