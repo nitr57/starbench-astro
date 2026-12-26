@@ -27,6 +27,9 @@ Help › What's New.
 - After the last step of a run, Preprocessing says that it reads the record of the run and its time
   goes on. Before, it said "The run starts." and its time stood still. Between two steps it no
   longer says "The run starts." either.
+- Curves no longer hangs on the graphics card of some computers with Windows. A step with several
+  curves computes them one after another again, as before 0.2.2, and takes longer on the graphics
+  card. The results are the same.
 
 ### Added
 
