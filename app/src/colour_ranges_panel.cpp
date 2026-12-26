@@ -4,6 +4,7 @@
 
 #include "file_io.h"
 #include "form_layout.h"
+#include "image_picking.h"
 #include "image_session.h"
 #include "image_view.h"
 #include "image_window.h"
@@ -273,23 +274,21 @@ void ColourRangeStrip::leaveEvent(QEvent* /*event*/) { emit hue_hovered(std::nul
 
 /// Over the target's view while picking: takes the left button's click (see the top of
 /// colour_ranges_panel.h).
-class ColourRangesOverlay final : public QWidget {
+class ColourRangesOverlay final : public PickingOverlay {
   public:
     ColourRangesOverlay(ColourRangesPanel& panel, ImageView& view)
-        : QWidget(&view), panel_(panel), view_(view) {
+        : PickingOverlay(view), panel_(panel) {
         setObjectName(QStringLiteral("colour_ranges_overlay"));
-        setAttribute(Qt::WA_NoSystemBackground);
         setAttribute(Qt::WA_TranslucentBackground);
-        setMouseTracking(true);
-        setGeometry(view.rect());
         set_picking(false);
-        view.installEventFilter(this);
     }
 
-    [[nodiscard]] ColourRangesPanel& panel() const noexcept { return panel_; }
+    [[nodiscard]] bool picking() const override { return panel_.picking(); }
+    void stop_picking() override { panel_.set_picking(false); }
 
     void set_picking(bool picking) {
         setAttribute(Qt::WA_TransparentForMouseEvents, !picking);
+        set_takes_clicks(picking);
         if (picking) {
             setCursor(Qt::CrossCursor);
         } else {
@@ -298,13 +297,6 @@ class ColourRangesOverlay final : public QWidget {
     }
 
   protected:
-    bool eventFilter(QObject* watched, QEvent* event) override {
-        if (watched == &view_ && event->type() == QEvent::Resize) {
-            setGeometry(view_.rect());
-        }
-        return false;
-    }
-
     void paintEvent(QPaintEvent* /*event*/) override {}
 
     void mousePressEvent(QMouseEvent* event) override {
@@ -337,7 +329,6 @@ class ColourRangesOverlay final : public QWidget {
 
   private:
     ColourRangesPanel& panel_;
-    ImageView& view_;
     bool picked_ = false;
 };
 
@@ -653,12 +644,7 @@ void ColourRangesPanel::set_picking(bool picking) {
     }
     if (picking) {
         // One window picks on an image at a time.
-        for (QObject* child : pick_view()->children()) {
-            if (auto* other = dynamic_cast<ColourRangesOverlay*>(child);
-                other != nullptr && &other->panel() != this && other->panel().picking()) {
-                other->panel().set_picking(false);
-            }
-        }
+        PickingOverlay::stop_others(*pick_view(), overlay_);
     }
     picking_ = picking;
     {

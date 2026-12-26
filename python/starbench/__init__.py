@@ -193,6 +193,12 @@ master flat, whether the flat corrected too much or too little:
     report = starbench.inspect_illumination("light_0001.fits", flat="master_flat.fits")
     print(report["overall"]["falloff"], report["verdict"])
 
+line_profile reads each channel along a path and, with cross_at, across it at a distance
+from the start. The distances and channel values are numpy arrays:
+
+    profile = starbench.line_profile(image, [(0.5, 0.5), (100.5, 0.5)], cross_at=50)
+    print(profile["distances"], profile["values"][:, 0])
+
 Channels. combine_channels(sources, ...) makes a colour image from one-channel images of the same
 size: red, green and blue, a mix given as weights, or a preset palette chosen by the filters of
 the sources (their FILTER keyword, or filters=...); replace_lightness(colour, luminance) puts the
@@ -289,8 +295,8 @@ callable that receives the fraction done), max_tile_pixels and gpu_accuracy (for
 Document.render, flattened_image and the merging functions take gpu_accuracy as well: "fast"
 computes the adjustment layers whose fast variant may be kept (masked_stretch) with it.
 
-Threads. Loading, saving, statistics, processes and long document operations (processes, render,
-undo) release the GIL, so several threads can work at the same time on different images and
+Threads. Loading, saving, statistics, line profiles, processes and long document operations
+(processes, render, undo) release the GIL, so threads can work at once on different images and
 documents. Operations on one image or one document are serialised. A progress callback must not use
 the image or document it reports on (RuntimeError), and it should not use one that another thread
 is processing: it waits for that process, and two callbacks that wait for each other's images never
@@ -447,6 +453,7 @@ from ._engine import (
     inspect_illumination,
     inspect_stars,
     licence_acceptance_file,
+    line_profile,
     list_images,
     load_image,
     luminance_statistics,
@@ -598,6 +605,7 @@ __all__ = [
     "inspect_illumination",
     "inspect_stars",
     "licence_acceptance_file",
+    "line_profile",
     "list_images",
     "load_image",
     "luminance_statistics",

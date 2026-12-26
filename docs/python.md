@@ -142,9 +142,9 @@ Its `credits` are `Credit` objects (`kind`, `work`, `program`, `author`, `licenc
 
 ## Threads and interruption
 
-Loading, saving, statistics, processes, long document operations and frame runs release the GIL,
-so threads can work on different images at once; calls on one image or one document are
-serialised. A progress callback that uses the image it reports on gets a `RuntimeError`, and it
+Loading, saving, statistics, line profiles, processes, long document operations and frame runs
+release the GIL, so threads can work on different images at once. Calls on one image or one document
+are serialised. A progress callback that uses the image it reports on gets a `RuntimeError`, and it
 should not use one that another thread is processing. External tools that use the graphics card run
 one at a time, and a run waits for its turn with its image locked: a callback of the running tool
 must not use the image of a run that waits behind it. Writing to a view while another thread
@@ -176,6 +176,36 @@ The following measure what a process would do, without changing the image:
 `black_point`, `midtone`, `knee`, `sky`, `noise` and more) and
 `display_stretch_settings(strong=False)`, the parameters of `auto_stretch` that give the picture
 of the window's display stretch.
+
+## Line profiles
+
+`line_profile(image, points, width=1.0, spacing=1.0, most_samples=500, cross_at=None, cross_length=...)`
+reads an `Image` or an array along a line or path. Give `points` as a sequence of 2 to 1000
+`(x, y)` pairs or a numpy array of shape (n, 2). The top left pixel centre is at (0.5, 0.5).
+For the same samples as the [command line](cli.md#line-profile), load the file with
+`as_stored=True`.
+
+```python
+image = starbench.load_image("m31.xisf", as_stored=True)
+profile = starbench.line_profile(image, [(10.5, 20.5), (100.5, 20.5), (100.5, 80.5)],
+                                 width=5, cross_at=90)
+print(profile["distances"], profile["values"][:, 0])
+print(profile["cross"]["values"][:, 0])
+```
+
+`width` (0.01 to 200 pixels) is the width averaged across the path. The step along it,
+`spacing` (0.01 to 1000000 pixels), grows when needed to keep at most `most_samples` samples
+(2 to 10000). `cross_at` adds a perpendicular profile at that distance from the start in pixels,
+up to the end of the path and at most 1000000000. Only then can you give `cross_length`
+(0.01 to 1000000 pixels, default 40). Both profiles use the same settings. See
+[Line profile](procedures/line_profile.md) for how the samples are taken.
+
+The result is a dict. `length` and `spacing` give the path length and the step used, in pixels.
+`across` is the number of points read across the path at each step. The one-dimensional numpy
+arrays `distances`, `x` and `y` give distances from the start and positions in pixels. The integer
+array `counts` gives the number of points that contributed to each sample. `values` has shape
+(samples, channels), even for a grey image. Distances, positions and values are float64. Where
+the count is zero the values are NaN. `cross` is a dict of the same form or `None`.
 
 ## Documents
 
@@ -589,7 +619,6 @@ exception of `progress` cancels the run.
 | `pixel_math` refuses a formula that names other images; use `pixel_math_images` | [Pixel Math](processes/pixel_math.md) |
 | `drizzle_frames` has no `local` normalisation and no `open_result` or `overwrite` | [Drizzle Integration](procedures/drizzle_integration.md) |
 | Removing stars gives one result per call, not stars and starless at once | [Star Removal (StarNet)](processes/starnet_star_removal.md), [Star Removal (StarXTerminator)](processes/rc_astro_star_removal.md) |
-| There is no line profile; take a row or column of `samples` | [Line profile](procedures/line_profile.md) |
 | Statistics are given as measured, without the display factors of the window | [Statistics](procedures/statistics.md) |
 | Preprocessing never stops for the review of the lights | [Frame Review](procedures/frame_review.md) |
 | `integrate_frames` has `rejection_maps=True`, the command line writes maps only with `--maps` | [Integration](procedures/integration.md) |

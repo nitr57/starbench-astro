@@ -107,11 +107,12 @@ constexpr std::array<std::string_view, 7> detail{"wavelet_noise_reduction",
 constexpr std::array<std::string_view, 3> selection{"star_selection", "brightness_selection",
                                                     "morphological_filter"};
 constexpr std::array<std::string_view, 1> mathematics{"pixel_math"};
-// The tools that tell about an image: Statistics, Star Measurement, Aberration Inspector and
-// Field Illumination change nothing in it, Image Header shows the header and corrects what it
-// says.
-constexpr std::array<std::string_view, 5> information{
-    "image_header", "statistics", "star_measurement", "aberration_inspector", "field_illumination"};
+// The tools that tell about an image: Statistics, Line Profile, Star Measurement, Aberration
+// Inspector and Field Illumination change nothing in it, Image Header shows the header and
+// corrects what it says.
+constexpr std::array<std::string_view, 6> information{"image_header",         "statistics",
+                                                      "line_profile",         "star_measurement",
+                                                      "aberration_inspector", "field_illumination"};
 constexpr std::array<GroupRow, 13> table{{
     {QT_TRANSLATE_NOOP("starbench::app::ToolPanel", "Preprocessing"), preprocessing},
     {QT_TRANSLATE_NOOP("starbench::app::ToolPanel", "Geometry"), geometry},
@@ -131,8 +132,8 @@ constexpr std::array<GroupRow, 13> table{{
 // The texts of the commands on channels in the context of File › Channels, whose status tips
 // are the summaries, so that the menu and the list say the same; those of Plate Solve in the
 // context of its window, and so those of Calibration, Cosmetic Correction, Debayer, Star
-// Alignment, Local Normalisation, Integration, Drizzle Integration, Statistics, Frame Review and
-// Display Stretch.
+// Alignment, Local Normalisation, Integration, Drizzle Integration, Statistics, Line Profile,
+// Frame Review and Display Stretch.
 constexpr const char* channel_context = "starbench::app::ChannelCommands";
 constexpr const char* plate_context = "starbench::app::PlateSolveWindow";
 constexpr const char* calibration_context = "starbench::app::CalibrationWindow";
@@ -140,6 +141,7 @@ constexpr const char* star_alignment_context = "starbench::app::StarAlignmentWin
 constexpr const char* integration_context = "starbench::app::IntegrationWindow";
 constexpr const char* drizzle_context = "starbench::app::DrizzleWindow";
 constexpr const char* statistics_context = "starbench::app::StatisticsWindow";
+constexpr const char* line_profile_context = "starbench::app::LineProfileWindow";
 constexpr const char* normalisation_context = "starbench::app::LocalNormalisationWindow";
 constexpr const char* cosmetic_context = "starbench::app::CosmeticCorrectionWindow";
 constexpr const char* debayer_context = "starbench::app::DebayerWindow";
@@ -148,7 +150,7 @@ constexpr const char* aberration_context = "starbench::app::AberrationInspectorW
 constexpr const char* illumination_context = "starbench::app::FieldIlluminationWindow";
 constexpr const char* display_stretch_context = "starbench::app::DisplayStretchWindow";
 constexpr const char* review_context = "starbench::app::FrameReviewWindow";
-constexpr std::array<CatalogueCommand, 17> commands{{
+constexpr std::array<CatalogueCommand, 18> commands{{
     {"frame_review", QT_TRANSLATE_NOOP("starbench::app::FrameReviewWindow", "Frame Review"),
      QT_TRANSLATE_NOOP("starbench::app::FrameReviewWindow",
                        "Looks through many frames quickly before they are stacked, all at one "
@@ -222,6 +224,12 @@ constexpr std::array<CatalogueCommand, 17> commands{{
                        "Shows exact statistics of the data of an image, per channel: mean, "
                        "median, extremes, deviations, noise; changes nothing."),
      statistics_context, true},
+    {"line_profile", QT_TRANSLATE_NOOP("starbench::app::LineProfileWindow", "Line Profile"),
+     QT_TRANSLATE_NOOP("starbench::app::LineProfileWindow",
+                       "Shows the values of an image along a line drawn on it, per channel: the "
+                       "width of a filament, the course of a gradient, the step at a seam; changes "
+                       "nothing."),
+     line_profile_context, true},
     {"star_measurement",
      QT_TRANSLATE_NOOP("starbench::app::StarMeasurementWindow", "Star Measurement"),
      QT_TRANSLATE_NOOP("starbench::app::StarMeasurementWindow",

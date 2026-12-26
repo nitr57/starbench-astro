@@ -43,6 +43,7 @@
 #include "layer_actions.h"
 #include "layers_panel.h"
 #include "learning_panel.h"
+#include "line_profile_window.h"
 #include "local_normalisation_window.h"
 #include "log.h"
 #include "main_tool_bar.h"
@@ -569,6 +570,9 @@ void MainWindow::open_entry(const CatalogueEntry& entry) {
         if (command->identifier == "statistics") {
             open_statistics_window();
             tool_panel_->note_used(entry);
+        } else if (command->identifier == "line_profile") {
+            open_line_profile_window();
+            tool_panel_->note_used(entry);
         } else if (command->identifier == "star_measurement") {
             open_star_measurement_window();
             tool_panel_->note_used(entry);
@@ -597,6 +601,10 @@ void MainWindow::open_command_for(const CatalogueCommand& command, ImageWindow& 
     if (command.identifier == "statistics" && statistics_ != nullptr &&
         statistics_->pinned() != nullptr) {
         statistics_->pin(session);
+    }
+    if (command.identifier == "line_profile" && line_profile_ != nullptr &&
+        line_profile_->pinned() != nullptr) {
+        line_profile_->pin(session);
     }
     for (StarFieldWindow* window : std::initializer_list<StarFieldWindow*>{
              command.identifier == "star_measurement" ? star_measurement_window() : nullptr,
@@ -2336,6 +2344,28 @@ StatisticsWindow* MainWindow::open_statistics_window() {
     });
     connect(this, &MainWindow::image_opened, window, &StatisticsWindow::refresh_images);
     open_tool_window(window, QStringLiteral("statistics"), false);
+    return window;
+}
+
+LineProfileWindow* MainWindow::line_profile_window() const { return line_profile_.data(); }
+
+LineProfileWindow* MainWindow::open_line_profile_window() {
+    if (line_profile_ != nullptr) {
+        show_tool_window(line_profile_);
+        return line_profile_;
+    }
+    auto* window = new LineProfileWindow([this] { return open_sessions(); }, settings_.store());
+    line_profile_ = window;
+    window->set_active_session(active_image_ ? &active_image_->session() : nullptr);
+    connect(this, &MainWindow::active_image_changed, window, [window](ImageWindow* image) {
+        window->set_active_session(image != nullptr ? &image->session() : nullptr);
+    });
+    connect(this, &MainWindow::image_opened, window, &LineProfileWindow::refresh_images);
+    // What a drag on the image does: the pointer is over the image then, so the status line says
+    // it.
+    connect(window, &LineProfileWindow::hint_changed, this,
+            [this, window](const QString& text) { status_line_->set_explanation(window, text); });
+    open_tool_window(window, QStringLiteral("line_profile"), true, QSize(620, 560));
     return window;
 }
 

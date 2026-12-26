@@ -14,7 +14,7 @@ program. What a process computes and its parameters are on the pages under
 | Group | Commands |
 |---|---|
 | About | `licences`, `devices`, `tools` |
-| One image file | `info`, `stats`, `header`, `convert`, `processes`, `describe`, `apply` |
+| One image file | `info`, `stats`, `line-profile`, `header`, `convert`, `processes`, `describe`, `apply` |
 | Frames | `combine`, `superbias`, `defect-map`, `calibrate`, `cosmetic-correction`, `debayer`, `normalise`, `register`, `integrate`, `drizzle`, `stars`, `aberration`, `illumination` |
 | Colour channels | `combine-channels`, `lrgb`, `split-channels`, `extract-luminance`, `separate-dual-band` |
 | Mosaics | `match-fields`, `join-fields` |
@@ -148,6 +148,45 @@ See [Statistics](procedures/statistics.md).
 ```sh
 starbench-cli stats input.xisf --with noise,extreme_counts
 ```
+
+### line-profile
+
+```text
+starbench-cli line-profile <file> --points "x,y; x,y; ..." [--width <pixels>] [--spacing <pixels>]
+    [--most-samples <n>] [--cross-at <pixels>] [--cross-length <pixels>]
+    [--csv <file>] [--cross-csv <file>] [--overwrite] [--image <index or id>]
+```
+
+Reads each channel along a [line or path](procedures/line_profile.md). Give 2 to 1000 points in
+order. The centre of the top left pixel is at `0.5,0.5`. The table gives the length, the spacing
+used and the number of points read across the path. Each row gives the distance from the start,
+the position, the number of points counted and the mean of each channel. Where the count is zero
+the table shows `-`.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--width` | Width to average across the path, 0.01 to 200 pixels | 1 |
+| `--spacing` | Step along the path, 0.01 to 1000000 pixels | 1 |
+| `--most-samples` | Limit per profile, 2 to 10000. The spacing grows if needed | 500 |
+| `--cross-at` | Also take a perpendicular profile at this distance from the start, 0 to 1000000000 pixels and within the path | none |
+| `--cross-length` | Length of the perpendicular line, 0.01 to 1000000 pixels. Needs `--cross-at` | 40 |
+| `--image` | Image of a file that holds several, by index from 0 or by id | the first |
+
+```sh
+starbench-cli line-profile m31.xisf --points "10.5,20.5; 100.5,20.5; 100.5,80.5" \
+    --width 5 --cross-at 90 --csv path.csv --cross-csv cross.csv
+```
+
+`--csv` writes the path to a file in place of its table. `--cross-csv` does the same for the
+cross profile and needs `--cross-at`. The input and both outputs must refer to different files.
+Both outputs are checked before writing. Use `--overwrite` to replace existing files.
+
+The CSV is UTF-8 with a decimal point and a comma between fields. Lines starting with `#` give
+the image and file names without folders, the path, width, spacing used and length. The columns
+are `distance_px`, `x`, `y`, `count` and the values (`grey`, or `red`, `green`, `blue`, otherwise
+`channel_1`, `channel_2`, …). A missing value is `nan`. With an astrometric solution the header
+also gives the pixel scale and `distance_arcsec` follows `distance_px`. This distance is an
+approximation using one scale for the whole image.
 
 ### header
 

@@ -5,6 +5,22 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [Unreleased]
+
+### Added
+
+- The new window Line Profile (Process › Information) shows the values of an image along a line
+  that you draw on it, as a curve for each channel: how wide a filament is, how a gradient runs,
+  where a seam lies.
+- The line is drawn with one drag after Draw on Image. Its ends and the whole line can be moved
+  with the mouse on the image or set as numbers.
+- The width over which each value is averaged can be chosen. The distance is shown in pixels or, for
+  a plate-solved image, in arcseconds.
+- The values under the pointer, or at the place chosen with the arrow keys, are shown below the
+  curve, and the image marks the place. All values can be copied as a table or saved as a CSV file.
+- The command line and Python can measure image values along a line or path and across it.
+  The command line can write the samples to CSV. Python returns NumPy arrays.
+
 ## [0.2.6] - 2026-12-26
 
 ### Fixed

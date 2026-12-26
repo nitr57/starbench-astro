@@ -837,6 +837,16 @@ void statistics(Pen& p) {
     box_plot(11.5, 2.5, 12.5, 10.0, 8.0, 6.5, 4.5);
 }
 
+/// Line Profile: a curve over its two axes, and below them the line it was read along, with its
+/// two ends.
+void line_profile(Pen& p) {
+    p.polyline({p.at(1.5, 1.5), p.at(1.5, 10.5), p.at(14.5, 10.5)});
+    p.polyline({p.at(3.0, 8.5), p.at(5.5, 7.5), p.at(8.0, 3.0), p.at(10.5, 6.5), p.at(14.0, 5.0)});
+    p.line(p.at(3.0, 13.5), p.at(13.0, 13.5));
+    p.dot(p.at(3.0, 13.5), 1.2);
+    p.dot(p.at(13.0, 13.5), 1.2);
+}
+
 /// Star Measurement: the profile of a star, and its full width at half maximum between two
 /// ticks.
 void star_measurement(Pen& p) {
@@ -1051,6 +1061,7 @@ constexpr std::array symbols{
     Symbol{"pixel_math", pixel_math, false},
     Symbol{"image_header", image_header, false},
     Symbol{"statistics", statistics, false},
+    Symbol{"line_profile", line_profile, false},
     Symbol{"star_measurement", star_measurement, false},
     Symbol{"aberration_inspector", aberration_inspector, false},
     Symbol{"field_illumination", field_illumination, false},

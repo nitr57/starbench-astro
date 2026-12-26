@@ -312,6 +312,7 @@ void register_local_normalisation(py::module_& module);
 void register_registration(py::module_& module);
 void register_star_field(py::module_& module);
 void register_illumination(py::module_& module);
+void register_line_profile(py::module_& module);
 void register_channels(py::module_& module);
 void register_mosaic(py::module_& module);
 void register_spectra(py::module_& module);
