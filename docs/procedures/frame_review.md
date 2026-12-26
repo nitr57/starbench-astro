@@ -223,7 +223,7 @@ and leaves out what the rules reject. It has these parameters:
 | Per filter | `per_filter` | `true` | Median and spread for each filter; off, for the whole stack. The window starts with it off |
 | Fewest lights | `least_lights` | 3 | A stack with fewer lights keeps all of them |
 | Weight formula | `weight_formula` | empty | The formula for the measure `weight`; empty for the star weight |
-| Review before integrating | `review` | `false` | Stops a run of the Preprocessing window so that you can look through the lights |
+| Review before integrating | `review` | `false` | Stops a run of the Preprocessing window and opens Frame Review so that you can look through the lights |
 
 - FWHM, stars, eccentricity, background and noise are those that Star Alignment measured on the
   lights. If a resumed run lacks the number of stars found for a light, the fitted stars are counted
