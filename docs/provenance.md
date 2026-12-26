@@ -751,6 +751,9 @@ rules apply to maintainers, contributors and to any tools used to write code.
   Approach", and the series of sine and cosine of M. Abramowitz and I. A. Stegun,
   "Handbook of Mathematical Functions" (4.3.65, 4.3.66). No implementation of another program was
   read for it, and no code was taken.
+- Convert to sRGB (`engine/src/processes/convert_to_srgb.cpp`,
+  `engine/src/io/colour_profile.cpp`) is written from ICC.1:2022, ICC.1:2001-04 and
+  IEC 61966-2-1. No code was taken from any source.
 - Convolution (`engine/src/processes/convolution.cpp`, `convolution_kernel.cpp`,
   `engine/src/multiscale/convolution_2d.cpp`) is written from textbooks and papers: convolution
   and its borders from R. C. Gonzalez and R. E. Woods, "Digital Image Processing" (3rd ed.,
