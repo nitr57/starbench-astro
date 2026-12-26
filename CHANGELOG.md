@@ -13,6 +13,29 @@ Help › What's New.
   last, also after a restart. Reset goes back to the defaults. What belongs to one picture, such as
   the caption's title and the objects to hide, is not kept.
 
+### Fixed
+
+- With Review before integrating on, a run of Preprocessing that stops for the review now opens
+  Frame Review by itself on the lights of the first stack. Before, it only offered Review... on the
+  Run page and seemed to hang. If Frame Review shows other frames, it asks before it replaces them.
+- After the last step of a run, Preprocessing says that it reads the record of the run and its time
+  goes on. Before, it said "The run starts." and its time stood still. Between two steps it no
+  longer says "The run starts." either.
+
+### Added
+
+- The new window Line Profile (Process › Information) shows the values of an image along a line
+  that you draw on it, as a curve for each channel: how wide a filament is, how a gradient runs,
+  where a seam lies.
+- The line is drawn with one drag after Draw on Image. Its ends and the whole line can be moved
+  with the mouse on the image or set as numbers.
+- The width over which each value is averaged can be chosen. The distance is shown in pixels or, for
+  a plate-solved image, in arcseconds.
+- The values under the pointer, or at the place chosen with the arrow keys, are shown below the
+  curve, and the image marks the place. All values can be copied as a table or saved as a CSV file.
+- The command line and Python can measure image values along a line or path and across it.
+  The command line can write the samples to CSV. Python returns NumPy arrays.
+
 ## [0.2.6] - 2026-12-26
 
 ### Fixed

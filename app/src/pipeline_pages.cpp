@@ -2031,11 +2031,16 @@ void PipelineWindow::refresh_run_page() {
         }
     }
     QString summary;
-    if (running_ && current > 0) {
+    if (reading_record_) {
+        summary = tr("The steps are over; the record of the run is read.");
+    } else if (running_ && current > 0) {
         summary = tr("Step %1 of %2: %3")
                       .arg(current)
                       .arg(shown.steps.size())
                       .arg(pipeline::engine_text(shown.steps[current - 1].title));
+    } else if (running_ && done > 0) {
+        // Between two steps: the step before stays named.
+        summary = run_page_.summary->text();
     } else if (running_) {
         summary = tr("The run starts.");
     } else if (run_shown_ && !run_error_.isEmpty()) {
@@ -2061,7 +2066,6 @@ void PipelineWindow::refresh_run_page() {
                             .arg(QDir::toNativeSeparators(output_folder()));
     }
     run_page_.summary->setText(summary);
-    static_cast<void>(done);
 
     // The report of the chosen step.
     QTreeWidgetItem* chosen = run_page_.steps->currentItem();

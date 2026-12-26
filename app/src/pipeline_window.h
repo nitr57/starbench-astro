@@ -58,7 +58,8 @@
 //
 // Review before integrating (Frame Review's "Review before integrating", off by default). With it
 // on, a run stops once every target is registered and measured, before local normalisation and
-// integration (RunStop::continue_review): the Run page says "Waiting for the review of N stacks"
+// integration (RunStop::continue_review) and opens Frame Review on the first stack by itself, which
+// asks first where it shows other frames: the Run page says "Waiting for the review of N stacks"
 // with the stack to review, Review... (Frame Review on the stack's registered lights, with the
 // stack's rules and the measures the run took, none measured again; its Leave Out leaves the lights
 // rejected by hand out of the stack, Arrangement::left_out, and Undo Review takes that back), and
@@ -305,7 +306,8 @@ class PipelineWindow : public QWidget, public RunningWork {
     [[nodiscard]] std::vector<std::string> waiting_stacks() const;
     /// Opens Frame Review on the registered lights of the waiting stack, as Review... does;
     /// false where the stack does not wait or has none.
-    bool review_stack(const std::string& stack_key);
+    /// unasked where the run that stopped asks by itself (FrameReviewRequest::unasked).
+    bool review_stack(const std::string& stack_key, bool unasked = false);
     /// Stops the run and the step that runs as soon as the engine can, or withdraws a Run that
     /// waits for the content of the frames.
     void cancel();
@@ -637,6 +639,9 @@ class PipelineWindow : public QWidget, public RunningWork {
 
     // The run.
     bool running_ = false;
+    /// The steps are over and the record of the run is read, which can take a while on a slow
+    /// drive; running_ holds until that is done.
+    bool reading_record_ = false;
     bool run_cancelled_ = false;
     QString run_error_;
     std::vector<std::string> stopped_for_review_;

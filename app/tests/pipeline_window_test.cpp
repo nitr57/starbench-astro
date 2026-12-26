@@ -2415,3 +2415,85 @@ TEST_CASE("preprocessing window isolates stack requests from the own list",
     review::forget_marks();
     review::forget_numbers();
 }
+
+TEST_CASE("preprocessing window: a run that stops for the review opens Frame Review by itself",
+          "[app][preprocessing_window][record_window]") {
+    namespace review = starbench::app::review;
+    using Review = starbench::app::FrameReviewWindow;
+    review::forget_marks();
+    review::forget_numbers();
+    TestSettings settings(QStringLiteral("review_opens"));
+    write_night(settings.directory / "night");
+    QThreadPool pool;
+    starbench::app::MainWindow main(pool, settings.settings);
+    main.resize(1600, 1000);
+    main.show();
+    PipelineWindow& window = *main.open_preprocessing_window();
+    add_and_read(window, {text_of(settings.directory / "night")});
+    enable_review(window);
+    window.set_output_folder(text_of(settings.directory / "out"));
+    const QString raw = text_of(settings.directory / "night" / "lights" / "M31_L_0_0.fits");
+    const auto run = [&] {
+        // What the Run page says, in order.
+        QStringList said;
+        auto* summary =
+            window.findChild<starbench::app::SteadyText*>(QStringLiteral("run_summary"));
+        REQUIRE(summary != nullptr);
+        QSignalSpy finished(&window, &PipelineWindow::run_finished);
+        REQUIRE(window.run());
+        REQUIRE(wait_until(
+            [&] {
+                if (said.isEmpty() || said.back() != summary->text()) {
+                    said << summary->text();
+                }
+                return finished.count() == 1;
+            },
+            std::chrono::seconds(120)));
+        REQUIRE(window.waiting_stacks().size() == 1);
+        return said;
+    };
+
+    SECTION("it shows the lights of the stack") {
+        CHECK(main.frame_review_window() == nullptr);
+        const QStringList said = run();
+        // Once a step was shown, the page does not go back to the start of the run.
+        const auto step = std::find_if(said.begin(), said.end(), [](const QString& text) {
+            return text.startsWith(QStringLiteral("Step "));
+        });
+        CHECK(std::find(step, said.end(), QStringLiteral("The run starts.")) == said.end());
+        Review* shown = main.frame_review_window();
+        REQUIRE(shown != nullptr);
+        CHECK(shown->isVisible());
+        CHECK(shown->count() == 4);
+        CHECK_FALSE(shown->own_list());
+        CHECK(shown->question() == Review::Question::none);
+        shown->set_rejected(1, true);
+        CHECK(shown->leave_out_in_list() == 1);
+        CHECK(window.arrangement().left_out.size() == 1);
+    }
+    SECTION("it asks before it replaces other frames") {
+        Review* shown = main.open_frame_review_window();
+        shown->add_frames({raw});
+        REQUIRE(shown->count() == 1);
+        run();
+        REQUIRE(shown->question() == Review::Question::replace);
+        CHECK(shown->count() == 1);
+        CHECK(shown->own_list());
+        SECTION("Keep List") {
+            shown->keep_button()->click();
+            CHECK(shown->question() == Review::Question::none);
+            CHECK(shown->count() == 1);
+            CHECK(shown->message()->text().contains(QStringLiteral("keeps its list")));
+            // Pressed by hand, a list without marks gives way as before.
+            REQUIRE(window.review_stack(window.waiting_stacks().front()));
+            CHECK(shown->count() == 4);
+        }
+        SECTION("Replace") {
+            shown->replace_button()->click();
+            CHECK(shown->count() == 4);
+            CHECK_FALSE(shown->own_list());
+        }
+    }
+    review::forget_marks();
+    review::forget_numbers();
+}

@@ -2,6 +2,8 @@
 
 #include "cli_support.h"
 #include "preprocess.h"
+#include "profile_csv.h"
+#include "profile_request.h"
 
 #include <starbench/annotation.h>
 #include <starbench/calibration.h>
@@ -108,6 +110,7 @@ struct Command {
 
 int run_info(Arguments arguments);
 int run_stats(Arguments arguments);
+int run_line_profile(Arguments arguments);
 int run_convert(Arguments arguments);
 int run_header(Arguments arguments);
 int run_processes(Arguments arguments);
@@ -163,8 +166,8 @@ constexpr std::array commands{
             "images. Then 'images' says how many, a line for each\n"
             "gives its index (from 0), id, size and sample format, or why it cannot be read, and\n"
             "the rest describes the image --image names, by its index or id: the first without\n"
-            "it. info, stats, convert and apply take --image. A Starbench project (XISF with\n"
-            "layers) is read as its picture, the composite; 'project' says that it is one.",
+            "it. info, stats, line-profile, convert and apply take --image. A Starbench project\n"
+            "(XISF with layers) is read as its composite; 'project' says that it is one.",
             &run_info},
     Command{"stats",
             "stats <file> [--with <statistic>,...] [--range <low,high>] "
@@ -190,6 +193,24 @@ constexpr std::array commands{
             "adds a row for the luminance 0.2126 R + 0.7152 G + 0.0722 B of a colour image.\n"
             "The median and the MAD are exact: no sample is skipped.",
             &run_stats},
+    Command{
+        "line-profile",
+        "line-profile <file> --points \"x,y; x,y; ...\" [--width <pixels>] [--spacing <pixels>] "
+        "[--most-samples <n>] [--cross-at <pixels>] [--cross-length <pixels>] "
+        "[--csv <file>] [--cross-csv <file>] [--overwrite] [--image <index or id>]",
+        "Read each channel along a line or path of 2 to 1000 points. The top left pixel\n"
+        "centre is 0.5,0.5. Average over --width pixels across the path (0.01 to 200,\n"
+        "default 1). The step along it is --spacing pixels (0.01 to 1000000, default 1).\n"
+        "It grows if needed to fit --most-samples (2 to 10000, default 500).\n"
+        "--cross-at also reads a line at right angles to the path, centred that many\n"
+        "pixels from its start (0 to 1000000000, at most the length of the path).\n"
+        "--cross-length (0.01 to 1000000 pixels, default 40) and --cross-csv need --cross-at.\n"
+        "\n"
+        "Each profile prints as a table (- for a missing value). To write a CSV file\n"
+        "(nan for a missing value), use --csv for the path or --cross-csv for the cross line.\n"
+        "With an astrometric solution, CSV adds approximate distances in arcseconds.\n"
+        "Use different files for input and outputs, and --overwrite to replace a CSV file.",
+        &run_line_profile},
     Command{"convert",
             "convert <input> <output> [--samples u8|u16|u32|f32] [--checksums] "
             "[--quality <1-100>] [--longest-side <pixels>] [--as-stored] "
@@ -5168,6 +5189,138 @@ int run_calibrate(Arguments arguments) {
         std::cerr << "starbench-cli: " << report.frames.size() - done << " of "
                   << report.frames.size() << " frames were not calibrated\n";
         return exit_some_frames_failed;
+    }
+    return EXIT_SUCCESS;
+}
+
+// --- Line profile -----------------------------------------------------------------------------
+
+std::vector<starbench::ProfilePoint> profile_points(const std::string& text) {
+    // The point list spelling of apply, but x may decrease or stay the same at a bend.
+    std::istringstream stream(text);
+    stream.imbue(std::locale::classic());
+    std::vector<starbench::ProfilePoint> points;
+    while (true) {
+        starbench::ProfilePoint point;
+        char comma = 0;
+        if (!(stream >> point.x >> comma >> point.y) || comma != ',' || !std::isfinite(point.x) ||
+            !std::isfinite(point.y)) {
+            throw UsageError("--points takes pairs of numbers, such as \"0.5,0.5; 12,5\"");
+        }
+        points.push_back(point);
+        if (points.size() > starbench::profile_points_maximum) {
+            throw UsageError("--points takes at most " +
+                             std::to_string(starbench::profile_points_maximum) + " points");
+        }
+        stream >> std::ws;
+        if (stream.eof()) {
+            break;
+        }
+        if (stream.get() != ';') {
+            throw UsageError("--points needs ';' between pairs of coordinates");
+        }
+    }
+    if (points.size() < 2) {
+        throw UsageError("--points takes at least two points");
+    }
+    return points;
+}
+
+void print_profile(const starbench::LineProfile& profile) {
+    std::cout << "length: " << statistic_text(profile.length)
+              << " px, spacing: " << statistic_text(profile.spacing)
+              << " px, points across: " << profile.across << '\n';
+    std::vector<std::vector<std::string>> rows{
+        starbench::cli::profile_columns(profile.samples.front().values.size(), false)};
+    for (const auto& sample : profile.samples) {
+        auto& row = rows.emplace_back(std::initializer_list<std::string>{
+            statistic_text(sample.distance), statistic_text(sample.point.x),
+            statistic_text(sample.point.y), std::to_string(sample.count)});
+        for (const double value : sample.values) {
+            row.push_back(statistic_text(value));
+        }
+    }
+    write_table(std::cout, rows);
+}
+
+int run_line_profile(Arguments arguments) {
+    const Command& command = *find_command("line-profile");
+    constexpr std::array<std::string_view, 9> value_options{
+        "--points",       "--width", "--spacing",   "--most-samples", "--cross-at",
+        "--cross-length", "--csv",   "--cross-csv", "--image"};
+    constexpr std::array<std::string_view, 1> flag_options{"--overwrite"};
+    const auto parsed = parse_arguments(arguments, value_options, flag_options);
+    if (parsed.help) {
+        print_command_usage(std::cout, command);
+        return EXIT_SUCCESS;
+    }
+    check_repeated_options(parsed);
+    expect_positional(parsed, 1, command);
+    for (const auto& [name, value] : parsed.options) {
+        if (value.empty() || value.starts_with("--")) {
+            throw UsageError("option '" + name + "' needs a value");
+        }
+    }
+    const auto points_text = parsed.option("--points");
+    if (!points_text) {
+        throw UsageError("line-profile needs --points");
+    }
+    const auto path = profile_points(*points_text);
+    starbench::ProfileRequest request;
+    auto& options = request.options;
+    options.width = real_option(parsed, "--width", options.width);
+    options.spacing = real_option(parsed, "--spacing", options.spacing);
+    options.most_samples = count_option(parsed, "--most-samples", options.most_samples);
+    if (parsed.option("--cross-at")) {
+        request.cross_at = real_option(parsed, "--cross-at", 0.0);
+    }
+    if (parsed.option("--cross-length")) {
+        request.cross_length = real_option(parsed, "--cross-length", 0.0);
+    }
+    const auto csv = parsed.option("--csv");
+    const auto cross_csv = parsed.option("--cross-csv");
+    if (!request.cross_at && (request.cross_length || cross_csv)) {
+        throw UsageError("--cross-length and --cross-csv need --cross-at");
+    }
+
+    const auto input = path_from_argument(parsed.positional.front());
+    starbench::ProfileResult result;
+    std::optional<double> scale;
+    try {
+        request.check();
+        starbench::LoadOptions load;
+        load.image = chosen_image(input, parsed.option("--image"));
+        const auto image = starbench::load_image(input, load);
+        result = request.read(image, path);
+        if (csv || cross_csv) {
+            if (const auto solution =
+                    starbench::read_world_coordinates(image.metadata()).solution) {
+                scale = solution->pixel_scale();
+            }
+        }
+    } catch (const starbench::ParameterError& error) {
+        std::string name = error.parameter();
+        std::replace(name.begin(), name.end(), '_', '-');
+        throw UsageError("--" + name + ": " + error.problem());
+    }
+
+    std::vector<starbench::cli::ProfileCsv> files;
+    if (csv) {
+        files.push_back({path_from_argument(*csv), path, result.along});
+    }
+    if (cross_csv) {
+        files.push_back({path_from_argument(*cross_csv), result.cross_points, *result.cross});
+    }
+    if (!files.empty()) {
+        starbench::cli::write_profile_csv(input, files, options.width, scale,
+                                          parsed.flag("--overwrite"));
+    }
+    if (!csv) {
+        print_profile(result.along);
+    }
+    if (result.cross && !cross_csv) {
+        std::cout << "Cross profile at " << statistic_text(*request.cross_at) << " px\n";
+        print_profile(*result.cross);
     }
     return EXIT_SUCCESS;
 }

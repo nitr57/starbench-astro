@@ -640,6 +640,68 @@ starbench_cli_test(stats_missing_file EXIT_CODE 1
     OPTIONS "-DSTDERR_MATCHES=^starbench-cli: .*missing\\.fits: the file does not exist"
             -DSTDERR_ONE_LINE=ON -DSTDOUT_EMPTY=ON)
 
+# A path with a bend exactly where the cross profile is taken. Both spacings widen.
+add_executable(check_cli_line_profile check_cli_line_profile.cpp)
+target_link_libraries(check_cli_line_profile PRIVATE starbench::engine)
+starbench_target_warnings(check_cli_line_profile)
+starbench_target_exact_arithmetic(check_cli_line_profile)
+
+string(CONCAT _profile_help
+    "Usage: starbench-cli line-profile.*--points.*--width.*--spacing.*--most-samples"
+    ".*--cross-at.*--cross-length.*--csv.*--cross-csv.*--overwrite.*--image")
+starbench_cli_test(line_profile_help EXIT_CODE 0
+    ARGS line-profile --help OPTIONS "-DSTDOUT_MATCHES=${_profile_help}")
+starbench_cli_test(line_profile_in_help EXIT_CODE 0
+    ARGS --help OPTIONS "-DSTDOUT_MATCHES=Commands:.*line-profile <file>")
+string(CONCAT _profile_table
+    "length: 4 px, spacing: 2 px, points across: 2[\r\n]+"
+    "distance_px +x +y +count +red +green +blue[\r\n]+0 +-0\\.5 +0\\.5 +0 +- +- +-"
+    ".*Cross profile at 4 px[\r\n]+length: 40 px, spacing: 20 px, points across: 2")
+starbench_cli_test(line_profile_table EXIT_CODE 0
+    ARGS line-profile "${_cli_dir}/input.fits" --points "-0.5,0.5\; 3.5,0.5"
+        --most-samples 3 --width 1.5 --cross-at 4
+    OPTIONS "-DSTDOUT_MATCHES=${_profile_table}")
+set_tests_properties(cli.line_profile_table PROPERTIES FIXTURES_REQUIRED cli_input)
+
+foreach(_image IN ITEMS input solved)
+    set(_profile "${_cli_dir}/${_image}_profile")
+    starbench_cli_test(line_profile_csv_${_image} EXIT_CODE 0
+        ARGS line-profile "${_cli_dir}/${_image}.fits" --points "-1.25,1.5\; 4.5,1.5\;2.25,4.2"
+            --width 2.4 --spacing 0.37 --most-samples 11 --cross-at 5.75 --cross-length 4.6
+            --csv "${_profile}.csv" --cross-csv "${_profile}_cross.csv" --overwrite
+        OPTIONS -DSTDOUT_EMPTY=ON)
+    set_tests_properties(cli.line_profile_csv_${_image} PROPERTIES
+        FIXTURES_SETUP cli_profile_${_image})
+    add_test(NAME cli.line_profile_engine_${_image} COMMAND check_cli_line_profile
+        "${_cli_dir}/${_image}.fits" "${_profile}.csv" "${_profile}_cross.csv")
+    set_tests_properties(cli.line_profile_engine_${_image} PROPERTIES
+        FIXTURES_REQUIRED cli_profile_${_image})
+endforeach()
+set_tests_properties(cli.line_profile_csv_input PROPERTIES FIXTURES_REQUIRED cli_input)
+set_tests_properties(cli.line_profile_csv_solved PROPERTIES FIXTURES_REQUIRED cli_solved_input)
+
+if(STARBENCH_WITH_XISF)
+    set(_short_profile "length: 0\\.01 px.*grey[\r\n]+0 +0\\.5 +0\\.5 +1 +0\\.015259[\r\n]+$")
+    foreach(_selector IN ITEMS dark 1)
+        starbench_cli_test(line_profile_image_${_selector} EXIT_CODE 0
+            ARGS line-profile "${_cli_dir}/two_images.xisf" --image ${_selector}
+                --points "0.5,0.5\;0.51,0.5"
+            OPTIONS "-DSTDOUT_MATCHES=${_short_profile}")
+        set_tests_properties(cli.line_profile_image_${_selector} PROPERTIES
+            FIXTURES_REQUIRED cli_images)
+    endforeach()
+endif()
+
+starbench_cli_test(line_profile_no_input EXIT_CODE 2
+    ARGS line-profile --points "0,0\;1,1"
+    OPTIONS "-DSTDERR_MATCHES=expects 1 argument")
+starbench_cli_test(line_profile_no_points EXIT_CODE 2
+    ARGS line-profile "${_cli_dir}/input.fits"
+    OPTIONS "-DSTDERR_MATCHES=needs --points")
+starbench_cli_test(line_profile_missing_file EXIT_CODE 1
+    ARGS line-profile "${_cli_dir}/missing.fits" --points "0,0\;1,1"
+    OPTIONS "-DSTDERR_MATCHES=missing.fits" -DSTDERR_ONE_LINE=ON)
+
 starbench_cli_test(convert_unknown_sample_format EXIT_CODE 2
     ARGS convert "${_cli_dir}/input.fits" "${_cli_dir}/never.fits" --samples u12
     OPTIONS "-DSTDERR_MATCHES=unknown sample format 'u12'" -DSTDOUT_EMPTY=ON)

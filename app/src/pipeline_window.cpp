@@ -681,7 +681,7 @@ std::string PipelineWindow::chosen_review_stack() const {
     return run_page_.review_stack->currentData().toString().toStdString();
 }
 
-bool PipelineWindow::review_stack(const std::string& stack_key) {
+bool PipelineWindow::review_stack(const std::string& stack_key, bool unasked) {
     const std::vector<std::string> waiting = waiting_stacks();
     if (std::find(waiting.begin(), waiting.end(), stack_key) == waiting.end()) {
         return false;
@@ -692,7 +692,7 @@ bool PipelineWindow::review_stack(const std::string& stack_key) {
         return false;
     }
     run_page_.review_stack->setCurrentIndex(index);
-    return run_page_.review->review();
+    return run_page_.review->review(unasked);
 }
 
 void PipelineWindow::prepare_review(const std::string& stack_key,
@@ -2094,11 +2094,15 @@ double PipelineWindow::run_fraction() const {
 }
 
 void PipelineWindow::finish_run() {
-    poll_timer_->stop();
+    // The time goes on until the record is read, so that the window does not seem to hang.
+    reading_record_ = true;
+    refresh_run_page();
     look_at_earlier_run(true);
 }
 
 void PipelineWindow::show_finished_run() {
+    poll_timer_->stop();
+    reading_record_ = false;
     running_ = false;
     cancel_flag_.reset();
     feed_.reset();
@@ -2151,6 +2155,12 @@ void PipelineWindow::show_finished_run() {
     refresh_frames();
     refresh_run_page();
     refresh_rail();
+    // The run stopped for the review: it opens by itself, on the first stack.
+    if (run_error_.isEmpty() && !stopped_for_review_.empty()) {
+        if (const auto waiting = waiting_stacks(); !waiting.empty()) {
+            review_stack(waiting.front(), true);
+        }
+    }
     emit run_finished();
 }
 

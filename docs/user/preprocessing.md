@@ -90,8 +90,9 @@ folder stays fixed once the run has started preparing.
   asks whether to cancel the run; **Keep Running** leaves it open.
 - **Resume** goes on with the last run into the output folder, when it was cancelled, failed or did not end.
 - With **Review before integrating** switched on for Frame Review, the run stops after the lights are
-  aligned and measured. **Review...** opens [Frame Review](../procedures/frame_review.md) on the
-  lights of a stack, where you can leave some out; **Continue** goes on.
+  aligned and measured, and [Frame Review](../procedures/frame_review.md) opens on the lights of the
+  first stack, where you can leave some out. If it shows other frames, it asks first. **Review...**
+  opens it on the stack chosen beside it; **Continue** goes on.
 
 Check what a step wrote before you rely on the stack: the report of each step, and the integrated
 images with [Display Stretch](../procedures/display_stretch.md) or

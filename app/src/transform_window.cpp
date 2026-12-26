@@ -203,6 +203,13 @@ class TransformOverlay final : public QWidget {
     ImageView& view_;
 };
 
+bool transform_shown_on(const ImageView& view) {
+    const QObjectList& children = view.children();
+    return std::any_of(children.begin(), children.end(), [](const QObject* child) {
+        return dynamic_cast<const TransformOverlay*>(child) != nullptr;
+    });
+}
+
 TransformWindow::TransformWindow(MoveTools& tools)
     : QWidget(&tools.main_window(), Qt::Tool), tools_(tools) {
     setObjectName(QStringLiteral("transform_window"));
