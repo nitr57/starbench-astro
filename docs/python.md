@@ -99,7 +99,7 @@ arguments with their defaults, and `help(starbench.auto_stretch)` shows them.
 | `device` | `None` | A `GpuDevice`; `None` is the CPU. A failure of the device raises `GpuError`; only if the device runs out of memory does the CPU compute the result, with a `UserWarning` |
 | `threads` | `0` | CPU threads, 0 for one per core; the result does not depend on it |
 | `progress` | `None` | A callable that receives the fraction done: 0 first, values at most every 0.1 s, and 1 once the image holds the result |
-| `max_tile_pixels` | `0` | On a device, the most pixels at once; 0 chooses from its memory |
+| `max_tile_pixels` | `0` | On a device, the most pixels at once; 0 chooses from its memory. Dynamic Range Compression does not follow it while its planes stay on the device |
 | `gpu_accuracy` | `"reference"` | `"fast"` runs the fast GPU variant of a process that has one (`declaration.fast_gpu_tolerance`), in 32-bit floating point |
 
 Parameter values must have the declared type: a `bool` for boolean, an `int` for integer, a

@@ -36,12 +36,18 @@ Help › What's New.
 
 ### Changed
 
-- Annotation keeps its settings: a new window and a new adjustment layer start with those it had
-  last, also after a restart. Reset goes back to the defaults. What belongs to one picture, such as
-  the caption's title and the objects to hide, is not kept.
+- Dynamic Range Compression with Medians is about twice as fast on the graphics card with up to 7
+  layers, because the image stays there from one layer to the next. The results are the same.
 
 ### Fixed
 
+- Dynamic Range Compression with Overdrive and two or more iterations could give a clearly
+  different result on the graphics card than on the processor, or fail there with an error, in
+  images with pure white or black areas, such as burnt-out star cores or the borders of an aligned
+  stack. The graphics card now gives the processor's result.
+- Annotation keeps its settings: a new window and a new adjustment layer start with those it had
+  last, also after a restart. Reset goes back to the defaults. What belongs to one picture, such as
+  the caption's title and the objects to hide, is not kept.
 - With Review before integrating on, a run of Preprocessing that stops for the review now opens
   Frame Review by itself on the lights of the first stack. Before, it only offered Review... on the
   Run page and seemed to hang. If Frame Review shows other frames, it asks before it replaces them.

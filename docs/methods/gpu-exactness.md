@@ -206,7 +206,8 @@ each for the whole process.
 | SCNR | `engine/src/processes/green_cast_removal.comp` | bit-equal |
 | Masked Stretch | `engine/src/processes/masked_stretch.comp` | bit-equal |
 | Saturation | `engine/src/processes/saturation.comp` | bit-equal |
-| Dark Structure Enhancement, Multiscale Detail, Dynamic Range Compression with Medians: the medians of radius 8 to 64, the rest on the CPU | `engine/src/multiscale/disc_median.comp` | bit-equal |
+| Dark Structure Enhancement, Multiscale Detail: the medians of radius 8 to 64, the rest on the CPU | `engine/src/multiscale/disc_median.comp` | bit-equal |
+| Dynamic Range Compression with Medians | `engine/src/multiscale/disc_median.comp`, `engine/src/multiscale/small_disc_median.comp`, and the two kernels of the process | bit-equal |
 | Unsharp Mask with Deringing, with Star protection, or with Brightness only on a colour image | `engine/src/processes/unsharp_mask.comp` | bit-equal |
 | Arcsinh Stretch | `engine/src/processes/arcsinh_stretch.comp` | within 1.2e-7 |
 | Dynamic Range Compression with Wavelets | `engine/src/processes/dynamic_range_compression.comp`, `engine/src/processes/dynamic_range_compression_image.comp` | within 2e-7 |

@@ -3,8 +3,9 @@
 // The medians of discs on a GPU device (multiscale/median_device.h) against the CPU's, bit for
 // bit: every radius and both choices of discs, on noise, constants, frequent values, zeros of both
 // signs, slopes, edges, stars, special values and planes smaller than the disc; strips; searches
-// that take too many steps; memory, failures and cancellation; and the processes built on them,
-// Dark Structure Enhancement and Multiscale Detail with its preview of one scale.
+// that take too many steps; memory, failures and cancellation; planes that stay on the device,
+// with the radii 1, 2 and 4 as well; and the processes built on them, Dark Structure Enhancement
+// and Multiscale Detail with its preview of one scale.
 
 #include "gpu/float64_way.h"
 #include "gpu/gpu_common.h"
@@ -27,6 +28,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <optional>
 #include <random>
@@ -36,11 +38,13 @@
 
 using Catch::Matchers::ContainsSubstring;
 using starbench::ExecutionContext;
+using starbench::GpuBuffer;
 using starbench::GpuDevice;
 using starbench::Image;
 using starbench::ParameterSet;
 using starbench::Process;
 using starbench::detail::DeviceMedian;
+using starbench::detail::DevicePlaneMedian;
 using starbench::detail::MedianDiscs;
 using starbench::detail::PlaneSize;
 using starbench::test::identical;
@@ -169,6 +173,23 @@ std::size_t differences(const std::vector<double>& a, const std::vector<double>&
     return count;
 }
 
+/// The plane in a buffer of the device, as the doubles' two words.
+GpuBuffer put(GpuDevice& device, const std::vector<double>& samples) {
+    std::vector<float> words(2 * samples.size());
+    std::memcpy(words.data(), samples.data(), samples.size() * sizeof(double));
+    GpuBuffer buffer = device.create_buffer(words.size());
+    buffer.write(0, words);
+    return buffer;
+}
+
+std::vector<double> taken(const GpuBuffer& buffer, std::size_t count) {
+    std::vector<float> words(2 * count);
+    buffer.read(0, words);
+    std::vector<double> samples(count);
+    std::memcpy(samples.data(), words.data(), count * sizeof(double));
+    return samples;
+}
+
 ExecutionContext context_on(GpuDevice& device, std::size_t max_tile_pixels = 0) {
     ExecutionContext context;
     context.gpu.device = &device;
@@ -292,6 +313,91 @@ TEST_CASE("The GPU finds the medians of discs as the CPU does, bit for bit",
             CHECK(median.scales_computed() == radii.size() * choices.size());
             CHECK(median.scales_given_up() == 0);
         }
+    });
+}
+
+TEST_CASE("The GPU finds the medians of planes that stay there as the CPU does, bit for bit",
+          "[median_transform][gpu]") {
+    constexpr std::array<std::size_t, 7> all_radii{1, 2, 4, 8, 16, 32, 64};
+    std::vector<Plane> planes = difficult_planes();
+    std::erase_if(planes, [](const Plane& plane) {
+        return !std::all_of(plane.samples.begin(), plane.samples.end(),
+                            [](double value) { return std::isfinite(value); });
+    });
+    REQUIRE(planes.size() > 15);
+    std::mt19937 random(5);
+    std::uniform_real_distribution<double> unit(0.0, 1.0);
+    // Doubles that share their upper word, so that the lower one decides, of both signs.
+    planes.push_back(plane_of("one upper word", 90, 70, [&](std::size_t x, auto) {
+        const double value = 0.75 + std::ldexp(unit(random), -22);
+        return x < 45 ? value : -value;
+    }));
+    std::vector<std::vector<double>> expected;
+    for (const Plane& plane : planes) {
+        for (const std::size_t radius : all_radii) {
+            expected.push_back(on_cpu(plane, radius, MedianDiscs::two_mean));
+        }
+    }
+    on_each_float64_way([&](GpuDevice& device) {
+        if (!takes_part(device)) {
+            return;
+        }
+        std::size_t next = 0;
+        for (const Plane& plane : planes) {
+            REQUIRE(DevicePlaneMedian::refusal(device, plane.size).empty());
+            DevicePlaneMedian median(device, plane.size, all_radii.back());
+            GpuBuffer source = put(device, plane.samples);
+            GpuBuffer target = device.create_buffer(source.size());
+            for (const std::size_t radius : all_radii) {
+                CAPTURE(plane.name, plane.size.width, plane.size.height, radius);
+                CHECK(median.scale(source, radius, target, context_on(device)));
+                CHECK(differences(taken(target, plane.samples.size()), expected[next++]) == 0);
+            }
+        }
+    });
+}
+
+TEST_CASE("The GPU's medians of planes that stay there say what they leave to the CPU",
+          "[median_transform][gpu]") {
+    CHECK(DevicePlaneMedian::takes(1));
+    CHECK(DevicePlaneMedian::takes(64));
+    CHECK_FALSE(DevicePlaneMedian::takes(3));
+    CHECK_FALSE(DevicePlaneMedian::takes(128));
+    // The small radii work without memory of their own.
+    CHECK(DevicePlaneMedian::bytes({.width = 500, .height = 400}, 4) == 0);
+    CHECK(DevicePlaneMedian::bytes({.width = 500, .height = 400}, 8) > 0);
+    std::mt19937 random(29);
+    std::normal_distribution<double> normal(0.1, 0.01);
+    // More samples than one submission takes, of the small radii and of the others.
+    const Plane large = plane_of("noise", 2500, 1800, [&](auto, auto) { return normal(random); });
+    const std::vector<double> expected = on_cpu(large, 2, MedianDiscs::two_mean);
+    const std::vector<double> expected_shared = on_cpu(large, 8, MedianDiscs::two_mean);
+    on_each_device([&](GpuDevice& device) {
+        CHECK_FALSE(DevicePlaneMedian::refusal(device, {.width = 0, .height = 0}).empty());
+        if (!takes_part(device)) {
+            return;
+        }
+        GpuBuffer source = put(device, large.samples);
+        GpuBuffer target = device.create_buffer(source.size());
+        DevicePlaneMedian small(device, large.size, 4);
+        CHECK(small.scale(source, 2, target, context_on(device)));
+        CHECK(differences(taken(target, large.samples.size()), expected) == 0);
+        // Radii it was not made for, or that no kernel takes.
+        CHECK_FALSE(small.scale(source, 8, target, context_on(device)));
+        CHECK_FALSE(small.scale(source, 128, target, context_on(device)));
+        GpuBuffer short_plane = device.create_buffer(2 * large.samples.size() - 1);
+        CHECK_THROWS_AS(small.scale(source, 2, short_plane, context_on(device)),
+                        std::invalid_argument);
+        // A search that takes too many steps.
+        DevicePlaneMedian median(device, large.size, 8);
+        CHECK(median.scale(source, 8, target, context_on(device)));
+        CHECK(differences(taken(target, large.samples.size()), expected_shared) == 0);
+        median.limit_steps(1);
+        CHECK_FALSE(median.scale(source, 8, target, context_on(device)));
+        const std::atomic<bool> cancel{true};
+        ExecutionContext cancelled = context_on(device);
+        cancelled.cancel = &cancel;
+        CHECK_THROWS_AS(small.scale(source, 2, target, cancelled), starbench::ProcessCancelled);
     });
 }
 

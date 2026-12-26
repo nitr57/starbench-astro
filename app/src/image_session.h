@@ -610,6 +610,9 @@ class ImageSession : public QObject {
         /// selected: one that changes its size, or one that always acts on every layer
         /// (ProcessDeclaration::every_layer).
         bool whole_image_preview = false;
+        /// Whether the active preview is of a process that changes the size of the image, so that
+        /// the picture has other coordinates than the image.
+        bool size_preview = false;
     };
 
     /// A session for an image read from file_path, with the document made from it and its

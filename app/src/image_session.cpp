@@ -1503,9 +1503,10 @@ ImageSession::Shown ImageSession::shown() const {
     // A stretch previewed on the image itself is shown as it will leave it.
     const bool stretch = preview_request_ && !layer && !document_.mask_selected() &&
                          preview_request_->process->declaration().stretches;
-    const bool whole = preview_request_ && !layer &&
-                       (!preview_request_->process->declaration().keeps_size ||
-                        preview_request_->process->declaration().every_layer);
+    const bool size =
+        preview_request_ && !layer && !preview_request_->process->declaration().keeps_size;
+    const bool whole = size || (preview_request_ && !layer &&
+                                preview_request_->process->declaration().every_layer);
     if (quick_preview()) {
         // Over the last exact result, or the document's render before the first one.
         const Rendition& under = preview_.image ? preview_ : image_;
@@ -1521,6 +1522,7 @@ ImageSession::Shown ImageSession::shown() const {
                     true};
         shown.stretch_preview = stretch;
         shown.whole_image_preview = whole;
+        shown.size_preview = size;
         show_layer_mask(shown, document_);
         return shown;
     }
@@ -1532,6 +1534,7 @@ ImageSession::Shown ImageSession::shown() const {
             layer};
         shown.stretch_preview = stretch;
         shown.whole_image_preview = whole;
+        shown.size_preview = size;
         // A process preview may have cropped or edited the mask. An adjustment preview
         // survives a layer change, so use the currently active layer for its overlay.
         show_layer_mask(shown, document_, layer ? nullptr : &preview_);
@@ -1544,6 +1547,7 @@ ImageSession::Shown ImageSession::shown() const {
     shown.preview_problem = failed ? preview_problem_ : QString();
     shown.layer_preview = preview_owner_ != nullptr && layer;
     shown.whole_image_preview = preview_owner_ != nullptr && whole;
+    shown.size_preview = preview_owner_ != nullptr && size;
     return shown;
 }
 

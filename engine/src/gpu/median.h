@@ -9,6 +9,7 @@
 #include <starbench/process.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 
 namespace starbench::detail {
@@ -30,5 +31,11 @@ namespace starbench::detail {
 /// Four passes over the samples.
 [[nodiscard]] double device_upper_median(GpuDevice& device, std::span<GpuBuffer* const> buffers,
                                          std::size_t count, const ExecutionContext& context);
+
+/// The number of finite samples in the first count samples of each buffer, all taken together,
+/// under the conditions of device_median. One pass over the samples.
+[[nodiscard]] std::uint64_t device_finite_count(GpuDevice& device,
+                                                std::span<GpuBuffer* const> buffers,
+                                                std::size_t count, const ExecutionContext& context);
 
 } // namespace starbench::detail

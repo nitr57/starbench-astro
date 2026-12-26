@@ -462,8 +462,8 @@ TEST_CASE("layer render: adjustment layers run on the chosen device after every 
 
 TEST_CASE("layer render: Dynamic Range Compression with medians gives the CPU's result",
           "[app][session][gpu]") {
-    // With a device chosen the adjustment layer computes the medians of its 4th layer there and
-    // the rest on the CPU, bit for bit; the console has a warning only if the device cannot.
+    // With a device chosen the adjustment layer is computed there, bit for bit as on the CPU; the
+    // console has a warning only if the device cannot.
     const std::size_t index = starbench::test::device_under_test();
     const starbench::test::ValidationMessages messages;
     const Image image = starbench::app::test::linear_image(64, 48, 3, 23);
