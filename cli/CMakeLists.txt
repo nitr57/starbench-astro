@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-add_executable(starbench-cli main.cpp cli_support.h preprocess.cpp preprocess.h)
+add_executable(starbench-cli main.cpp cli_support.h preprocess.cpp preprocess.h
+    profile_csv.cpp profile_csv.h profile_request.h)
 target_link_libraries(starbench-cli PRIVATE starbench::engine)
 starbench_target_warnings(starbench-cli)
 starbench_target_exact_arithmetic(starbench-cli)
