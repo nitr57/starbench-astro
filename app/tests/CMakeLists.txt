@@ -96,6 +96,7 @@ add_executable(starbench_app_tests
     open_image_inputs_test.cpp
     layers_test.cpp
     licence_test.cpp
+    line_profile_window_test.cpp
     linear_fit_window_test.cpp
     list_rows_test.cpp
     local_normalisation_window_test.cpp
@@ -131,6 +132,7 @@ add_executable(starbench_app_tests
     process_symbols_test.cpp
     process_window_defaults_test.cpp
     process_window_test.cpp
+    profile_line_test.cpp
     program_font_test.cpp
     program_icon_test.cpp
     program_log_test.cpp

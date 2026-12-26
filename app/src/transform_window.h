@@ -82,6 +82,11 @@ class MoveTools;
 class TransformOverlay;
 class TransformPreview;
 
+/// Whether Free Transform has the view of its target: its window is open, or the transform it
+/// applied is still computing. The left button is then the frame's, and with the preview on the
+/// view shows the layer where the transform places it.
+[[nodiscard]] bool transform_shown_on(const ImageView& view);
+
 /// The Free Transform window of the main window.
 class TransformWindow : public QWidget {
     Q_OBJECT

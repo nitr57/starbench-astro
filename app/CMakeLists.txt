@@ -227,6 +227,10 @@ add_library(starbench_app_core STATIC
     src/stacking_lesson.cpp
     src/learning_panel.cpp
     src/learning_panel.h
+    src/line_profile_plot.cpp
+    src/line_profile_plot.h
+    src/line_profile_window.cpp
+    src/line_profile_window.h
     src/list_rows.cpp
     src/list_rows.h
     src/log.cpp
@@ -321,6 +325,8 @@ add_library(starbench_app_core STATIC
     src/process_window.h
     src/process_window_places.cpp
     src/process_window_places.h
+    src/profile_line.cpp
+    src/profile_line.h
     src/program_font.cpp
     src/program_font.h
     src/program_log.cpp
