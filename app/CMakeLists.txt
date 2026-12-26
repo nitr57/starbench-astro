@@ -179,6 +179,8 @@ add_library(starbench_app_core STATIC
     src/image_comparison.h
     src/image_drops.cpp
     src/image_drops.h
+    src/image_picking.cpp
+    src/image_picking.h
     src/image_session.cpp
     src/image_session.h
     src/image_session_gradient.cpp

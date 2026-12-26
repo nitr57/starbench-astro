@@ -4,6 +4,7 @@
 
 #include "background.h"
 #include "form_layout.h"
+#include "image_picking.h"
 #include "image_session.h"
 #include "image_view.h"
 #include "image_window.h"
@@ -610,22 +611,20 @@ void HaloProfilePlot::paintEvent(QPaintEvent* /*event*/) {
 /// The marks on the image: a child of the target's view, over the image, that draws them and,
 /// while the panel picks, takes the clicks; otherwise every event of the mouse goes through it
 /// to the view.
-class HaloOverlay final : public QWidget {
+class HaloOverlay final : public PickingOverlay {
   public:
-    HaloOverlay(HaloPanel& panel, ImageView& view) : QWidget(&view), panel_(panel), view_(view) {
+    HaloOverlay(HaloPanel& panel, ImageView& view) : PickingOverlay(view), panel_(panel) {
         setObjectName(QStringLiteral("halo_overlay"));
-        setAttribute(Qt::WA_NoSystemBackground);
-        setMouseTracking(true);
-        setGeometry(view.rect());
         set_picking(false);
-        view.installEventFilter(this);
         connect(&view, &ImageView::view_changed, this, qOverload<>(&QWidget::update));
     }
 
-    [[nodiscard]] HaloPanel& panel() const noexcept { return panel_; }
+    [[nodiscard]] bool picking() const override { return panel_.picking(); }
+    void stop_picking() override { panel_.set_picking(false); }
 
     void set_picking(bool picking) {
         setAttribute(Qt::WA_TransparentForMouseEvents, !picking);
+        set_takes_clicks(picking);
         if (picking) {
             setCursor(Qt::CrossCursor);
         } else {
@@ -634,16 +633,9 @@ class HaloOverlay final : public QWidget {
     }
 
   protected:
-    bool eventFilter(QObject* watched, QEvent* event) override {
-        if (watched == &view_ && event->type() == QEvent::Resize) {
-            setGeometry(view_.rect());
-        }
-        return false;
-    }
-
     void paintEvent(QPaintEvent* /*event*/) override {
         QPainter painter(this);
-        panel_.paint_marks(painter, view_);
+        panel_.paint_marks(painter, view());
     }
 
     void mousePressEvent(QMouseEvent* event) override {
@@ -683,7 +675,6 @@ class HaloOverlay final : public QWidget {
 
   private:
     HaloPanel& panel_;
-    ImageView& view_;
     /// Whether the left button went down on a pick and is still down.
     bool picked_ = false;
 };
@@ -1341,12 +1332,7 @@ void HaloPanel::set_pick_state(bool picking, PickMode mode) {
     }
     if (picking) {
         // One window picks on an image at a time.
-        for (QObject* child : marks_view()->children()) {
-            if (auto* other = dynamic_cast<HaloOverlay*>(child);
-                other != nullptr && &other->panel() != this && other->panel().picking()) {
-                other->panel().set_picking(false);
-            }
-        }
+        PickingOverlay::stop_others(*marks_view(), overlay_);
     }
     picking_ = picking;
     mode_ = picking ? mode : PickMode::star;
