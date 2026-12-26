@@ -58,7 +58,7 @@ FrameReviewButtons::FrameReviewButtons(Hooks hooks, QWidget* parent)
     list_changed();
 }
 
-bool FrameReviewButtons::review() {
+bool FrameReviewButtons::review(bool unasked) {
     const QStringList files = hooks_.frames();
     if (files.isEmpty()) {
         return false;
@@ -66,6 +66,7 @@ bool FrameReviewButtons::review() {
     FrameReviewRequest request;
     request.files = files;
     request.list = this;
+    request.unasked = unasked;
     if (hooks_.prepare) {
         hooks_.prepare(request);
     }

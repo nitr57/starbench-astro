@@ -10263,6 +10263,21 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Die Liste von %1, deren Fenster geschlossen ist: Nichts geht an sie zurück. Hier hinzugefügte Aufnahmen ergeben die eigene Liste der Sichtung.</translation>
     </message>
     <message numerus="yes">
+        <source>A run of %1 waits for the review of a stack. Show its %n light(s) in place of the %2 frame(s) here? Their marks come back when the same files are shown again.</source>
+        <translation>
+            <numerusform>Ein Lauf von %1 wartet auf die Sichtung eines Stacks. Dessen %n Light anstelle der %2 Aufnahme(n) hier zeigen? Ihre Markierungen kommen zurück, wenn dieselben Dateien wieder gezeigt werden.</numerusform>
+            <numerusform>Ein Lauf von %1 wartet auf die Sichtung eines Stacks. Dessen %n Lights anstelle der %2 Aufnahme(n) hier zeigen? Ihre Markierungen kommen zurück, wenn dieselben Dateien wieder gezeigt werden.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Keep List</source>
+        <translation>Liste behalten</translation>
+    </message>
+    <message>
+        <source>The review keeps its list. Review... on the Run page of Preprocessing shows the lights of the stack.</source>
+        <translation>Die Sichtung behält ihre Liste. Sichten... auf der Seite Ausführen der Vorverarbeitung zeigt die Lights des Stacks.</translation>
+    </message>
+    <message numerus="yes">
         <source>Show the %n frame(s) of %1 in place of the review&apos;s own list? Its %2 frame(s), %3 of them rejected, go from the review; their marks come back when the same files are added again. Keep Own List leaves the review as it is.</source>
         <translation>
             <numerusform>Die %n Aufnahme von %1 anstelle der eigenen Liste der Sichtung zeigen? Deren %2 Aufnahme(n), davon %3 aussortiert, gehen aus der Sichtung; ihre Markierungen kommen zurück, wenn dieselben Dateien erneut hinzugefügt werden. Eigene Liste behalten lässt die Sichtung, wie sie ist.</numerusform>
@@ -19648,6 +19663,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Step %1 of %2: %3</source>
         <translation>Schritt %1 von %2: %3</translation>
+    </message>
+    <message>
+        <source>The steps are over; the record of the run is read.</source>
+        <translation>Die Schritte sind zu Ende; das Protokoll des Laufs wird gelesen.</translation>
     </message>
     <message>
         <source>The run starts.</source>

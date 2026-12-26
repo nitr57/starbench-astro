@@ -44,7 +44,8 @@
 // own list; then the subfolder, Move Rejected Files... and Move Back; at the bottom the message
 // line, which also asks the questions: of a move (Move, Cancel), of frames added to the review of
 // a window's list (Add, Cancel), and of a window's list in place of the review's own list with
-// marks (Replace, Keep Own List); a question stays there until it is answered, and what
+// marks (Replace, Keep Own List), or of a stack a run waits for in place of any other frames shown
+// (Replace, Keep List); a question stays there until it is answered, and what
 // measuring says meanwhile is not shown. The layout keeps the picture the largest part and fits a
 // screen of 1366 x 768 pixels: the numbers start small and the splitter gives them room when asked.
 // Above the list stand the line that says which list it is and the row Add Files..., Add
