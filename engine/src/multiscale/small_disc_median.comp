@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// One scale of radius 1, 2 or 4 of the multiscale median transform on the GPU: at every sample the
+// mean of the medians of two discs, exactly as median_scale of multiscale/median_transform.h
+// defines them for a plane whose samples are all finite; the results are the CPU's bit for bit.
+// The host side is multiscale/median_device.cpp, which inserts the settings below as #define
+// lines (the defaults here, those of radius 1, only let the file compile on its own).
+//
+// The method. Each sample finds its two medians by itself, in registers alone: a disc of so few
+// samples is quicker to select from than to share between neighbours through the memory of a work
+// group. The selection is a fixed sequence of comparisons (see selection_network in
+// median_device.cpp), the same for every sample, so that the invocations stay together.
+//
+// Samples are compared as 64-bit keys whose order is that of the numbers, -0 below +0. The
+// selection takes 32 bits at a time. Pass 0 finds the upper word of both medians. Then the
+// samples with that upper word are the only ones that can be the median, and a sample with a
+// lesser or greater one keeps its place as the least or greatest word: so pass 1 finds the lower
+// word of the inner disc's median, and pass 2 that of the outer disc's.
+
+#version 450
+#extension GL_EXT_control_flow_attributes : require
+
+#ifndef RADIUS
+#define RADIUS 1
+// The samples of the two discs, dx^2 + dy^2 <= r^2 and <= r^2 + r: those of the inner one first.
+#define INNER_SAMPLES 5
+#define OUTER_SAMPLES 9
+#define OFFSETS                                                                                    \
+    ivec2(0, -1), ivec2(-1, 0), ivec2(0, 0), ivec2(1, 0), ivec2(0, 1), ivec2(-1, -1),              \
+        ivec2(1, -1), ivec2(-1, 1), ivec2(1, 1)
+// The selections of the median from the words v[0], v[1], ... of each disc: ORDER(i, j) puts the
+// lesser of v[i] and v[j] into v[i], and MIDDLE(i, j, k) is the median of the last three.
+#define SELECT_INNER ORDER(0, 3) ORDER(1, 2) ORDER(0, 1) ORDER(3, 2) MIDDLE(1, 3, 4)
+#define SELECT_OUTER                                                                               \
+    ORDER(0, 5) ORDER(1, 4) ORDER(2, 3) ORDER(0, 1) ORDER(0, 2) ORDER(4, 3) ORDER(5, 3)            \
+    ORDER(1, 6) ORDER(2, 5) ORDER(1, 4) ORDER(4, 5) ORDER(1, 2) ORDER(6, 5) ORDER(2, 7)            \
+    ORDER(4, 6) ORDER(2, 4) ORDER(7, 6) MIDDLE(4, 7, 8)
+#endif
+
+layout(local_size_x = 64) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Samples { uint samples[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Results { uint results[]; };
+
+layout(push_constant) uniform Parameters {
+    uint width;
+    uint height;
+    uint first_row; // the row of the plane that the first row of work groups computes
+} p;
+
+const ivec2 offsets[OUTER_SAMPLES] = ivec2[OUTER_SAMPLES](OFFSETS);
+
+// The position of i in a line of n, reflected with the edge sample repeated, period 2n.
+uint reflected(int i, int n) {
+    if (i >= 0 && i < n) {
+        return uint(i);
+    }
+    int period = 2 * n;
+    int m = i >= 0 ? i % period : period - 1 - (-i - 1) % period;
+    return uint(m >= n ? period - 1 - m : m);
+}
+
+// The words of the key of a double: with the sign bit set all bits are inverted, else that one.
+uint upper_key(uint high) { return high ^ ((high >> 31u) != 0u ? 0xFFFFFFFFu : 0x80000000u); }
+uint lower_key(uint low, uint upper) { return (upper >> 31u) != 0u ? low : ~low; }
+uvec2 number(uint upper, uint lower) {
+    bool positive = (upper >> 31u) != 0u;
+    return positive ? uvec2(lower, upper ^ 0x80000000u) : ~uvec2(lower, upper);
+}
+
+#define ORDER(i, j)                                                                                \
+    {                                                                                              \
+        uint lesser = min(v[i], v[j]);                                                             \
+        v[j] = max(v[i], v[j]);                                                                    \
+        v[i] = lesser;                                                                             \
+    }
+#define MIDDLE(i, j, k) median = max(min(v[i], v[j]), min(max(v[i], v[j]), v[k]));
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y + p.first_row);
+    ivec2 size = ivec2(p.width, p.height);
+    if (at.x >= size.x || at.y >= size.y) {
+        return;
+    }
+    bool within = at.x >= RADIUS && at.y >= RADIUS && at.x + RADIUS < size.x &&
+                  at.y + RADIUS < size.y;
+    uint places[OUTER_SAMPLES];
+    uint uppers[OUTER_SAMPLES];
+    [[unroll]] for (int i = 0; i < OUTER_SAMPLES; ++i) {
+        ivec2 q = at + offsets[i];
+        places[i] = within ? uint(q.y) * p.width + uint(q.x)
+                           : reflected(q.y, size.y) * p.width + reflected(q.x, size.x);
+        uppers[i] = upper_key(samples[2u * places[i] + 1u]);
+    }
+    uint inner_upper = 0u;
+    uint outer_upper = 0u;
+    uint inner_lower = 0u;
+    uint outer_lower = 0u;
+    [[dont_unroll]] for (uint pass = 0u; pass < 3u; ++pass) {
+        uint found = pass == 1u ? inner_upper : outer_upper;
+        uint words[OUTER_SAMPLES];
+        [[unroll]] for (int i = 0; i < OUTER_SAMPLES; ++i) {
+            if (pass == 0u) {
+                words[i] = uppers[i];
+            } else {
+                words[i] = uppers[i] < found   ? 0u
+                           : uppers[i] > found ? 0xFFFFFFFFu
+                                               : lower_key(samples[2u * places[i]], found);
+            }
+        }
+        uint median;
+        if (pass != 2u) {
+            uint v[INNER_SAMPLES];
+            [[unroll]] for (int i = 0; i < INNER_SAMPLES; ++i) {
+                v[i] = words[i];
+            }
+            SELECT_INNER
+            if (pass == 0u) {
+                inner_upper = median;
+            } else {
+                inner_lower = median;
+            }
+        }
+        if (pass != 1u) {
+            uint v[OUTER_SAMPLES] = words;
+            SELECT_OUTER
+            if (pass == 0u) {
+                outer_upper = median;
+            } else {
+                outer_lower = median;
+            }
+        }
+    }
+    uvec2 sum = f64_add(number(inner_upper, inner_lower), number(outer_upper, outer_lower));
+    uvec2 mean = f64_mul(sum, uvec2(0u, 0x3FE00000u)); // half of it
+    uint i = 2u * (uint(at.y) * p.width + uint(at.x));
+    results[i] = mean.x;
+    results[i + 1u] = mean.y;
+}

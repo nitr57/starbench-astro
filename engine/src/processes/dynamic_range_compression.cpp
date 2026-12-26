@@ -48,8 +48,8 @@
 // edge stays sharp in c_{j+1}. A median is defined at every radius, also one wider than the plane
 // (the reflection repeats it), so the rule above for kernels wider than the plane does not apply:
 // every term is a ratio of two medians. The smoothing works on c directly, the samples that are not
-// finite left out of every median as out of the weighted means. A GPU device computes only the
-// medians of radius 8 to 64 (see below). It costs far more than the wavelets (see Memory below).
+// finite left out of every median as out of the weighted means. It costs far more than the
+// wavelets (see Memory below).
 //
 // t_j compares the distance from white at scale j with that of its surroundings at the next
 // scale: positive where a pixel is closer to white than its surroundings, by the ratio of the two
@@ -155,6 +155,9 @@
 // the smoothings leave them out and renormalise the weights of the others (normalised
 // convolution, as in multiscale/plane_filters.h), they count neither for min J and max J nor
 // for the medians nor for the extremes of the ringing corrections, and they keep their values.
+// The same holds from then on for a sample that an iteration makes NaN: with the midtones balance
+// rounding can carry white or black a little outside 0..1, where y < 0 has no power, and a midtone
+// that rounds to 1 has no curve.
 //
 // Precision. The planes of the smoothing and the result of each iteration are kept in double
 // precision; J is summed in double precision and kept as float between the measuring of its
@@ -203,11 +206,18 @@
 // the CPU's bit for bit. A device without 64-bit floating point with rounding to nearest
 // (GpuDeviceInfo::float64), or one that cannot hold even one plane at a time (within its largest
 // buffer and what a process may take of its memory when it starts, gpu_memory_allowance in
-// gpu/gpu_common.h), leaves the process to the CPU, and the process says so in a message. With
-// the median smoothing the device computes the medians of radius 8 to 64 (the scales j = 3 to 6;
-// multiscale/median_device.h) and the CPU everything else, so the result is the CPU's bit for bit;
-// with fewer than four layers (three with the broad correction) there are none, and the process
-// runs on the CPU. A device that cannot compute them leaves the process to the CPU, which says so.
+// gpu/gpu_common.h), leaves the process to the CPU, and the process says so in a message. Where an
+// iteration makes samples NaN and the image had none, the device has no buffers to leave them out:
+// the whole image starts again one plane at a time (dynamic_range_compression_on_device). With
+// the median smoothing the device computes the medians of radius 1 to 64 (the scales j = 0 to 6;
+// DevicePlaneMedian of multiscale/median_device.h) between the same planes of doubles, along the
+// same two paths; a scale of a larger radius comes back for the CPU to compute. The result has the
+// CPU's bits with every setting: where the whole image on the device would only come close to them
+// (whole_image_is_exact), the path is one plane at a time. Three cases keep the planes on the CPU
+// (with_medians_on_device): samples that take no part, which those medians cannot leave out, a
+// device without room for one plane at a time, and one that cannot compute the medians. The
+// device then computes the medians of radius 8 to 64 alone (DeviceMedian), for which the copies
+// there and back pay off, or none, and the process says so if the device is the reason.
 //
 // Memory, besides the input and the result (which holds J during the passes): the planes treated in
 // double precision, and three more planes in double precision for the smoothing of one of them (two
@@ -236,7 +246,8 @@
 // iteration and plane, one median scale of radius 2^j for j = 0 .. L-1 (and up to L + 1 for the
 // broad correction); a scale costs about 8 r + 4 count updates per pixel and its share of
 // sorting the blocks, growing with the radius r, so the last scales dominate: each layer more
-// about doubles the time.
+// about doubles the time. On a GPU device, beside the planes above, the memory the kernel for the
+// radii from 8 on works in (64 MiB, less for small images; DevicePlaneMedian::bytes).
 
 #include "processes/dynamic_range_compression_device.h"
 
@@ -367,10 +378,10 @@ ProcessDeclaration dynamic_range_compression_declaration() {
                     "default) take a weighted mean, which is fast. Medians take the middle value "
                     "of a disc around each pixel, which a small bright star cannot pull up: on "
                     "the sky they leave shallower dark rings around stars, and they keep sharp "
-                    "edges. Medians take longer, the more so the more layers: about 3 times as "
-                    "long as Wavelets with 6 layers, 6 times with 8 and 30 times with 10. A GPU "
-                    "device computes the medians of the 4th to the 7th layer, the processor the "
-                    "others.",
+                    "edges. Medians take longer, the more so the more layers: on the processor "
+                    "about 3 times as long as Wavelets with 6 layers, 6 times with 8 and 30 times "
+                    "with 10. A GPU device computes the medians of the first seven layers, the "
+                    "processor those of the others.",
             .kind = ChoiceParameter{.options =
                                         {
                                             ChoiceOption{.identifier = options::wavelet,
@@ -952,12 +963,16 @@ void median_step(Scratch& scratch, Size size, std::size_t j, detail::DeviceMedia
         context);
 }
 
-/// The number of median scales of a run: L for the sums J, and L + 1 for the broad correction.
+/// The number of median scales of a run: L for the sums J, and L + 1 for the broad correction; 0
+/// with the wavelet smoothing.
 std::size_t median_steps(const Settings& settings) {
+    if (settings.smoothing != Smoothing::median) {
+        return 0;
+    }
     return settings.broad_ringing > 0.0 ? settings.layers + 1 : settings.layers;
 }
 
-/// Whether a device computes one of the median scales of a run.
+/// Whether a device computes one of the median scales of a run that keeps its planes on the CPU.
 bool device_takes_medians(const Settings& settings) {
     for (std::size_t j = 0; j < median_steps(settings); ++j) {
         if (detail::device_takes_median_radius(detail::median_scale_radius(j))) {
@@ -1430,6 +1445,24 @@ class ProcessorSums final : public Sums {
     Scratch scratch_;
 };
 
+/// Writes doubles to a buffer of a device as their two 32-bit words, low word first.
+void write_doubles(GpuBuffer& buffer, std::span<const double> values) {
+    const auto* bytes = reinterpret_cast<const std::byte*>(values.data());
+    detail::write_buffer(
+        buffer, 0, 2 * values.size(), [bytes](std::size_t first, std::span<float> part) {
+            std::memcpy(part.data(), bytes + first * sizeof(float), part.size_bytes());
+        });
+}
+
+/// Reads them back.
+void read_doubles(const GpuBuffer& buffer, std::span<double> values) {
+    auto* bytes = reinterpret_cast<std::byte*>(values.data());
+    detail::read_buffer(
+        buffer, 0, 2 * values.size(), [bytes](std::size_t first, std::span<const float> part) {
+            std::memcpy(bytes + first * sizeof(float), part.data(), part.size_bytes());
+        });
+}
+
 /// The operations of dynamic_range_compression.comp.
 enum class Operation : std::uint32_t {
     start,
@@ -1462,11 +1495,15 @@ constexpr std::uint32_t group_width = 64;
 /// The smoothing of one plane after the other on a GPU device, with dynamic_range_compression.comp:
 /// four planes of doubles of the image's size (the distance c_j, the smoothed c_{j+1}, the result
 /// of the column pass, and J), and two more (the weights and their smoothing) for planes in which
-/// samples take no part. The sums are those of detail_sums bit for bit (see the kernel).
+/// samples take no part. The sums are those of detail_sums bit for bit (see the kernel). With
+/// the median smoothing they are those of median_detail_sums, the medians computed by
+/// multiscale/median_device.h between the same planes; every sample must take part then.
 class DeviceSmoothing {
   public:
     /// masks: whether some plane may have NaN in x (then the buffers for the weights are made).
-    DeviceSmoothing(GpuDevice& device, Size size, std::size_t layers, bool masks)
+    /// medians: the number of median scales of the run (median_steps), 0 for the wavelets.
+    DeviceSmoothing(GpuDevice& device, Size size, std::size_t layers, bool masks,
+                    std::size_t medians)
         : device_(device), size_(size), layers_(layers),
           kernel_(detail::create_tile_kernel(device, "dynamic_range_compression",
                                              kernels::dynamic_range_compression)),
@@ -1474,6 +1511,10 @@ class DeviceSmoothing {
         if (masks) {
             weights_.emplace(plane());
             weight_sums_.emplace(plane());
+        }
+        if (medians != 0) {
+            medians_.emplace(device, detail::PlaneSize{size.width, size.height},
+                             detail::median_scale_radius(medians - 1));
         }
     }
 
@@ -1499,9 +1540,7 @@ class DeviceSmoothing {
     /// result: a float for every sample, also for those that take no part. masked: whether x has
     /// NaN. Checks for cancellation and reports progress.
     void sums(bool inverted, bool masked, GpuBuffer& result, const ExecutionContext& context) {
-        if (masked && !weights_) {
-            throw std::logic_error("dynamic_range_compression: no buffers for the weights");
-        }
+        check_masks(masked);
         KernelParameters values = parameters();
         values.inverted = inverted ? 1 : 0;
         values.masked = masked ? 1 : 0;
@@ -1510,55 +1549,47 @@ class DeviceSmoothing {
             if (context.cancel_requested()) {
                 throw ProcessCancelled();
             }
-            values.spacing = std::uint32_t{1} << j;
-            if (!kernel_fits(j, size_)) {
+            if (!medians_ && !kernel_fits(j, size_)) {
                 run(Operation::wide, values, distance_, smoothed_, sum_);
             } else {
-                run(Operation::columns, values, distance_, between_, between_);
-                run(Operation::rows, values, between_, smoothed_, smoothed_);
-                if (masked) {
-                    run(Operation::columns, values, *weights_, between_, between_);
-                    run(Operation::rows, values, between_, *weight_sums_, *weight_sums_);
-                    run(Operation::normalise, values, smoothed_, *weights_, *weight_sums_);
-                }
+                smooth(j, layers_, values, context);
                 run(Operation::term, values, distance_, smoothed_, sum_);
             }
             std::swap(distance_, smoothed_);
-            finished(static_cast<double>(j + 1) / static_cast<double>(layers_ + 1), context);
+            finished(medians_ ? median_share(j + 1, layers_)
+                              : static_cast<double>(j + 1) / static_cast<double>(layers_ + 1),
+                     context);
         }
         run(Operation::finish, values, sum_, result, result);
         finished(1.0, context);
     }
 
-    /// The sum c_first + ... + c_last of coarse_sums for the plane y in input(), left in sum():
+    /// The sum c_first + ... + c_last of coarse_sums (with medians: of median_coarse_sums) for
+    /// the plane y in input(), left in sum():
     /// a double for every sample. masked: whether y has NaN. Checks for cancellation and reports
     /// progress.
     void coarse(bool masked, const ExecutionContext& context) {
-        if (masked && !weights_) {
-            throw std::logic_error("dynamic_range_compression: no buffers for the weights");
-        }
+        check_masks(masked);
         KernelParameters values = parameters();
         values.masked = masked ? 1 : 0;
         run(Operation::start, values, distance_, sum_, masked ? *weights_ : sum_);
-        const CoarseLevels levels = coarse_levels(size_, layers_);
+        // Medians have every level, whatever the size of the plane.
+        const CoarseLevels levels = medians_
+                                        ? CoarseLevels{.first = layers_ - 1, .last = layers_ + 1}
+                                        : coarse_levels(size_, layers_);
         const std::size_t steps = levels.any() ? levels.last : 0;
         for (std::size_t j = 0; j < steps; ++j) {
             if (context.cancel_requested()) {
                 throw ProcessCancelled();
             }
-            values.spacing = std::uint32_t{1} << j;
-            run(Operation::columns, values, distance_, between_, between_);
-            run(Operation::rows, values, between_, smoothed_, smoothed_);
-            if (masked) {
-                run(Operation::columns, values, *weights_, between_, between_);
-                run(Operation::rows, values, between_, *weight_sums_, *weight_sums_);
-                run(Operation::normalise, values, smoothed_, *weights_, *weight_sums_);
-            }
+            smooth(j, steps, values, context);
             if (j + 1 >= levels.first) {
                 run(Operation::accumulate, values, smoothed_, sum_, sum_);
             }
             std::swap(distance_, smoothed_);
-            finished(static_cast<double>(j + 1) / static_cast<double>(steps), context);
+            finished(medians_ ? median_share(j + 1, steps)
+                              : static_cast<double>(j + 1) / static_cast<double>(steps),
+                     context);
         }
         finished(1.0, context);
     }
@@ -1574,6 +1605,54 @@ class DeviceSmoothing {
 
   private:
     [[nodiscard]] GpuBuffer plane() { return device_.create_buffer(2 * size_.count()); }
+
+    void check_masks(bool masked) const {
+        if (masked && (!weights_ || medians_)) {
+            throw std::logic_error("dynamic_range_compression: no way to leave samples out");
+        }
+    }
+
+    /// c_{j+1} from c_j: distance_ smoothed at the scale j, of steps, into smoothed_, as
+    /// smoothing_step or median_step computes it.
+    void smooth(std::size_t j, std::size_t steps, KernelParameters& values,
+                const ExecutionContext& context) {
+        if (medians_) {
+            find_medians(detail::median_scale_radius(j),
+                         context.part(median_share(j, steps), median_share(j + 1, steps)));
+            return;
+        }
+        values.spacing = std::uint32_t{1} << j;
+        run(Operation::columns, values, distance_, between_, between_);
+        run(Operation::rows, values, between_, smoothed_, smoothed_);
+        if (values.masked != 0) {
+            run(Operation::columns, values, *weights_, between_, between_);
+            run(Operation::rows, values, between_, *weight_sums_, *weight_sums_);
+            run(Operation::normalise, values, smoothed_, *weights_, *weight_sums_);
+        }
+    }
+
+    /// The median scale of distance_ into smoothed_. A radius beyond those of the device is
+    /// computed on the CPU; so is a scale the device gives up, which context is told, and the
+    /// progress the device reported stands then.
+    void find_medians(std::size_t radius, const ExecutionContext& context) {
+        if (medians_->scale(distance_, radius, smoothed_, context)) {
+            return;
+        }
+        const bool given_up = detail::DevicePlaneMedian::takes(radius);
+        if (given_up) {
+            context.report_processor();
+        }
+        const detail::PlaneSize size{size_.width, size_.height};
+        Plane source(size_.count());
+        Plane target(size_.count());
+        read_doubles(distance_, source);
+        detail::median_scale(source, size, radius, target,
+                             detail::median_scratch_bytes(size, radius, median_bytes_per_pixel,
+                                                          context.thread_count()),
+                             given_up ? context.part(1.0, 1.0) : context,
+                             detail::MedianDiscs::two_mean);
+        write_doubles(smoothed_, target);
+    }
 
     [[nodiscard]] KernelParameters parameters() const {
         KernelParameters values;
@@ -1621,19 +1700,34 @@ class DeviceSmoothing {
     GpuBuffer sum_;
     std::optional<GpuBuffer> weights_;
     std::optional<GpuBuffer> weight_sums_;
+    std::optional<detail::DevicePlaneMedian> medians_;
 };
 
 /// The sums on a GPU device, one plane at a time: the plane x goes to the device in double
 /// precision, the sums J come back as floats. The result is that of ProcessorSums, bit for bit.
+/// Without masks the device has no way to leave samples out, but a pass can make some NaN where the
+/// input had a value: with the midtones balance a white or black sample can end a rounding error
+/// outside 0 to 1, so that the next pass has a y below 0, which has no power, and a midtone
+/// rounded to 1 has no curve. The CPU computes the sums of such a plane.
 class DeviceSums final : public Sums {
   public:
-    DeviceSums(GpuDevice& device, Size size, std::size_t layers, bool masks)
-        : size_(size), smoothing_(device, size, layers, masks) {}
+    /// masks and medians as for DeviceSmoothing.
+    DeviceSums(GpuDevice& device, Size size, std::size_t layers, bool masks, std::size_t medians)
+        : size_(size), smoothing_(device, size, layers, masks, medians) {
+        if (!masks) {
+            processor_.emplace(size, layers, medians != 0 ? Smoothing::median : Smoothing::wavelet);
+        }
+    }
 
     void compute(std::span<const double> x, bool inverted, std::span<float> target,
                  const ExecutionContext& context) override {
         const std::size_t count = size_.count();
         const bool masked = upload(x, context);
+        if (masked && processor_) {
+            context.report_processor();
+            processor_->compute(x, inverted, target, context);
+            return;
+        }
         smoothing_.sums(inverted, masked, smoothing_.spare(), context);
         detail::read_buffer(
             smoothing_.spare(), 0, count, [target](std::size_t first, std::span<const float> part) {
@@ -1647,14 +1741,14 @@ class DeviceSums final : public Sums {
                 const ExecutionContext& context) override {
         const std::size_t count = size_.count();
         const bool masked = upload(y, context);
+        if (masked && processor_) {
+            context.report_processor();
+            processor_->coarse(y, x, target, context);
+            return;
+        }
         smoothing_.coarse(masked, context);
         sum_.resize(count);
-        auto* bytes = reinterpret_cast<std::byte*>(sum_.data());
-        detail::read_buffer(smoothing_.sum(), 0, 2 * count,
-                            [bytes](std::size_t first, std::span<const float> part) {
-                                std::memcpy(bytes + first * sizeof(float), part.data(),
-                                            part.size_bytes());
-                            });
+        read_doubles(smoothing_.sum(), sum_);
         const std::span<const double> sum = sum_;
         detail::parallel_for(count, samples_per_block, quiet(context),
                              [&](std::size_t begin, std::size_t end) {
@@ -1668,7 +1762,7 @@ class DeviceSums final : public Sums {
 
   private:
     /// Puts the plane into the input of the smoothing; returns whether some sample takes no
-    /// part, as detail_sums finds it.
+    /// part, as detail_sums finds it; without buffers for the weights, whether one is not finite.
     bool upload(std::span<const double> plane, const ExecutionContext& context) {
         const std::size_t count = size_.count();
         const std::size_t blocks = (count + samples_per_block - 1) / samples_per_block;
@@ -1676,21 +1770,19 @@ class DeviceSums final : public Sums {
         detail::parallel_for(
             count, samples_per_block, quiet(context), [&](std::size_t begin, std::size_t end) {
                 const std::span<const double> part = plane.subspan(begin, end - begin);
-                const bool any =
-                    std::any_of(part.begin(), part.end(), [](double v) { return std::isnan(v); });
+                const bool any = std::any_of(part.begin(), part.end(), [this](double v) {
+                    return processor_ ? !std::isfinite(v) : std::isnan(v);
+                });
                 special[begin / samples_per_block] = any ? 1 : 0;
             });
-        // The doubles go to the device as their two 32-bit words, low word first.
-        const auto* bytes = reinterpret_cast<const std::byte*>(plane.data());
-        detail::write_buffer(
-            smoothing_.input(), 0, 2 * count, [bytes](std::size_t first, std::span<float> part) {
-                std::memcpy(part.data(), bytes + first * sizeof(float), part.size_bytes());
-            });
+        write_doubles(smoothing_.input(), plane);
         return std::any_of(special.begin(), special.end(), [](std::uint8_t s) { return s != 0; });
     }
 
     Size size_;
     DeviceSmoothing smoothing_;
+    /// For the planes with samples to leave out; none where the device can do it (masks).
+    std::optional<ProcessorSums> processor_;
     Plane sum_;
 };
 
@@ -2102,21 +2194,24 @@ constexpr std::size_t extremes_words = 2;
 /// The process with the whole image on a GPU device: it goes there once and its result comes
 /// back once. dynamic_range_compression_image.comp does what compressed does on the CPU, with
 /// DeviceSmoothing for the sums and device_median for the medians; only the two medians come
-/// back in between.
-Image whole_image_on_device(GpuDevice& device, const Image& input, const ParameterSet& parameters,
-                            const ExecutionContext& context) {
+/// back in between. Without NaN or infinite samples in the image it gives up, with no result,
+/// where a pass has made samples that take no part in the next one (see DeviceSums): then it has no
+/// buffers for the weights.
+std::optional<Image> whole_image_on_device(GpuDevice& device, const Image& input,
+                                           const ParameterSet& parameters,
+                                           const ExecutionContext& context) {
     const Settings settings = settings_from(parameters);
     const Treatment treatment = treatment_of(input, parameters);
     const Size size{.width = input.width(), .height = input.height()};
     const std::size_t count = size.count();
     const std::size_t channels = input.channels();
     const std::size_t planes = treatment.planes;
-    const std::vector<bool> masked = planes_with_special_values(input, treatment, quiet(context));
+    std::vector<bool> masked = planes_with_special_values(input, treatment, quiet(context));
     const bool masks = std::any_of(masked.begin(), masked.end(), [](bool m) { return m; });
 
     const GpuKernel kernel = detail::create_tile_kernel(device, "dynamic_range_compression_image",
                                                         kernels::dynamic_range_compression_image);
-    DeviceSmoothing smoothing(device, size, settings.layers, masks);
+    DeviceSmoothing smoothing(device, size, settings.layers, masks, median_steps(settings));
     std::vector<GpuBuffer> image;
     std::vector<GpuBuffer> x;
     std::vector<GpuBuffer> floats;
@@ -2221,10 +2316,22 @@ Image whole_image_on_device(GpuDevice& device, const Image& input, const Paramet
         // The median of the pass's input y rounded to float over all planes, before the floats
         // take J.
         double before = std::numeric_limits<double>::quiet_NaN();
-        if (settings.midtones == Midtones::automatic) {
+        if (settings.midtones == Midtones::automatic || k > 0) {
             for (std::size_t p = 0; p < planes; ++p) {
                 run(ImageOperation::keys, iteration, of_plane(p), groups);
             }
+        }
+        // The samples the pass before made NaN are left out from here on.
+        for (std::size_t p = 0; p < planes && k > 0; ++p) {
+            if (!masked[p] && detail::device_finite_count(device, std::span(&float_planes[p], 1),
+                                                          count, context) != count) {
+                if (!masks) {
+                    return std::nullopt;
+                }
+                masked[p] = true;
+            }
+        }
+        if (settings.midtones == Midtones::automatic) {
             before = detail::device_median(device, float_planes, count, context);
         }
         for (std::size_t p = 0; p < planes; ++p) {
@@ -2378,20 +2485,24 @@ struct DeviceNeeds {
 /// each plane treated), a plane of floats for each (4 bytes), and the planes of DeviceSmoothing
 /// (32 bytes per pixel, 48 with special values); a plane of floats for each plane treated beyond
 /// DeviceSmoothing::free_planes (the results of the automatic balance); and a few hundred bytes
-/// for the extremes, the constants and the counts of the median.
-DeviceNeeds whole_image_needs(Size size, std::size_t channels, std::size_t planes, bool masks) {
+/// for the extremes, the constants and the counts of the median. With the median smoothing, the
+/// memory its kernels work in (median_bytes).
+DeviceNeeds whole_image_needs(Size size, std::size_t channels, std::size_t planes, bool masks,
+                              std::uint64_t median_bytes) {
     const std::uint64_t pixels = size.count();
     const std::size_t free = DeviceSmoothing::free_planes;
     const std::uint64_t per_pixel =
         4 * channels + 12 * planes + (masks ? 48U : 32U) + 4 * (planes > free ? planes - free : 0);
     const std::uint64_t small = 4 * (extremes_words + 2 * colour_constants().size() + 257);
-    return {.buffer_bytes = 8 * pixels, .total_bytes = pixels * per_pixel + small};
+    return {.buffer_bytes = std::max(8 * pixels, median_bytes),
+            .total_bytes = pixels * per_pixel + small + median_bytes};
 }
 
-/// One plane at a time: the planes of DeviceSmoothing.
-DeviceNeeds plane_by_plane_needs(Size size, bool masks) {
+/// One plane at a time: the planes of DeviceSmoothing, and median_bytes as above.
+DeviceNeeds plane_by_plane_needs(Size size, bool masks, std::uint64_t median_bytes) {
     const std::uint64_t buffer = std::uint64_t{size.count()} * sizeof(double);
-    return {.buffer_bytes = buffer, .total_bytes = buffer * (masks ? 6U : 4U)};
+    return {.buffer_bytes = std::max(buffer, median_bytes),
+            .total_bytes = buffer * (masks ? 6U : 4U) + median_bytes};
 }
 
 /// Whether a device can hold buffers of these needs: within its largest buffer, and all of them
@@ -2401,10 +2512,47 @@ bool fits(const GpuDeviceInfo& info, const detail::GpuMemoryAllowance& allowance
     return needs.buffer_bytes <= info.max_buffer_size && needs.total_bytes <= allowance.bytes;
 }
 
-/// The process with the median smoothing: the medians that the device takes there
-/// (multiscale/median_device.h), everything else on the CPU, whose result it is bit for bit.
+/// The memory the kernels of the median smoothing work in beside the planes; 0 with wavelets.
+std::uint64_t median_bytes(Size size, const Settings& settings) {
+    const std::size_t steps = median_steps(settings);
+    return steps == 0 ? 0
+                      : detail::DevicePlaneMedian::bytes({size.width, size.height},
+                                                         detail::median_scale_radius(steps - 1));
+}
+
+/// Whether whole_image_on_device computes everything with the CPU's operations, so that its
+/// result has the CPU's bits: no power but y^1 and y^0, no L*, and no hue.
+bool whole_image_is_exact(const Settings& settings, const Treatment& treatment) {
+    return (settings.overdrive == 0.0 || settings.overdrive == 1.0) &&
+           treatment.colour != Colour::lightness && !treatment.preserve_hue &&
+           !lightness_weighted(treatment.colour, treatment.planes, settings);
+}
+
+/// Whether the smoothing may run on the device from its first scale to its last: always with the
+/// wavelets; with medians if the device computes them and every sample takes part.
+bool smooths_on_device(GpuDevice& device, const Settings& settings, Size size, bool masks) {
+    return settings.smoothing != Smoothing::median ||
+           (!masks &&
+            detail::DevicePlaneMedian::refusal(device, {size.width, size.height}).empty());
+}
+
+/// The path for an image that fits the device whole. The median smoothing promises the CPU's
+/// bits with all settings: where whole_image_on_device would only come close to them, the device
+/// computes the sums, and the CPU the rest.
+detail::DynamicRangeCompressionPath path_for(detail::DynamicRangeCompressionPath path,
+                                             const Settings& settings, const Treatment& treatment) {
+    return settings.smoothing == Smoothing::median && !whole_image_is_exact(settings, treatment)
+               ? detail::DynamicRangeCompressionPath::plane_by_plane
+               : path;
+}
+
+/// The process with the median smoothing where the planes stay on the CPU, because the device
+/// cannot hold them or samples take no part: the medians of radius 8 to 64 on the device
+/// (DeviceMedian of multiscale/median_device.h), in strips where its memory is small, and
+/// everything else on the CPU, whose result it is bit for bit. Where the run has no such median,
+/// all of it runs on the CPU, for the reason given (a message), if any.
 Image with_medians_on_device(const Image& input, const ParameterSet& parameters,
-                             const ExecutionContext& context) {
+                             const ExecutionContext& context, const std::string& reason) {
     const Settings settings = settings_from(parameters);
     const Size size{.width = input.width(), .height = input.height()};
     std::optional<detail::DeviceMedian> medians;
@@ -2415,6 +2563,8 @@ Image with_medians_on_device(const Image& input, const ParameterSet& parameters,
                                    medians->refusal());
             medians.reset();
         }
+    } else if (!reason.empty()) {
+        context.report_caution(reason);
     }
     if (medians) {
         for (std::size_t j = 0; j < median_steps(settings); ++j) {
@@ -2427,17 +2577,19 @@ Image with_medians_on_device(const Image& input, const ParameterSet& parameters,
     return compressed(input, parameters, sums, context);
 }
 
+/// Why the median smoothing cannot run on the device from its first scale to its last, as a
+/// message; empty where only samples without a value are the reason.
+std::string median_refusal(GpuDevice& device, Size size) {
+    const std::string refusal =
+        detail::DevicePlaneMedian::refusal(device, {size.width, size.height});
+    return refusal.empty() ? refusal : "Dynamic Range Compression ran on the processor: " + refusal;
+}
+
 class DynamicRangeCompression final : public Process {
   public:
     DynamicRangeCompression() : Process(dynamic_range_compression_declaration()) {}
 
   protected:
-    // Of the median smoothing, a device computes the medians of radius 8 to 64.
-    [[nodiscard]] bool on_gpu_with(const ParameterSet& parameters) const override {
-        const Settings settings = settings_from(parameters);
-        return settings.smoothing != Smoothing::median || device_takes_medians(settings);
-    }
-
     [[nodiscard]] Image compute(const Image& input, const ParameterSet& parameters,
                                 const ExecutionContext& context) const override {
         const Size size{.width = input.width(), .height = input.height()};
@@ -2448,32 +2600,47 @@ class DynamicRangeCompression final : public Process {
 
     [[nodiscard]] Image compute_on_gpu(const Image& input, const ParameterSet& parameters,
                                        const ExecutionContext& context) const override {
-        if (settings_from(parameters).smoothing == Smoothing::median) {
-            return with_medians_on_device(input, parameters, context);
-        }
-        const GpuDevice& device = *context.gpu.device;
+        GpuDevice& device = *context.gpu.device;
+        const Settings settings = settings_from(parameters);
+        const Size size{.width = input.width(), .height = input.height()};
         const bool masks = has_special_values(input, quiet(context));
-        const std::size_t planes = treatment_of(input, parameters).planes;
+        if (!smooths_on_device(device, settings, size, masks)) {
+            return with_medians_on_device(input, parameters, context, median_refusal(device, size));
+        }
+        const Treatment treatment = treatment_of(input, parameters);
+        const std::uint64_t for_medians = median_bytes(size, settings);
         const auto path_with = [&](const detail::GpuMemoryAllowance& allowance) {
-            return detail::dynamic_range_compression_path(device.info(), allowance, input.width(),
-                                                          input.height(), input.channels(), planes,
-                                                          masks);
+            auto path = detail::dynamic_range_compression_path(
+                device.info(), allowance, input.width(), input.height(), input.channels(),
+                treatment.planes, masks, for_medians);
+            if (auto* chosen = std::get_if<detail::DynamicRangeCompressionPath>(&path)) {
+                *chosen = path_for(*chosen, settings, treatment);
+            }
+            return path;
+        };
+        // Where neither path fits, the medians of single scales may still.
+        const auto elsewhere = [&](const std::string& message) {
+            if (settings.smoothing == Smoothing::median) {
+                return with_medians_on_device(input, parameters, context, message);
+            }
+            context.report_caution(message);
+            context.report_processor();
+            return compute(input, parameters, context);
         };
         // What a run may take with none of this program's other runs on the device decides the
         // path the process aims at, as it decides.
         const auto aim = path_with(detail::gpu_memory_allowance(device));
         if (const auto* message = std::get_if<std::string>(&aim)) {
-            context.report_caution(*message);
-            context.report_processor();
-            return compute(input, parameters, context);
+            return elsewhere(*message);
         }
         // The memory is reserved for it: at least what the plane-by-plane path needs, waiting
         // while other runs of this program hold it.
         const auto bytes_of = [&](detail::DynamicRangeCompressionPath path) {
             return detail::dynamic_range_compression_device_bytes(
-                input.width(), input.height(), input.channels(), planes, masks, path);
+                input.width(), input.height(), input.channels(), treatment.planes, masks, path,
+                for_medians);
         };
-        const detail::GpuMemoryReservation reservation = detail::reserve_gpu_memory(
+        detail::GpuMemoryReservation reservation = detail::reserve_gpu_memory(
             context, bytes_of(detail::DynamicRangeCompressionPath::plane_by_plane),
             bytes_of(std::get<detail::DynamicRangeCompressionPath>(aim)));
         detail::GpuMemoryAllowance granted = reservation.allowance();
@@ -2482,9 +2649,8 @@ class DynamicRangeCompression final : public Process {
         }
         const auto path = path_with(granted);
         if (const auto* message = std::get_if<std::string>(&path)) {
-            context.report_caution(*message);
-            context.report_processor();
-            return compute(input, parameters, context);
+            reservation.release();
+            return elsewhere(*message);
         }
         return detail::dynamic_range_compression_on_device(
             input, parameters, detail::within(context, reservation),
@@ -2505,17 +2671,20 @@ namespace starbench::detail {
 std::uint64_t dynamic_range_compression_device_bytes(std::size_t width, std::size_t height,
                                                      std::size_t channels, std::size_t planes,
                                                      bool special_values,
-                                                     DynamicRangeCompressionPath path) {
+                                                     DynamicRangeCompressionPath path,
+                                                     std::uint64_t median_bytes) {
     const processes::Size size{.width = width, .height = height};
     return path == DynamicRangeCompressionPath::whole_image
-               ? processes::whole_image_needs(size, channels, planes, special_values).total_bytes
-               : processes::plane_by_plane_needs(size, special_values).total_bytes;
+               ? processes::whole_image_needs(size, channels, planes, special_values, median_bytes)
+                     .total_bytes
+               : processes::plane_by_plane_needs(size, special_values, median_bytes).total_bytes;
 }
 
 std::variant<DynamicRangeCompressionPath, std::string>
 dynamic_range_compression_path(const GpuDeviceInfo& info, const GpuMemoryAllowance& allowance,
                                std::size_t width, std::size_t height, std::size_t channels,
-                               std::size_t planes, bool special_values) {
+                               std::size_t planes, bool special_values,
+                               std::uint64_t median_bytes) {
     const std::string start =
         "Dynamic Range Compression ran on the processor: the GPU device " + info.name;
     if (!info.float64) {
@@ -2525,12 +2694,13 @@ dynamic_range_compression_path(const GpuDeviceInfo& info, const GpuMemoryAllowan
     const processes::Size size{.width = width, .height = height};
     // The counts of the medians are 32-bit numbers.
     const bool countable = std::uint64_t{size.count()} * planes < (std::uint64_t{1} << 32U);
-    if (countable &&
-        processes::fits(info, allowance,
-                        processes::whole_image_needs(size, channels, planes, special_values))) {
+    if (countable && processes::fits(info, allowance,
+                                     processes::whole_image_needs(size, channels, planes,
+                                                                  special_values, median_bytes))) {
         return DynamicRangeCompressionPath::whole_image;
     }
-    const processes::DeviceNeeds needs = processes::plane_by_plane_needs(size, special_values);
+    const processes::DeviceNeeds needs =
+        processes::plane_by_plane_needs(size, special_values, median_bytes);
     if (processes::fits(info, allowance, needs)) {
         return DynamicRangeCompressionPath::plane_by_plane;
     }
@@ -2550,15 +2720,34 @@ Image dynamic_range_compression_on_device(const Image& input, const ParameterSet
     GpuDevice& device = *context.gpu.device;
     const processes::Settings settings = processes::settings_from(parameters);
     const processes::Size size{.width = input.width(), .height = input.height()};
-    if (settings.smoothing == processes::Smoothing::median) {
-        // Neither path has the median smoothing, which takes a way of its own.
-        return processes::with_medians_on_device(input, parameters, context);
+    const bool masks = processes::has_special_values(input, processes::quiet(context));
+    if (!processes::smooths_on_device(device, settings, size, masks)) {
+        return processes::with_medians_on_device(input, parameters, context,
+                                                 processes::median_refusal(device, size));
     }
-    if (path == DynamicRangeCompressionPath::whole_image) {
-        return processes::whole_image_on_device(device, input, parameters, context);
+    if (processes::path_for(path, settings, processes::treatment_of(input, parameters)) ==
+        DynamicRangeCompressionPath::whole_image) {
+        double reached = 0.0;
+        ExecutionContext watched = context;
+        if (context.progress) {
+            watched.progress = [&](double fraction) {
+                reached = fraction;
+                context.report_progress(fraction);
+            };
+        }
+        if (std::optional<Image> result =
+                processes::whole_image_on_device(device, input, parameters, watched)) {
+            return std::move(*result);
+        }
+        // It starts again one plane at a time, with the wavelets in the buffers that leave samples
+        // out, which take no more than the whole image. The progress goes on from where it was.
+        processes::DeviceSums sums(device, size, settings.layers,
+                                   settings.smoothing == processes::Smoothing::wavelet,
+                                   processes::median_steps(settings));
+        return processes::compressed(input, parameters, sums, context.part(reached, 1.0));
     }
-    processes::DeviceSums sums(device, size, settings.layers,
-                               processes::has_special_values(input, processes::quiet(context)));
+    processes::DeviceSums sums(device, size, settings.layers, masks,
+                               processes::median_steps(settings));
     return processes::compressed(input, parameters, sums, context);
 }
 

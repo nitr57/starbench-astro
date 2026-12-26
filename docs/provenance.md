@@ -81,6 +81,14 @@ rules apply to maintainers, contributors and to any tools used to write code.
   bitonic sorting network (K. E. Batcher, AFIPS Spring Joint Computer Conference (1968), 307-314)
   and counters in bit planes with carry-save adders. No implementation was read for it, and no
   code was taken.
+- The medians of radius 1, 2 and 4 on a GPU device (`engine/src/multiscale/small_disc_median.comp`,
+  `selection_network` in `median_device.cpp`) are selected in registers by the forgetful selection
+  of G. Perrot, S. Domas and R. Couturier, "Fine-tuned high-speed implementation of a GPU-based
+  median filter", Journal of Signal Processing Systems 75 (2014), 185-190: hold a little more than
+  half of the samples, drop the least and the greatest, take in the next one. The order of the
+  comparisons within a round and the selection of a 64-bit number in two passes of 32 bits are
+  Starbench's own. It is written from the description of the method; no implementation was read,
+  and no code was taken.
 - Dark Structure Enhancement (`engine/src/processes/dark_structure_enhancement.cpp`) is written
   from the idea of deepening the negative coefficients of middle scales and from the literature:
   the starlet and the multiscale median transform after J.-L. Starck, F. Murtagh and A. Bijaoui

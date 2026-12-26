@@ -201,9 +201,11 @@ superbias keeps its planes as 32-bit floats.
 For Dark Structure Enhancement, Multiscale Detail and Dynamic Range Compression a GPU device computes the
 disc medians of radius 8, 16, 32 and 64, with the bits of the CPU (`tests/median_gpu_test.cpp`). It counts
 the rank of every median from the samples of the disc themselves, so these medians are exact too. Below
-radius 8 copying the image to the device and back takes as long as the medians on the CPU. Above 64 the
-kernel would need more memory for each work group than devices offer. These medians, and those of the other
-processes and of Masters, stay on the CPU. [GPU](../developer/gpu.md#medians-of-discs) describes the kernel.
+radius 8 copying the image to the device and back takes as long as the medians on the CPU. Dynamic Range
+Compression keeps its planes on the device and computes the medians of radius 1, 2 and 4 there as well, by
+comparing all samples of the disc. Above 64 the kernel would need more memory for each work group than
+devices offer. These medians, and those of the other processes and of Masters, stay on the CPU.
+[GPU](../developer/gpu.md#medians-of-discs) describes the kernels.
 
 ## Sources
 
@@ -221,3 +223,6 @@ processes and of Masters, stay on the CPU. [GPU](../developer/gpu.md#medians-of-
   filtering is equivalent to sorting", arXiv:1406.1717 (2014); S. Perreault and P. Hebert, "Median
   filtering in constant time", IEEE Transactions on Image Processing 16 (2007), 2389-2394. Used for:
   computing the disc medians quickly; they do not change the result.
+- G. Perrot, S. Domas and R. Couturier, "Fine-tuned high-speed implementation of a GPU-based median
+  filter", Journal of Signal Processing Systems 75 (2014), 185-190. Used for: selecting the medians of
+  radius 1, 2 and 4 on a GPU device; it does not change the result.
