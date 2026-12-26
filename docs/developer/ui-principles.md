@@ -698,6 +698,9 @@ told by its size and ring, so the accent is kept there.
   the code and of the command line, `--no-series`, not of the windows), "persistent" (sounds like
   a setting that is kept) and "fixed-pattern" (a term of sensor makers that also covers the
   offsets of Line Pattern).
+- **Line Profile** (German: "Helligkeitsprofil") is the window that shows the values along a line.
+  The German name says what is shown, since "Linienprofil" also means the profile of a spectral
+  line.
 
 ## Windows and panels
 
@@ -705,9 +708,9 @@ told by its size and ring, so the accent is kept there.
   can be open at once, they do not dock, and they can lie over the workspace, beside the main
   window or on another screen. The other tool windows that are no dialogs open the same way:
   Plate Solve, Combine Channels, Split Channels, Preprocessing, Calibration, Local Normalisation,
-  Integration, Statistics, Star Measurement, Aberration Inspector and the program log (Help ›
-  Show Program Log). Image
-  windows stay in the workspace, which is where the image is worked on. The panels and the tool
+  Integration, Statistics, Line Profile, Star Measurement, Aberration Inspector and the program
+  log (Help › Show Program Log). Image windows stay in the workspace, which is where the image is
+  worked on. The panels and the tool
   bars can leave the main window too.
 - An open process window that lies wholly within the visible workspace belongs to the workspace:
   it stacks with the image windows by activation, so that a click on an image brings the image in
@@ -763,8 +766,8 @@ told by its size and ring, so the accent is kept there.
   Normalisation, Integration and Drizzle Integration, which work on files, Plate Solve and Display
   Stretch are kept
   as icons from their windows too (below); the other commands with
-  windows of their own (the channel commands, Statistics, Star Measurement, Aberration
-  Inspector) cannot be kept as icons. The MCP tools
+  windows of their own (the channel commands, Statistics, Line Profile, Star Measurement,
+  Aberration Inspector) cannot be kept as icons. The MCP tools
   that apply processes open no windows.
 - An icon of Calibration, Cosmetic Correction, Debayer, Star Alignment, Local Normalisation,
   Integration or Drizzle Integration opens the one window of its command (a double-click, Enter,
@@ -1134,9 +1137,9 @@ told by its size and ring, so the accent is kept there.
 - Every row of the list can be dragged, and the status line says where the dragged row can be
   dropped: on Favourites; on the workspace, where a process, or a command that keeps its settings
   as icons, becomes a process icon with its defaults; on an image, where a process opens fixed on
-  that image and a command that acts on the active image (Plate Solve, Statistics, Star
-  Measurement, Aberration Inspector, Split Channels, Extract Luminance, Display Stretch) is opened
-  with that image made the active one. A place where the drop would do nothing refuses it.
+  that image and a command that acts on the active image (Plate Solve, Statistics, Line Profile,
+  Star Measurement, Aberration Inspector, Split Channels, Extract Luminance, Display Stretch) is
+  opened with that image made the active one. A place where the drop would do nothing refuses it.
 - Display Stretch, first in the group Stretch, is listed among the processes because it is looked
   for there, but it is a way of looking, not a step: its window, built like a process window and
   following the active image as one does, changes only how the image window shows the image, at
@@ -1241,6 +1244,17 @@ told by its size and ring, so the accent is kept there.
   and never goes into the image, its export or its history; while another window's preview shows
   the image in other coordinates, the marks and picking wait, and the status line says so.
   A measurement made on another layer or state of the image is grey, as one with other settings.
+- Line Profile (Process › Information) draws its line on the image it measures, white over black,
+  with a round handle at the start and a square one at the end. **Draw on Image** (German: "Im
+  Bild zeichnen") is a state as Pick on Image is, and the two end each other: one drag draws the
+  line and ends the state; measuring another image ends it too. Afterwards only a press within a few
+  screen pixels of the line or a handle is the line's, whichever tool is chosen; a shape in
+  progress, zoom and pan always come first. The line belongs to the window, not to the image: it
+  shows while the window does, is never saved or exported, and is put away when the size of the
+  image changes, with a word on how it comes back. A missing value is a gap in the curve, never a
+  0 and never bridged; the curves of red, green and blue are therefore solid and carry their
+  letters instead of a line pattern. Copy and Save never give values of an earlier line, width or
+  image: until the new ones are there they do nothing and the window says so.
 - The side panels give their space to their lists; what they explain about a row is said in its
   tooltip, not in a box below them. A message of a panel (an operation that failed) takes its
   room from the list, above the buttons, which stay where they are.
