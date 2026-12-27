@@ -69,6 +69,7 @@
 #include <starbench/process.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -377,18 +378,25 @@ class StarStretch final : public Process {
             constants.push_back(words.low);
             constants.push_back(words.high);
         }
-        // The kernel's own parameters, member for member as in star_stretch.comp.
-        struct KernelParameters {
-            std::uint32_t colour;
+        // The kernel is compiled for the settings, so that it holds only what they need, and has
+        // no parameters of its own beside the header.
+        const auto define = [](const char* name, bool on) {
+            return std::string("#define ") + name + (on ? " 1\n" : " 0\n");
         };
-        const std::vector<std::vector<std::byte>> blocks{
-            detail::tile_parameters(KernelParameters{.colour = curve.keeping > 0.0 ? 1U : 0U})};
+        const std::string defines =
+            define("STAR_COLOUR", curve.keeping > 0.0) +
+            define("STAR_HARDNESS", curve.hardness != 1.0) +
+            define("STAR_FALLOFF", curve.falloff > 0.0) +
+            define("STAR_MIXES", curve.keeping < 1.0 || curve.falloff > 0.0);
+        const std::array variants{detail::TilePass{.defines = defines}};
+        const std::vector<std::vector<std::byte>> blocks(1);
         const detail::TileKernel kernel{.name = "star_stretch",
                                         .source = kernels::star_stretch,
                                         .margin = 0,
                                         .passes = 1,
                                         .scratch_planes = 0,
-                                        .constants = constants};
+                                        .constants = constants,
+                                        .variants = variants};
         return detail::run_tile_kernel(input, kernel, blocks, context);
     }
 

@@ -12,11 +12,13 @@
 // of the floats (as in gpu/median.comp), then
 // the constants of the colour spaces as doubles (constant() below). One operation works on one
 // plane of the image, x and the floats (bound at 0, 3 and 6), or for a pixel's colour on three.
-// Each invocation takes every (groups x 64)-th sample from its own on.
+// The host compiles the kernel for each operation and the settings it needs (the defines below), so
+// that no compiler sees them all in one. An invocation takes the sample of its number, row after
+// row of the work groups; in extremes, every (groups x 64)-th sample from its own on.
 //
-// Operations (p.operation):
+// Operations (DRC_OPERATION):
 //   prepare   x = the sample clipped to 0..1, NaN if it is not finite; for a colour mode
-//             (p.mode), the pixel's lightness L* / 100 or intensity, NaN if any sample of the
+//             (DRC_MODE), the pixel's lightness L* / 100 or intensity, NaN if any sample of the
 //             pixel is not finite.
 //   keys      floats = y rounded to float, y = x or 1 - x (p.inverted): for the median of the
 //             pass's input, and of x.
@@ -31,7 +33,7 @@
 //             sample of the pixel is NaN.
 //   pass      x = the pass's result on y = x or 1 - x (p.inverted), with N from J and its
 //             extremes, the power y^(1 - overdrive), the midtones balance (p.balanced, p.midtone)
-//             and the lightness mask (p.lightness_mask: 1 weighted by y, 2 by the weight bound at
+//             and the lightness mask (DRC_LIGHTNESS_MASK: 1 weighted by y, 2 by the weight bound at
 //             1 where it is not NaN); NaN stays, and is the result where y has no such power or
 //             the balance is 0 / 0.
 //   finish    the image = the result: the amount, and for a colour mode or preserve hue the
@@ -72,6 +74,25 @@
 
 #version 450
 
+// What this compilation of the kernel is for: the operation (the numbers below), the colour mode
+// (MODE_CHANNELS and so on), the lightness mask of the pass, whether finish preserves the hue,
+// and whether the exponent 1 - overdrive of a pass is neither 0 nor 1.
+#ifndef DRC_OPERATION
+#define DRC_OPERATION 5
+#endif
+#ifndef DRC_MODE
+#define DRC_MODE 0
+#endif
+#ifndef DRC_LIGHTNESS_MASK
+#define DRC_LIGHTNESS_MASK 0
+#endif
+#ifndef DRC_PRESERVE_HUE
+#define DRC_PRESERVE_HUE 1
+#endif
+#ifndef DRC_POWER
+#define DRC_POWER 1
+#endif
+
 #extension GL_EXT_spirv_intrinsics : require
 
 // RoundingModeRTE (execution mode 4462, capability 4467) for 64-bit floats.
@@ -89,13 +110,9 @@ layout(std430, set = 0, binding = 6) buffer Floats { uint float_words[]; };
 layout(std430, set = 0, binding = 7) buffer Values { uint values[]; };
 
 layout(push_constant) uniform Parameters {
-    uint operation;
     uint count;
-    uint mode;
     uint inverted;
-    uint lightness_mask;
     uint balanced;
-    uint preserve_hue;
     uint exponent_low;
     uint exponent_high;
     uint midtone_low;
@@ -110,23 +127,23 @@ layout(push_constant) uniform Parameters {
     uint centre_high;
 } p;
 
-const uint operation_prepare = 0u;
-const uint operation_keys = 1u;
-const uint operation_clear = 2u;
-const uint operation_extremes = 3u;
-const uint operation_pass = 4u;
-const uint operation_finish = 5u;
-const uint operation_results = 6u;
-const uint operation_ratio = 7u;
-const uint operation_spread = 8u;
-const uint operation_fine = 9u;
-const uint operation_broad = 10u;
-const uint operation_stretch = 11u;
-const uint operation_weights = 12u;
+#define OPERATION_PREPARE 0
+#define OPERATION_KEYS 1
+#define OPERATION_CLEAR 2
+#define OPERATION_EXTREMES 3
+#define OPERATION_PASS 4
+#define OPERATION_FINISH 5
+#define OPERATION_RESULTS 6
+#define OPERATION_RATIO 7
+#define OPERATION_SPREAD 8
+#define OPERATION_FINE 9
+#define OPERATION_BROAD 10
+#define OPERATION_STRETCH 11
+#define OPERATION_WEIGHTS 12
 
-const uint mode_channels = 0u;
-const uint mode_lightness = 1u;
-const uint mode_intensity = 2u;
+#define MODE_CHANNELS 0
+#define MODE_LIGHTNESS 1
+#define MODE_INTENSITY 2
 
 const uint group_size = 64u;
 
@@ -331,13 +348,20 @@ dvec2 dd_log(double y) {
     dvec2 s = dd_divide(dvec2(numerator, 0.0lf), two_sum(m, 1.0lf));
     dvec2 t = dd_multiply(s, s);
     precise double tail_sum = packDouble2x32(log_terms[13].xy);
-    for (int n = 12; n >= 3; --n) {
-        tail_sum = tail_sum * t.x + packDouble2x32(log_terms[n].xy);
-    }
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[12].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[11].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[10].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[9].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[8].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[7].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[6].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[5].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[4].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[3].xy);
     dvec2 series = dvec2(tail_sum, 0.0lf);
-    for (int n = 2; n >= 0; --n) {
-        series = dd_add(dd_multiply(series, t), dd_constant(log_terms[n]));
-    }
+    series = dd_add(dd_multiply(series, t), dd_constant(log_terms[2]));
+    series = dd_add(dd_multiply(series, t), dd_constant(log_terms[1]));
+    series = dd_add(dd_multiply(series, t), dd_constant(log_terms[0]));
     dvec2 half_log = dd_multiply(s, series);
     precise double head = 2.0lf * half_log.x;
     precise double tail = 2.0lf * half_log.y;
@@ -351,6 +375,13 @@ double scaled_by_power_of_two(double v, int k) {
     }
     precise double partly = v * packDouble2x32(uvec2(0u, uint(k + 1023 + 200) << 20u));
     return partly * packDouble2x32(uvec2(0u, uint(1023 - 200) << 20u));
+}
+
+// 2 e + e^2: expm1 of twice the argument from e = expm1 of it.
+dvec2 twice_plus_square(dvec2 e) {
+    precise double twice_head = 2.0lf * e.x;
+    precise double twice_tail = 2.0lf * e.y;
+    return dd_add(dvec2(twice_head, twice_tail), dd_multiply(e, e));
 }
 
 // e^w, rounded to double, for w up to about 700: w = k ln 2 + r with |r| <= ln(2) / 2, and
@@ -368,19 +399,21 @@ double dd_exp(dvec2 w) {
     precise double r_tail = r.y * 0.03125lf;
     r = dvec2(r_head, r_tail);
     precise double tail_sum = packDouble2x32(exp_terms[8].xy);
-    for (int n = 7; n >= 3; --n) {
-        tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[n].xy);
-    }
+    tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[7].xy);
+    tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[6].xy);
+    tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[5].xy);
+    tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[4].xy);
+    tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[3].xy);
     dvec2 series = dvec2(tail_sum, 0.0lf);
-    for (int n = 2; n >= 0; --n) {
-        series = dd_add(dd_multiply(series, r), dd_constant(exp_terms[n]));
-    }
+    series = dd_add(dd_multiply(series, r), dd_constant(exp_terms[2]));
+    series = dd_add(dd_multiply(series, r), dd_constant(exp_terms[1]));
+    series = dd_add(dd_multiply(series, r), dd_constant(exp_terms[0]));
     dvec2 e = dd_multiply(series, r);
-    for (int j = 0; j < 5; ++j) {
-        precise double twice_head = 2.0lf * e.x;
-        precise double twice_tail = 2.0lf * e.y;
-        e = dd_add(dvec2(twice_head, twice_tail), dd_multiply(e, e));
-    }
+    e = twice_plus_square(e);
+    e = twice_plus_square(e);
+    e = twice_plus_square(e);
+    e = twice_plus_square(e);
+    e = twice_plus_square(e);
     dvec2 result = dd_add(dvec2(1.0lf, 0.0lf), e);
     return scaled_by_power_of_two(result.x, int(k));
 }
@@ -584,21 +617,22 @@ double hue_weight(double range) {
 dvec3 with_hue_of(dvec3 before, dvec3 result) {
     dvec3 to = to_lab(result);
     precise double range = brightest(before) - darkest(before);
-    if (range <= hueless_range) {
-        return from_lab(dvec3(to.x, 0.0lf, 0.0lf));
+    dvec3 lab = dvec3(to.x, 0.0lf, 0.0lf);
+    if (range > hueless_range) {
+        dvec3 from = to_lab(before);
+        precise double chroma = hue_weight(range) * hypotenuse(to.y, to.z);
+        double from_chroma = hypotenuse(from.y, from.z);
+        double cosine = 1.0lf;
+        double sine = 0.0lf;
+        if (from_chroma > 0.0lf) {
+            cosine = divide(from.y, from_chroma);
+            sine = divide(from.z, from_chroma);
+        }
+        precise double a = chroma * cosine;
+        precise double b = chroma * sine;
+        lab = dvec3(to.x, a, b);
     }
-    dvec3 from = to_lab(before);
-    precise double chroma = hue_weight(range) * hypotenuse(to.y, to.z);
-    double from_chroma = hypotenuse(from.y, from.z);
-    double cosine = 1.0lf;
-    double sine = 0.0lf;
-    if (from_chroma > 0.0lf) {
-        cosine = divide(from.y, from_chroma);
-        sine = divide(from.z, from_chroma);
-    }
-    precise double a = chroma * cosine;
-    precise double b = chroma * sine;
-    return from_lab(dvec3(to.x, a, b));
+    return from_lab(lab);
 }
 
 // --- The operations ----------------------------------------------------------------------------
@@ -637,17 +671,19 @@ shared uint greatest_keys[64];
 // The input of plane i as the process treats it: the sample clipped, or the pixel's lightness or
 // intensity; NaN where it takes no part.
 double treated_input(uint i) {
-    if (p.mode == mode_channels) {
-        return clipped(red_words[i]);
-    }
+#if DRC_MODE == MODE_CHANNELS
+    return clipped(red_words[i]);
+#else
     dvec3 rgb = clipped_pixel(i);
     if (any_nan(rgb)) {
         return nan_value();
     }
-    if (p.mode == mode_lightness) {
-        return divide(to_lab(rgb).x, 100.0lf);
-    }
+#if DRC_MODE == MODE_LIGHTNESS
+    return divide(to_lab(rgb).x, 100.0lf);
+#else
     return hsl_lightness(rgb);
+#endif
+#endif
 }
 
 void prepare(uint i) { set_first(i, treated_input(i)); }
@@ -684,52 +720,52 @@ double spread_of(uint i, double value, double least, double greatest) {
 void correct(uint i) {
     double value = first_value(i);
     if (is_nan(value)) {
-        if (p.operation == operation_ratio || p.operation == operation_spread) {
-            float_words[i] = float_bits(value);
-        }
+#if DRC_OPERATION == OPERATION_RATIO || DRC_OPERATION == OPERATION_SPREAD
+        float_words[i] = float_bits(value);
+#endif
         return;
     }
-    if (p.operation == operation_ratio) {
-        float_words[i] = float_bits(ratio_of(i, value));
-        return;
-    }
+#if DRC_OPERATION == OPERATION_RATIO
+    float_words[i] = float_bits(ratio_of(i, value));
+#else
     double least;
     double greatest;
     bool found = extremes_of_floats(least, greatest);
-    double strength = double_of(p.strength_low, p.strength_high);
-    if (p.operation == operation_spread) {
-        float_words[i] = float_bits(found && greatest > least
-                                        ? spread_of(i, value, least, greatest)
-                                        : 0.0lf);
-    } else if (p.operation == operation_fine) {
-        if (found && greatest > least) {
-            double centre = double_of(p.centre_low, p.centre_high);
-            precise double change = spread_of(i, value, least, greatest) - centre;
-            precise double result = value - strength * change;
-            set_first(i, result);
-        }
-    } else if (p.operation == operation_broad) {
-        if (found) {
-            precise double below = 1.0lf;
-            if (greatest > least) {
-                precise double above = float_value(float_words[i]) - least;
-                precise double range = greatest - least;
-                below = 1.0lf - divide(above, range);
-            }
-            precise double result = value + strength * below;
-            set_first(i, result);
-        }
-    } else if (p.operation == operation_stretch) {
-        if (found && (least < 0.0lf || greatest > 1.0lf)) {
-            double result = value;
-            if (greatest > least) {
-                precise double above = value - least;
-                precise double range = greatest - least;
-                result = divide(above, range);
-            }
-            set_first(i, clamped(result));
-        }
+#if DRC_OPERATION == OPERATION_SPREAD
+    float_words[i] =
+        float_bits(found && greatest > least ? spread_of(i, value, least, greatest) : 0.0lf);
+#elif DRC_OPERATION == OPERATION_FINE
+    if (found && greatest > least) {
+        double strength = double_of(p.strength_low, p.strength_high);
+        double centre = double_of(p.centre_low, p.centre_high);
+        precise double change = spread_of(i, value, least, greatest) - centre;
+        precise double result = value - strength * change;
+        set_first(i, result);
     }
+#elif DRC_OPERATION == OPERATION_BROAD
+    if (found) {
+        double strength = double_of(p.strength_low, p.strength_high);
+        precise double below = 1.0lf;
+        if (greatest > least) {
+            precise double above = float_value(float_words[i]) - least;
+            precise double range = greatest - least;
+            below = 1.0lf - divide(above, range);
+        }
+        precise double result = value + strength * below;
+        set_first(i, result);
+    }
+#else
+    if (found && (least < 0.0lf || greatest > 1.0lf)) {
+        double result = value;
+        if (greatest > least) {
+            precise double above = value - least;
+            precise double range = greatest - least;
+            result = divide(above, range);
+        }
+        set_first(i, clamped(result));
+    }
+#endif
+#endif
 }
 
 // The pass's result z = y^(1 - overdrive) N of sample i, before the balance and the mask. NaN where
@@ -752,7 +788,11 @@ double pass_value(uint i, double y) {
     if (y < 0.0lf && exponent.x > 0.0lf && exponent.x < 1.0lf) {
         return nan_value();
     }
+#if DRC_POWER
     precise double z = power(y, exponent) * normalised;
+#else
+    precise double z = (exponent.x == 1.0lf ? y : 1.0lf) * normalised;
+#endif
     return z;
 }
 
@@ -785,14 +825,14 @@ void pass(uint i) {
             return;
         }
     }
-    if (p.lightness_mask != 0u) {
-        double weight = y;
-        if (p.lightness_mask == 2u) {
-            double pixel_weight = weight_value(i);
-            weight = is_nan(pixel_weight) ? y : pixel_weight;
-        }
-        z = y + weight * (z - y);
-    }
+#if DRC_LIGHTNESS_MASK
+    double weight = y;
+#if DRC_LIGHTNESS_MASK == 2
+    double pixel_weight = weight_value(i);
+    weight = is_nan(pixel_weight) ? y : pixel_weight;
+#endif
+    z = y + weight * (z - y);
+#endif
     precise double result = p.inverted != 0u ? 1.0lf - z : z;
     set_first(i, result);
 }
@@ -810,103 +850,104 @@ void weights(uint i) {
 }
 
 void finish(uint i) {
-    if (p.mode == mode_channels && p.preserve_hue == 0u) {
-        double v = first_value(i);
-        if (!is_nan(v)) {
-            red_words[i] = float_bits(finished(v, clipped(red_words[i])));
-        }
-        return;
+#if DRC_MODE == MODE_CHANNELS && !DRC_PRESERVE_HUE
+    double v = first_value(i);
+    if (!is_nan(v)) {
+        red_words[i] = float_bits(finished(v, clipped(red_words[i])));
     }
-    if (p.mode == mode_channels) {
-        dvec3 v = dvec3(first_value(i), second_value(i), third_value(i));
-        dvec3 base = clipped_pixel(i);
-        dvec3 result;
-        for (uint c = 0u; c < 3u; ++c) {
-            result[c] = is_nan(v[c]) ? v[c] : finished(v[c], base[c]);
-        }
-        if (!any_nan(v)) {
-            result = with_hue_of(base, result);
-        }
-        if (!is_nan(v.x)) {
-            red_words[i] = float_bits(result.x);
-        }
-        if (!is_nan(v.y)) {
-            green_words[i] = float_bits(result.y);
-        }
-        if (!is_nan(v.z)) {
-            blue_words[i] = float_bits(result.z);
-        }
-        return;
+#elif DRC_MODE == MODE_CHANNELS
+    dvec3 v = dvec3(first_value(i), second_value(i), third_value(i));
+    dvec3 base = clipped_pixel(i);
+    dvec3 result;
+    for (uint c = 0u; c < 3u; ++c) {
+        result[c] = is_nan(v[c]) ? v[c] : finished(v[c], base[c]);
     }
+    if (!any_nan(v)) {
+        result = with_hue_of(base, result);
+    }
+    if (!is_nan(v.x)) {
+        red_words[i] = float_bits(result.x);
+    }
+    if (!is_nan(v.y)) {
+        green_words[i] = float_bits(result.y);
+    }
+    if (!is_nan(v.z)) {
+        blue_words[i] = float_bits(result.z);
+    }
+#else
     double v = first_value(i);
     if (is_nan(v)) {
         return;
     }
     dvec3 rgb = clipped_pixel(i);
     dvec3 result;
-    if (p.mode == mode_lightness) {
-        dvec3 lab = to_lab(rgb);
-        double treated = finished(v, divide(lab.x, 100.0lf));
-        precise double lightness = 100.0lf * treated;
-        result = from_lab(dvec3(lightness, lab.y, lab.z));
-    } else {
-        result = with_hsl_lightness(rgb, finished(v, hsl_lightness(rgb)));
-    }
+#if DRC_MODE == MODE_LIGHTNESS
+    dvec3 lab = to_lab(rgb);
+    double treated = finished(v, divide(lab.x, 100.0lf));
+    precise double lightness = 100.0lf * treated;
+    result = from_lab(dvec3(lightness, lab.y, lab.z));
+#else
+    result = with_hsl_lightness(rgb, finished(v, hsl_lightness(rgb)));
+#endif
     red_words[i] = float_bits(result.x);
     green_words[i] = float_bits(result.y);
     blue_words[i] = float_bits(result.z);
+#endif
 }
 
 void main() {
+#if DRC_OPERATION == OPERATION_CLEAR
+    if (gl_GlobalInvocationID.x == 0u) {
+        values[0] = 0xFFFFFFFFu;
+        values[1] = 0u;
+    }
+#elif DRC_OPERATION == OPERATION_EXTREMES
     uint local = gl_LocalInvocationID.x;
     uint stride = gl_NumWorkGroups.x * group_size;
-    if (p.operation == operation_clear) {
-        if (gl_GlobalInvocationID.x == 0u) {
-            values[0] = 0xFFFFFFFFu;
-            values[1] = 0u;
-        }
-    } else if (p.operation == operation_extremes) {
-        uint least = 0xFFFFFFFFu;
-        uint greatest = 0u;
-        for (uint i = gl_GlobalInvocationID.x; i < p.count; i += stride) {
-            if (!is_nan(first_value(i))) {
-                uint key = key_of(float_words[i]);
-                least = min(least, key);
-                greatest = max(greatest, key);
-            }
-        }
-        least_keys[local] = least;
-        greatest_keys[local] = greatest;
-        barrier();
-        for (uint half_size = group_size / 2u; half_size > 0u; half_size /= 2u) {
-            if (local < half_size) {
-                least_keys[local] = min(least_keys[local], least_keys[local + half_size]);
-                greatest_keys[local] = max(greatest_keys[local], greatest_keys[local + half_size]);
-            }
-            barrier();
-        }
-        if (local == 0u && least_keys[0] != 0xFFFFFFFFu) {
-            atomicMin(values[0], least_keys[0]);
-            atomicMax(values[1], greatest_keys[0]);
-        }
-    } else {
-        for (uint i = gl_GlobalInvocationID.x; i < p.count; i += stride) {
-            if (p.operation == operation_prepare) {
-                prepare(i);
-            } else if (p.operation == operation_keys) {
-                float_words[i] = float_bits(pass_input(first_value(i)));
-            } else if (p.operation == operation_results) {
-                double value = first_value(i);
-                red_words[i] = float_bits(is_nan(value) ? value : pass_value(i, pass_input(value)));
-            } else if (p.operation == operation_pass) {
-                pass(i);
-            } else if (p.operation == operation_weights) {
-                weights(i);
-            } else if (p.operation == operation_finish) {
-                finish(i);
-            } else {
-                correct(i);
-            }
+    uint least = 0xFFFFFFFFu;
+    uint greatest = 0u;
+    for (uint i = gl_GlobalInvocationID.x; i < p.count; i += stride) {
+        if (!is_nan(first_value(i))) {
+            uint key = key_of(float_words[i]);
+            least = min(least, key);
+            greatest = max(greatest, key);
         }
     }
+    least_keys[local] = least;
+    greatest_keys[local] = greatest;
+    barrier();
+    for (uint half_size = group_size / 2u; half_size > 0u; half_size /= 2u) {
+        if (local < half_size) {
+            least_keys[local] = min(least_keys[local], least_keys[local + half_size]);
+            greatest_keys[local] = max(greatest_keys[local], greatest_keys[local + half_size]);
+        }
+        barrier();
+    }
+    if (local == 0u && least_keys[0] != 0xFFFFFFFFu) {
+        atomicMin(values[0], least_keys[0]);
+        atomicMax(values[1], greatest_keys[0]);
+    }
+#else
+    // No loop over the samples here: it would hold all of the 64-bit arithmetic.
+    uint i = gl_GlobalInvocationID.y * gl_NumWorkGroups.x * group_size + gl_GlobalInvocationID.x;
+    if (i >= p.count) {
+        return;
+    }
+#if DRC_OPERATION == OPERATION_PREPARE
+    prepare(i);
+#elif DRC_OPERATION == OPERATION_KEYS
+    float_words[i] = float_bits(pass_input(first_value(i)));
+#elif DRC_OPERATION == OPERATION_RESULTS
+    double value = first_value(i);
+    red_words[i] = float_bits(is_nan(value) ? value : pass_value(i, pass_input(value)));
+#elif DRC_OPERATION == OPERATION_PASS
+    pass(i);
+#elif DRC_OPERATION == OPERATION_WEIGHTS
+    weights(i);
+#elif DRC_OPERATION == OPERATION_FINISH
+    finish(i);
+#else
+    correct(i);
+#endif
+#endif
 }

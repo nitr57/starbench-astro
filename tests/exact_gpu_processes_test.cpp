@@ -37,6 +37,7 @@
 #include <starbench/mask_brush.h>
 #include <starbench/process.h>
 
+#include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_exception.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -1371,70 +1372,74 @@ TEST_CASE("the fast GPU unsharp mask and wavelet sharpening blend on the guard's
     });
 }
 
-TEST_CASE("the GPU unsharp mask with its rules gives the CPU's bits for every tiling",
-          "[unsharp_mask][gpu]") {
+// One part for each of the settings, which can run at the same time: the smallest limit makes
+// thousands of tiles, and each operation of a tile is a submission of its own.
+TEMPLATE_TEST_CASE_SIG("the GPU unsharp mask with its rules gives the CPU's bits for every tiling",
+                       "[unsharp_mask][gpu]", ((std::size_t Part), Part), 0, 1, 2, 3, 4) {
     // Images of 2 m + 4 by 2 m + 3 pixels for the margin m of the settings on three channels,
     // a little larger than a tile of one-pixel core with its margins (2 m + 1), so that each
     // limit but 0 splits them (checked): into strips, into 2 x 2 tiles, and at the smallest
     // limit into tiles whose inner cores have one pixel. An RGB image with stars and special
     // values, four channels, and an RGB image with a channel without any finite sample.
     const Process& sharpen = process("unsharp_mask");
+    const std::array all_settings{
+        UnsharpCase{.radius = 1.5, .amount = 1.0, .deringing = 1.0, .protection = 1.0},
+        UnsharpCase{.radius = 1.5,
+                    .amount = 2.0,
+                    .deringing = 0.4,
+                    .protection = 0.5,
+                    .colour = "brightness"},
+        UnsharpCase{.radius = 4.1, .amount = 0.7, .threshold = 0.002, .deringing = 1.0},
+        UnsharpCase{.radius = 4.1, .amount = 0.7, .protection = 1.0},
+        UnsharpCase{.radius = 3.5,
+                    .amount = 1.0,
+                    .deringing = 1.0,
+                    .protection = 1.0,
+                    .colour = "brightness"},
+    };
+    STATIC_REQUIRE(Part < std::tuple_size_v<decltype(all_settings)>);
+    const UnsharpCase& settings = all_settings[Part];
     std::size_t cases = 0;
     on_each_float64_way([&](GpuDevice& device) {
-        for (const UnsharpCase& settings :
-             {UnsharpCase{.radius = 1.5, .amount = 1.0, .deringing = 1.0, .protection = 1.0},
-              UnsharpCase{.radius = 1.5,
-                          .amount = 2.0,
-                          .deringing = 0.4,
-                          .protection = 0.5,
-                          .colour = "brightness"},
-              UnsharpCase{.radius = 4.1, .amount = 0.7, .threshold = 0.002, .deringing = 1.0},
-              UnsharpCase{.radius = 4.1, .amount = 0.7, .protection = 1.0},
-              UnsharpCase{.radius = 3.5,
-                          .amount = 1.0,
-                          .deringing = 1.0,
-                          .protection = 1.0,
-                          .colour = "brightness"}}) {
-            const ParameterSet parameters = unsharp_parameters(sharpen, settings);
-            const std::size_t margin = unsharp_margin(settings, 3);
-            const std::size_t width = 2 * margin + 4;
-            const std::size_t height = 2 * margin + 3;
-            Image stars = smooth_image(width, height, 3, 31);
-            for (std::size_t c = 0; c < 3; ++c) {
-                // Bright compact objects for the openings, one of them saturated beyond 1, at
-                // the edges of the tiles and between them.
-                stars.at(10, 8, c) = 0.9F + 0.1F * static_cast<float>(c);
-                stars.at(margin + 1, margin, c) = 3.0F;
-                stars.at(margin + 2, margin + 2, c) = 0.8F;
-                stars.at(width - 3, height - 5, c) = -0.0F;
-            }
-            starbench::test::add_special_values(stars, 32);
-            Image four = smooth_image(width, height, 4, 33);
-            four.at(margin + 2, margin + 1, 1) = 2.5F;
-            starbench::test::add_special_values(four, 34);
-            Image dark = smooth_image(width, height, 3, 36);
-            for (float& sample : dark.plane(2)) {
-                sample = std::numeric_limits<float>::quiet_NaN();
-            }
-            const std::size_t smallest = (2 * margin + 1) * (2 * margin + 1);
-            // Every limit for the stars, the smallest for the others, which keeps the test short.
-            const std::vector<std::size_t> every{0, width * (2 * margin + 2),
-                                                 (2 * margin + 2) * (2 * margin + 2), smallest};
-            const std::vector<std::size_t> least{smallest};
-            for (const Image* image : {&stars, &four, &dark}) {
-                // The four channels' margin is no larger: Brightness only acts on three.
-                REQUIRE(unsharp_margin(settings, image->channels()) <= margin);
-                for (const std::size_t limit : image == &stars ? every : least) {
-                    CAPTURE(settings.radius, settings.deringing, settings.protection,
-                            settings.colour, image->width(), image->height(), image->channels(),
-                            margin, limit);
-                    starbench::detail::TileRunTimes times;
-                    starbench::detail::measure_tile_runs(&times);
-                    check_exact(sharpen, *image, parameters, device, limit);
-                    starbench::detail::measure_tile_runs(nullptr);
-                    CHECK((limit == 0) == (times.tiles == 1));
-                    ++cases;
-                }
+        const ParameterSet parameters = unsharp_parameters(sharpen, settings);
+        const std::size_t margin = unsharp_margin(settings, 3);
+        const std::size_t width = 2 * margin + 4;
+        const std::size_t height = 2 * margin + 3;
+        Image stars = smooth_image(width, height, 3, 31);
+        for (std::size_t c = 0; c < 3; ++c) {
+            // Bright compact objects for the openings, one of them saturated beyond 1, at
+            // the edges of the tiles and between them.
+            stars.at(10, 8, c) = 0.9F + 0.1F * static_cast<float>(c);
+            stars.at(margin + 1, margin, c) = 3.0F;
+            stars.at(margin + 2, margin + 2, c) = 0.8F;
+            stars.at(width - 3, height - 5, c) = -0.0F;
+        }
+        starbench::test::add_special_values(stars, 32);
+        Image four = smooth_image(width, height, 4, 33);
+        four.at(margin + 2, margin + 1, 1) = 2.5F;
+        starbench::test::add_special_values(four, 34);
+        Image dark = smooth_image(width, height, 3, 36);
+        for (float& sample : dark.plane(2)) {
+            sample = std::numeric_limits<float>::quiet_NaN();
+        }
+        const std::size_t smallest = (2 * margin + 1) * (2 * margin + 1);
+        // Every limit for the stars, the smallest for the others, which keeps the test short.
+        const std::vector<std::size_t> every{0, width * (2 * margin + 2),
+                                             (2 * margin + 2) * (2 * margin + 2), smallest};
+        const std::vector<std::size_t> least{smallest};
+        for (const Image* image : {&stars, &four, &dark}) {
+            // The four channels' margin is no larger: Brightness only acts on three.
+            REQUIRE(unsharp_margin(settings, image->channels()) <= margin);
+            for (const std::size_t limit : image == &stars ? every : least) {
+                CAPTURE(settings.radius, settings.deringing, settings.protection,
+                        settings.colour, image->width(), image->height(), image->channels(),
+                        margin, limit);
+                starbench::detail::TileRunTimes times;
+                starbench::detail::measure_tile_runs(&times);
+                check_exact(sharpen, *image, parameters, device, limit);
+                starbench::detail::measure_tile_runs(nullptr);
+                CHECK((limit == 0) == (times.tiles == 1));
+                ++cases;
             }
         }
     });

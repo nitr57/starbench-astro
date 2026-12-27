@@ -207,6 +207,13 @@ allows is split into runs with different origins. The passes before the last cov
 the last one covers the core. A pass can be compiled with `#define` lines of its own
 (`TileKernel::variants`).
 
+**Kernels compiled for their settings.** `unsharp_mask.comp`, `star_stretch.comp`,
+`arcsinh_stretch.comp` and `dynamic_range_compression_image.comp` hold more than one run needs. The
+host puts `#define` lines before them for the operation and the settings, and the compiler sees only
+that part, which shortens the first run while the driver has nothing cached. Loops of a fixed length
+in their logarithm and exponential are written out. A new operation or setting goes into the test of
+all variants in `tests/tiled_kernel_test.cpp`.
+
 ### Input that is on the device already
 
 A kernel of one pass without margin, scratch planes or constants of its own can take the whole image
@@ -419,11 +426,12 @@ a Fourier transform there.
 
 **Unsharp Mask with rules, fast wavelets** (`unsharp_mask.comp`, `unsharp_mask_fast.comp`,
 `wavelet_fast.comp`). The kernel is an interpreter. The host writes a list of operations into the
-constants (`engine/src/processes/unsharp_mask_gpu.cpp`, `engine/src/processes/wavelet_fast.cpp`), and
-pass number $k$ runs operation number $k$. In `unsharp_mask.comp` an operation covers only the part of
-the padded tile that later operations read. The margin is the longest chain of reaches that leads to a
-pixel of the result. The noise that the fast wavelets need is measured on the CPU as the reference
-measures it.
+constants (`engine/src/processes/unsharp_mask_gpu.cpp`, `engine/src/processes/wavelet_fast.cpp`),
+and pass number $k$ runs operation number $k$. `unsharp_mask.comp` is compiled for each operation on
+its own, so a tile takes one submission for each. In `unsharp_mask.comp` an operation covers only
+the part of the padded tile that later operations read. The margin is the longest chain of reaches
+that leads to a pixel of the result. The noise that the fast wavelets need is measured on the CPU as
+the reference measures it.
 
 **Convolution** (`convolution.comp`). The CPU has two ways, direct sums and a Fourier transform in
 tiles, which give different bits. So the device computes only where the CPU would sum directly for
@@ -676,7 +684,7 @@ continuous integration sets them on Linux.
 | Test | What it covers |
 |---|---|
 | `tests/gpu_test.cpp` | the interface: devices, transfers, the rules for kernels, sequences, threads, lifetimes |
-| `tests/tile_plan_test.cpp`, `tests/tiled_kernel_test.cpp` | plans; margins, passes, chains, memory allowance and reservations, progress, cancellation; that every shipped kernel compiles |
+| `tests/tile_plan_test.cpp`, `tests/tiled_kernel_test.cpp` | plans; margins, passes, chains, memory allowance and reservations, progress, cancellation; that every shipped kernel compiles, and every variant of those compiled for their settings |
 | `tests/float64_gpu_test.cpp` | each `f64_` operation in each way against the CPU, and the self-test |
 | `tests/spirv_float_controls_test.cpp` | the float controls in the compiled module, and whether each kernel divides as declared; needs no device |
 | `tests/exact_gpu_processes_test.cpp` | the bits of reference paths with a tolerance of 0 |

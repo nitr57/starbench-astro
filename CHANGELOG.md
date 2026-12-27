@@ -5,6 +5,15 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [Unreleased]
+
+### Changed
+
+- Dynamic Range Compression, Unsharp Mask with Deringing or Star protection, Star Stretch and
+  Arcsinh Stretch prepare only the parts of their computation on the graphics card that the
+  settings need. Their first use after an installation or a new graphics driver takes less time,
+  most of all for Dynamic Range Compression. The results are the same.
+
 ## [0.2.7] - 2026-12-27
 
 ### Added
