@@ -446,11 +446,12 @@ channels stay on the CPU. The mean of three channels is corrected from a product
 whose bound passes `fast_masked_marked_bound` is marked, and the CPU computes it again. One channel of
 few values takes a table on the CPU before any device (`engine/src/processes/masked_steps_table.h`).
 
-**Curves** (`curves.comp`). One run for all curves of a step; each works on the float result of the one
-before, as on the CPU. A step with a curve in L\*a\*b\* or HSV runs on the CPU as a whole. A tone range is
-mixed in the kernel, unless the range is read from the lightness, blurred or
-painted; otherwise the CPU mixes. `curves_fast.comp` takes one curve that acts on every channel alike
-and stays within the limits of its error analysis.
+**Curves** (`curves.comp`). One pass for each curve; each works on the float result of the one before,
+as on the CPU. The kernel does not loop over the curves of a step: with that loop, Curves hung on the
+graphics card of a computer with Windows. A step with a curve in L\*a\*b\* or HSV runs on the CPU as a
+whole. A tone range is mixed in the kernel for a step of one curve, unless the range is read from the
+lightness, blurred or painted; otherwise the CPU mixes. `curves_fast.comp` takes one curve that acts on
+every channel alike and stays within the limits of its error analysis.
 
 **Detail-Preserving Stretch** (`detail_preserving_stretch.comp`). Two passes, and two more for each
 layer, over tiles whose margin grows with the layers (`adaptive_stretch_margin`).

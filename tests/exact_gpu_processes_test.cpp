@@ -440,7 +440,7 @@ TEST_CASE("the GPU curves give the CPU's bits for several curves in one step", "
         unsigned seed = 101;
         for (const char* interpolation : {"monotone", "akima", "spline", "linear"}) {
             for (std::size_t i = 0; i + 2 < shapes.size(); ++i) {
-                // The channels, RGB and the luminance run on the GPU in one run; a
+                // The channels, RGB and the luminance run on the GPU, one pass per curve; a
                 // curve of L*a*b* or HSV beside them sends the step to the CPU.
                 ParameterSet parameters = curves.default_parameters();
                 parameters.set("interpolation", std::string(interpolation));
@@ -577,7 +577,7 @@ TEST_CASE("the GPU curves limited to a range give the CPU's bits", "[curves][gpu
                     }
                     check_exact(curves, colour_pixels(seed++), parameters, device);
                 }
-                // Several curves in one run, mixed in the same way.
+                // Several curves, in several passes, mixed with the input after the last.
                 ParameterSet several = curves.default_parameters();
                 several.set("points", points);
                 several.set("points_green", PointList{{0.0, 0.0}, {0.5, 0.7}, {1.0, 1.0}});
