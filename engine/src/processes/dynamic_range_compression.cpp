@@ -276,6 +276,7 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -2128,13 +2129,9 @@ enum class ImageOperation : std::uint32_t {
 
 /// That kernel's parameters, member for member; a double as its low and its high word.
 struct ImageParameters {
-    std::uint32_t operation = 0;
     std::uint32_t count = 0;
-    std::uint32_t mode = 0;
     std::uint32_t inverted = 0;
-    std::uint32_t lightness_mask = 0;
     std::uint32_t balanced = 0;
-    std::uint32_t preserve_hue = 0;
     std::uint32_t exponent_low = 0;
     std::uint32_t exponent_high = 0;
     std::uint32_t midtone_low = 0;
@@ -2209,8 +2206,6 @@ std::optional<Image> whole_image_on_device(GpuDevice& device, const Image& input
     std::vector<bool> masked = planes_with_special_values(input, treatment, quiet(context));
     const bool masks = std::any_of(masked.begin(), masked.end(), [](bool m) { return m; });
 
-    const GpuKernel kernel = detail::create_tile_kernel(device, "dynamic_range_compression_image",
-                                                        kernels::dynamic_range_compression_image);
     DeviceSmoothing smoothing(device, size, settings.layers, masks, median_steps(settings));
     std::vector<GpuBuffer> image;
     std::vector<GpuBuffer> x;
@@ -2266,28 +2261,54 @@ std::optional<Image> whole_image_on_device(GpuDevice& device, const Image& input
 
     ImageParameters common;
     common.count = static_cast<std::uint32_t>(count);
-    common.mode = treatment.colour == Colour::lightness   ? 1U
-                  : treatment.colour == Colour::intensity ? 2U
-                                                          : 0U;
     // The lightness mask weights by y (1), or in RGB by the pixel's lightness (2), which the
     // operation weights leaves in the smoothing's input plane once the medians are taken.
     const bool weighted = lightness_weighted(treatment.colour, planes, settings);
-    common.lightness_mask = weighted ? 2 : settings.lightness_mask ? 1 : 0;
-    common.preserve_hue = treatment.preserve_hue ? 1 : 0;
     set_double(common.exponent_low, common.exponent_high, 1.0 - settings.overdrive);
     set_double(common.amount_low, common.amount_high, settings.amount);
     const std::uint32_t groups =
         std::min({gpu_group_count(count, group_width), device.info().max_work_groups[0], 65535U});
-    const auto run = [&](ImageOperation operation, ImageParameters kernel_parameters,
+    // Rows of groups: each sample has its own invocation. The operation extremes takes the samples
+    // beyond the first row in a loop, so that few groups change the two keys that all share.
+    const auto group_rows = static_cast<std::uint32_t>(
+        (count + std::size_t{groups} * group_width - 1) / (std::size_t{groups} * group_width));
+    // The kernel of each operation, compiled for it and these settings when it is first needed,
+    // so that no compiler sees the whole of the source, with its 64-bit arithmetic, in one kernel.
+    std::map<ImageOperation, GpuKernel> compiled;
+    const auto kernel_for = [&](ImageOperation operation) -> const GpuKernel& {
+        const auto found = compiled.find(operation);
+        if (found != compiled.end()) {
+            return found->second;
+        }
+        std::string defines;
+        const auto define = [&defines](const char* name, std::uint32_t value) {
+            defines += std::string("#define ") + name + " " + std::to_string(value) + "\n";
+        };
+        define("DRC_OPERATION", static_cast<std::uint32_t>(operation));
+        define("DRC_MODE", treatment.colour == Colour::lightness   ? 1U
+                           : treatment.colour == Colour::intensity ? 2U
+                                                                   : 0U);
+        define("DRC_LIGHTNESS_MASK", weighted ? 2U : settings.lightness_mask ? 1U : 0U);
+        define("DRC_PRESERVE_HUE", treatment.preserve_hue ? 1U : 0U);
+        define("DRC_POWER", settings.overdrive > 0.0 && settings.overdrive < 1.0 ? 1U : 0U);
+        return compiled
+            .emplace(operation,
+                     detail::create_tile_kernel(device, "dynamic_range_compression_image",
+                                                kernels::dynamic_range_compression_image, defines))
+            .first->second;
+    };
+    const auto run = [&](ImageOperation operation, const ImageParameters& kernel_parameters,
                          std::array<GpuBuffer*, 8> buffers, std::uint32_t group_count) {
         // A cancelled run gives its memory back after the kernels submitted by then, which
         // reached and the smoothing wait for, not at the next progress report.
         if (context.cancel_requested()) {
             throw ProcessCancelled();
         }
-        kernel_parameters.operation = static_cast<std::uint32_t>(operation);
-        detail::submit_kernel(kernel, buffers, gpu_parameter_bytes(kernel_parameters),
-                              GpuWorkGroups{.x = group_count, .y = 1, .z = 1});
+        const bool single_row =
+            operation == ImageOperation::clear || operation == ImageOperation::extremes;
+        detail::submit_kernel(
+            kernel_for(operation), buffers, gpu_parameter_bytes(kernel_parameters),
+            GpuWorkGroups{.x = group_count, .y = single_row ? 1U : group_rows, .z = 1});
     };
     // The buffers of plane p: the plane of the image (in a colour mode: the three), x and the
     // floats of p.

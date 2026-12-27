@@ -43,6 +43,19 @@
 
 #version 450
 
+// The settings of the run, 1 or 0, which the host defines, so that the kernel holds only what they
+// need: the colour mode (Keep colour on, several channels) or each channel on its own; whether the
+// brightness is weighted rather than the mean of the channels; whether highlights turn white;
+// whether the colour-keeping result is mixed with the stretch of each channel; and whether the
+// share of that has a power (Shadow falloff above 0). Without them, everything is compiled.
+#ifndef ARCSINH_COLOUR
+#define ARCSINH_COLOUR 1
+#define ARCSINH_WEIGHTED 1
+#define ARCSINH_WHITENING 1
+#define ARCSINH_MIXES 1
+#define ARCSINH_FALLOFF 1
+#endif
+
 #extension GL_EXT_spirv_intrinsics : require
 
 // RoundingModeRTE (execution mode 4462, capability 4467) for 64-bit floats.
@@ -57,14 +70,6 @@ layout(std430, set = 0, binding = 2) readonly buffer Constants { uint constant_w
 
 layout(push_constant) uniform Parameters {
     STARBENCH_TILE_HEADER
-    // 1: the colour mode (Keep colour on, several channels); 0: each channel on its own.
-    uint colour;
-    // 1: the brightness is weighted; 0: it is the mean of the channels.
-    uint weighted;
-    // 1: highlights turn white.
-    uint whitening;
-    // 1: the colour-keeping result is mixed with the stretch of each channel.
-    uint mixes;
 } p;
 
 const uint strength_constant = 0u;
@@ -209,13 +214,20 @@ dvec2 dd_log(double y) {
     dvec2 s = dd_divide(dvec2(numerator, 0.0lf), two_sum(m, 1.0lf));
     dvec2 t = dd_multiply(s, s);
     precise double tail_sum = packDouble2x32(log_terms[13].xy);
-    for (int n = 12; n >= 3; --n) {
-        tail_sum = tail_sum * t.x + packDouble2x32(log_terms[n].xy);
-    }
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[12].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[11].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[10].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[9].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[8].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[7].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[6].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[5].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[4].xy);
+    tail_sum = tail_sum * t.x + packDouble2x32(log_terms[3].xy);
     dvec2 series = dvec2(tail_sum, 0.0lf);
-    for (int n = 2; n >= 0; --n) {
-        series = dd_add(dd_multiply(series, t), dd_constant(log_terms[n]));
-    }
+    series = dd_add(dd_multiply(series, t), dd_constant(log_terms[2]));
+    series = dd_add(dd_multiply(series, t), dd_constant(log_terms[1]));
+    series = dd_add(dd_multiply(series, t), dd_constant(log_terms[0]));
     dvec2 half_log = dd_multiply(s, series);
     precise double head = 2.0lf * half_log.x;
     precise double tail = 2.0lf * half_log.y;
@@ -231,6 +243,13 @@ double scaled_by_power_of_two(double v, int k) {
     return partly * packDouble2x32(uvec2(0u, uint(1023 - 200) << 20u));
 }
 
+// 2 e + e^2: expm1 of twice the argument from e = expm1 of it.
+dvec2 twice_plus_square(dvec2 e) {
+    precise double twice_head = 2.0lf * e.x;
+    precise double twice_tail = 2.0lf * e.y;
+    return dd_add(dvec2(twice_head, twice_tail), dd_multiply(e, e));
+}
+
 // e^w, rounded to double, for w up to about 700.
 double dd_exp(dvec2 w) {
     if (w.x < -745.2lf) {
@@ -243,19 +262,21 @@ double dd_exp(dvec2 w) {
     precise double r_tail = r.y * 0.03125lf;
     r = dvec2(r_head, r_tail);
     precise double tail_sum = packDouble2x32(exp_terms[8].xy);
-    for (int n = 7; n >= 3; --n) {
-        tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[n].xy);
-    }
+    tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[7].xy);
+    tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[6].xy);
+    tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[5].xy);
+    tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[4].xy);
+    tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[3].xy);
     dvec2 series = dvec2(tail_sum, 0.0lf);
-    for (int n = 2; n >= 0; --n) {
-        series = dd_add(dd_multiply(series, r), dd_constant(exp_terms[n]));
-    }
+    series = dd_add(dd_multiply(series, r), dd_constant(exp_terms[2]));
+    series = dd_add(dd_multiply(series, r), dd_constant(exp_terms[1]));
+    series = dd_add(dd_multiply(series, r), dd_constant(exp_terms[0]));
     dvec2 e = dd_multiply(series, r);
-    for (int j = 0; j < 5; ++j) {
-        precise double twice_head = 2.0lf * e.x;
-        precise double twice_tail = 2.0lf * e.y;
-        e = dd_add(dvec2(twice_head, twice_tail), dd_multiply(e, e));
-    }
+    e = twice_plus_square(e);
+    e = twice_plus_square(e);
+    e = twice_plus_square(e);
+    e = twice_plus_square(e);
+    e = twice_plus_square(e);
     dvec2 result = dd_add(dvec2(1.0lf, 0.0lf), e);
     return scaled_by_power_of_two(result.x, int(k));
 }
@@ -372,26 +393,30 @@ void stretch_pixel(uint x, uint y) {
         if (!valid[c]) {
             continue;
         }
-        if (p.weighted == 0u) {
-            sum = sum + values[c];
-        } else {
-            precise double weight = constant(weight_constants + c);
-            precise double term = weight * values[c];
-            sum = sum + term;
-            total = total + weight;
-        }
+#if ARCSINH_WEIGHTED
+        precise double weight = constant(weight_constants + c);
+        precise double term = weight * values[c];
+        sum = sum + term;
+        total = total + weight;
+#else
+        sum = sum + values[c];
+#endif
         ++count;
     }
     double intensity = 0.0lf;
     if (count > 0u) {
-        intensity = p.weighted == 0u ? divide(sum, double(count)) : divide(sum, total);
+#if ARCSINH_WEIGHTED
+        intensity = divide(sum, total);
+#else
+        intensity = divide(sum, double(count));
+#endif
     }
     double k = intensity > 0.0lf ? factor(intensity) : 0.0lf;
     precise double stretched = k * intensity;
     double white = 0.0lf;
-    if (p.whitening != 0u) {
-        white = stretched >= 1.0lf ? 1.0lf : power(stretched, constant(whitening_constant));
-    }
+#if ARCSINH_WHITENING
+    white = stretched >= 1.0lf ? 1.0lf : power(stretched, constant(whitening_constant));
+#endif
     precise double largest = 0.0lf;
     double results[4];
     for (uint c = 0u; c < channels; ++c) {
@@ -414,29 +439,29 @@ void stretch_pixel(uint x, uint y) {
             }
         }
     }
-    if (p.mixes != 0u) {
-        double amount = constant(amount_constant);
-        double falloff = constant(falloff_constant);
-        precise double share = amount;
-        if (falloff > 0.0lf) {
-            share = amount * power(stretched < 1.0lf ? stretched : 1.0lf, falloff);
-        }
-        if (share < 1.0lf) {
-            for (uint c = 0u; c < channels; ++c) {
-                if (!valid[c]) {
-                    continue;
-                }
-                double alone = curve(values[c] > 1.0lf ? 1.0lf : values[c]);
-                if (share > 0.0lf) {
-                    precise double kept = share * results[c];
-                    precise double rest = (1.0lf - share) * alone;
-                    results[c] = kept + rest;
-                } else {
-                    results[c] = alone;
-                }
+#if ARCSINH_MIXES
+    double amount = constant(amount_constant);
+    precise double share = amount;
+#if ARCSINH_FALLOFF
+    share = amount * power(stretched < 1.0lf ? stretched : 1.0lf,
+                           constant(falloff_constant));
+#endif
+    if (share < 1.0lf) {
+        for (uint c = 0u; c < channels; ++c) {
+            if (!valid[c]) {
+                continue;
+            }
+            double alone = curve(values[c] > 1.0lf ? 1.0lf : values[c]);
+            if (share > 0.0lf) {
+                precise double kept = share * results[c];
+                precise double rest = (1.0lf - share) * alone;
+                results[c] = kept + rest;
+            } else {
+                results[c] = alone;
             }
         }
     }
+#endif
     for (uint c = 0u; c < channels; ++c) {
         store(c, x, y, valid[c] ? float_bits(results[c]) : nan_bits);
     }
@@ -449,10 +474,12 @@ void main() {
     if (x >= p.core_width || y >= p.core_height || c >= p.tile_channels) {
         return;
     }
-    if (p.colour == 0u) {
-        stretch_sample(c, x, y);
-    } else if (c == 0u) {
+#if ARCSINH_COLOUR
+    if (c == 0u) {
         // One invocation per pixel computes all its channels.
         stretch_pixel(x, y);
     }
+#else
+    stretch_sample(c, x, y);
+#endif
 }

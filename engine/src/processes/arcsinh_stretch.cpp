@@ -762,25 +762,26 @@ class ArcsinhStretch final : public Process {
             constants.push_back(words.low);
             constants.push_back(words.high);
         }
-        // The kernel's own parameters, member for member as in arcsinh_stretch.comp.
-        struct KernelParameters {
-            std::uint32_t colour;
-            std::uint32_t weighted;
-            std::uint32_t whitening;
-            std::uint32_t mixes;
+        // The kernel is compiled for the settings, so that it holds only what they need, and has
+        // no parameters of its own beside the header.
+        const auto define = [](const char* name, bool on) {
+            return std::string("#define ") + name + (on ? " 1\n" : " 0\n");
         };
-        const KernelParameters kernel_parameters{.colour = colour ? 1U : 0U,
-                                                 .weighted = treatment.weights.empty() ? 0U : 1U,
-                                                 .whitening = treatment.whitening ? 1U : 0U,
-                                                 .mixes = treatment.mixes() ? 1U : 0U};
-        const std::vector<std::vector<std::byte>> blocks{
-            detail::tile_parameters(kernel_parameters)};
+        const std::string defines =
+            define("ARCSINH_COLOUR", colour) +
+            define("ARCSINH_WEIGHTED", !treatment.weights.empty()) +
+            define("ARCSINH_WHITENING", treatment.whitening.has_value()) +
+            define("ARCSINH_MIXES", treatment.mixes()) +
+            define("ARCSINH_FALLOFF", treatment.falloff > 0.0);
+        const std::array variants{detail::TilePass{.defines = defines}};
+        const std::vector<std::vector<std::byte>> blocks(1);
         const detail::TileKernel kernel{.name = "arcsinh_stretch",
                                         .source = kernels::arcsinh_stretch,
                                         .margin = 0,
                                         .passes = 1,
                                         .scratch_planes = 0,
-                                        .constants = constants};
+                                        .constants = constants,
+                                        .variants = variants};
         return detail::run_tile_kernel(input, kernel, blocks, rest);
     }
 

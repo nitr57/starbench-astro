@@ -78,6 +78,16 @@
 
 #version 450
 
+// The operation that this compilation of the kernel runs, and the rules (bit 0: deringing, bit 1:
+// star protection) of its final steps. The host defines both for each pass; without them the
+// kernel is the final operation with both rules.
+#ifndef UNSHARP_OPERATION
+#define UNSHARP_OPERATION 11
+#endif
+#ifndef UNSHARP_RULES
+#define UNSHARP_RULES 3
+#endif
+
 layout(local_size_x = 16, local_size_y = 8) in;
 
 layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
@@ -420,13 +430,18 @@ uvec2 sharpened_value(uvec2 original, uint domain, uint c, uint x, uint y) {
     uint weights_plane = word(5u);
     uvec2 blurred = f64_from_float(smoothed(word(4u), weights_plane, 0u, domain, c, x, y));
     uvec2 difference = f64_sub(original, blurred);
-    if ((p.rules & 2u) != 0u) {
+#if (UNSHARP_RULES & 2) != 0
+    {
         uvec2 part = f64_from_float(read_plane(word(8u), domain, c, x, y));
         uvec2 part_spread = f64_from_float(smoothed(word(9u), weights_plane, 0u, domain, c, x, y));
         difference = f64_sub(difference, f64_sub(part, part_spread));
     }
+#endif
     uvec2 value = with_difference(original, difference);
-    if ((p.rules & 1u) == 0u || !f64_less(value, original)) {
+#if (UNSHARP_RULES & 1) == 0
+    return value;
+#else
+    if (!f64_less(value, original)) {
         return value;
     }
     uvec2 compact_part = f64_from_float(read_plane(word(6u), domain, c, x, y));
@@ -439,6 +454,7 @@ uvec2 sharpened_value(uvec2 original, uint domain, uint c, uint x, uint y) {
     uvec2 undershoot = f64_less(uvec2(0u), shortfall) ? shortfall : uvec2(0u);
     return f64_min(original,
                    f64_add(value, f64_mul(uvec2(p.deringing_low, p.deringing_high), undershoot)));
+#endif
 }
 
 // I1 = (R + G + B) / 3 of to_opponent at the padded tile's pixel (x, y), in double.
@@ -505,46 +521,49 @@ void main() {
     uint x = p.dispatch_x + gl_GlobalInvocationID.x;
     uint y = p.dispatch_y + gl_GlobalInvocationID.y;
     uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
-    uint op = word(0u);
     uint domain = word(3u);
-    if (op == op_final || op == op_final_brightness) {
-        if (x >= p.core_width || y >= p.core_height) {
-            return;
-        }
-        uint tx = p.core_x + x;
-        uint ty = p.core_y + y;
-        output_bits[(c * p.core_height + y) * p.core_width + x] =
-            op == op_final ? final_each(domain, c, tx, ty) : final_brightness(domain, c, tx, ty);
+#if UNSHARP_OPERATION == 11 || UNSHARP_OPERATION == 12
+    if (x >= p.core_width || y >= p.core_height) {
         return;
     }
+    uint tx = p.core_x + x;
+    uint ty = p.core_y + y;
+    output_bits[(c * p.core_height + y) * p.core_width + x] =
+#if UNSHARP_OPERATION == 11
+        final_each(domain, c, tx, ty);
+#else
+        final_brightness(domain, c, tx, ty);
+#endif
+#else
     if (x >= p.tile_width || y >= p.tile_height || !in_region(x, y)) {
         return;
     }
     if ((domain & domain_first) != 0u && c != 0u) {
         return;
     }
-    if (op == op_brightness) {
-        write_plane(word(4u), domain, c, x, y, f64_to_float(brightness(x, y)));
-    } else if (op == op_rows) {
-        rows(domain, c, x, y);
-    } else if (op == op_columns) {
-        write_plane(word(6u), domain, c, x, y,
-                    smoothed(word(4u), word(5u), word(7u), domain, c, x, y));
-    } else if (op == op_extreme_rows) {
-        extreme_rows(domain, c, x, y);
-    } else if (op == op_extreme_columns) {
-        extreme_columns(domain, c, x, y);
-    } else if (op == op_spread_rows) {
-        spread(true, domain, c, x, y);
-    } else if (op == op_spread_columns) {
-        spread(false, domain, c, x, y);
-    } else if (op == op_compact) {
-        compact(domain, c, x, y);
-    } else if (op == op_share) {
-        share(domain, c, x, y);
-    } else if (op == op_held) {
-        held(domain, c, x, y);
-    } else if (op == op_value) {
-        value(domain, x, y);
-    }
+#if UNSHARP_OPERATION == 0
+    write_plane(word(4u), domain, c, x, y, f64_to_float(brightness(x, y)));
+#elif UNSHARP_OPERATION == 1
+    rows(domain, c, x, y);
+#elif UNSHARP_OPERATION == 2
+    write_plane(word(6u), domain, c, x, y,
+                smoothed(word(4u), word(5u), word(7u), domain, c, x, y));
+#elif UNSHARP_OPERATION == 3
+    extreme_rows(domain, c, x, y);
+#elif UNSHARP_OPERATION == 4
+    extreme_columns(domain, c, x, y);
+#elif UNSHARP_OPERATION == 5
+    spread(true, domain, c, x, y);
+#elif UNSHARP_OPERATION == 6
+    spread(false, domain, c, x, y);
+#elif UNSHARP_OPERATION == 7
+    compact(domain, c, x, y);
+#elif UNSHARP_OPERATION == 8
+    share(domain, c, x, y);
+#elif UNSHARP_OPERATION == 9
+    held(domain, c, x, y);
+#elif UNSHARP_OPERATION == 10
+    value(domain, x, y);
+#endif
+#endif
 }

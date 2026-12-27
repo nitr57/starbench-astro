@@ -184,6 +184,23 @@ class Program {
     }
 
     [[nodiscard]] std::size_t passes() const noexcept { return steps_.size(); }
+
+    /// The lines that compile unsharp_mask.comp for the operation of each pass. The final steps
+    /// alone depend on the rules.
+    [[nodiscard]] std::vector<std::string> defines(std::uint32_t rules) const {
+        std::vector<std::string> result;
+        result.reserve(steps_.size());
+        for (const Step& step : steps_) {
+            const auto operation = static_cast<Operation>(step.words[0]);
+            std::string lines = "#define UNSHARP_OPERATION " + std::to_string(step.words[0]) + "\n";
+            if (operation == Operation::value || operation == Operation::final) {
+                lines += "#define UNSHARP_RULES " + std::to_string(rules) + "\n";
+            }
+            result.push_back(std::move(lines));
+        }
+        return result;
+    }
+
     [[nodiscard]] std::size_t planes() const noexcept { return planes_; }
     [[nodiscard]] std::size_t margin() const noexcept { return margin_; }
 
@@ -571,12 +588,21 @@ Image exact_unsharp_mask(const Image& input, const SymmetricKernel& kernel,
     parameters.protection = float64_words(rules.protection);
     parameters.amount_plus_one = float64_words(1.0 + rules.amount);
     const std::vector<std::vector<std::byte>> blocks{tile_parameters(parameters)};
+    // Each operation is compiled on its own, so that no compiler sees all of them, with their
+    // loops around the 64-bit arithmetic, in one kernel.
+    const std::vector<std::string> defines = program.defines(parameters.rules);
+    std::vector<TilePass> variants;
+    variants.reserve(defines.size());
+    for (const std::string& lines : defines) {
+        variants.push_back(TilePass{.defines = lines});
+    }
     const TileKernel tile_kernel{.name = "unsharp_mask",
                                  .source = kernels::unsharp_mask,
                                  .margin = program.margin(),
                                  .passes = program.passes(),
                                  .scratch_planes = program.planes(),
-                                 .constants = constants};
+                                 .constants = constants,
+                                 .variants = variants};
     return run_tile_kernel(input, tile_kernel, blocks, context);
 }
 

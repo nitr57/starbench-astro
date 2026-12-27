@@ -524,8 +524,8 @@ Image run_tiles(const Image& input, const TileKernel& kernel,
                                 header.dispatch_channel = to_uint32(block * channels_per_run + z);
                                 auto& bytes = blocks.emplace_back();
                                 std::memcpy(bytes.data(), &header, sizeof(TileHeader));
-                                std::memcpy(bytes.data() + sizeof(TileHeader), own.data(),
-                                            own.size());
+                                std::copy(own.begin(), own.end(),
+                                          bytes.begin() + sizeof(TileHeader));
                                 sizes.push_back(sizeof(TileHeader) + own.size());
                                 groups_of_runs.push_back(GpuWorkGroups{
                                     to_uint32(

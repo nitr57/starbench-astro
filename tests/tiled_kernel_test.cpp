@@ -26,6 +26,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <bit>
 #include <condition_variable>
@@ -324,6 +325,90 @@ TEST_CASE("every kernel the engine ships compiles on every device", "[gpu][tiles
         }
         starbench::detail::force_float64_emulation(device, false);
         CHECK(device.compiled_kernel_count() == compiled_kernels.size());
+    });
+}
+
+TEST_CASE("every variant of the kernels compiled for their settings compiles on every device",
+          "[gpu][tiles]") {
+    // The test above compiles these kernels without the lines that the processes put before
+    // them. Here is each operation, and each setting that changes the source of one.
+    struct Variant {
+        std::string_view kernel;
+        std::string defines;
+    };
+    const auto lines = [](std::initializer_list<std::pair<const char*, int>> values) {
+        std::string result;
+        for (const auto& [name, value] : values) {
+            result += std::string("#define ") + name + " " + std::to_string(value) + "\n";
+        }
+        return result;
+    };
+    std::vector<Variant> variants;
+    for (int operation = 0; operation <= 12; ++operation) {
+        // Only the final steps, 10 and 11, depend on the rules: deringing, star protection, both.
+        const bool takes_rules = operation == 10 || operation == 11;
+        for (int rules = takes_rules ? 1 : 3; rules <= 3; ++rules) {
+            variants.push_back(
+                {"unsharp_mask",
+                 lines({{"UNSHARP_OPERATION", operation}, {"UNSHARP_RULES", rules}})});
+        }
+    }
+    for (int bits = 0; bits < 16; ++bits) {
+        const int falloff = bits >> 2 & 1;
+        const int mixes = bits >> 3 & 1;
+        // A shadow falloff always mixes.
+        if (falloff <= mixes) {
+            variants.push_back({"star_stretch", lines({{"STAR_COLOUR", bits & 1},
+                                                       {"STAR_HARDNESS", bits >> 1 & 1},
+                                                       {"STAR_FALLOFF", falloff},
+                                                       {"STAR_MIXES", mixes}})});
+        }
+    }
+    for (int bits = 0; bits < 32; ++bits) {
+        const int falloff = bits >> 3 & 1;
+        const int mixes = bits >> 4 & 1;
+        if (falloff <= mixes) {
+            variants.push_back({"arcsinh_stretch", lines({{"ARCSINH_COLOUR", bits & 1},
+                                                          {"ARCSINH_WEIGHTED", bits >> 1 & 1},
+                                                          {"ARCSINH_WHITENING", bits >> 2 & 1},
+                                                          {"ARCSINH_FALLOFF", falloff},
+                                                          {"ARCSINH_MIXES", mixes}})});
+        }
+    }
+    for (int operation = 0; operation <= 12; ++operation) {
+        // Mode, lightness mask, preserved hue and power, each value of each at least once.
+        for (const auto& [mode, mask, hue, power] :
+             {std::array{0, 0, 0, 1}, std::array{0, 1, 0, 0}, std::array{0, 2, 1, 1},
+              std::array{1, 1, 0, 1}, std::array{2, 0, 0, 0}}) {
+            variants.push_back({"dynamic_range_compression_image",
+                                lines({{"DRC_OPERATION", operation},
+                                       {"DRC_MODE", mode},
+                                       {"DRC_LIGHTNESS_MASK", mask},
+                                       {"DRC_PRESERVE_HUE", hue},
+                                       {"DRC_POWER", power}})});
+        }
+    }
+    on_each_device([&](GpuDevice& device) {
+        for (const bool forced : {false, true}) {
+            starbench::detail::force_float64_emulation(device, forced);
+            for (const auto& [name, defines] : variants) {
+                // The others compute with doubles of their own and have no emulation.
+                const bool emulated = name == "unsharp_mask";
+                if (!emulated && (forced || !device.info().float64)) {
+                    continue;
+                }
+                INFO(name << (forced ? ", emulation forced" : "") << "\n" << defines);
+                const auto shipped = std::find_if(
+                    starbench::kernels::shipped.begin(), starbench::kernels::shipped.end(),
+                    [&](const auto& kernel) { return kernel.name == name; });
+                REQUIRE(shipped != starbench::kernels::shipped.end());
+                const starbench::GpuKernel compiled = starbench::detail::create_tile_kernel(
+                    device, name, shipped->source, defines);
+                CHECK(compiled.buffer_count() >= 2);
+                CHECK(compiled.parameter_size() > 0);
+            }
+        }
+        starbench::detail::force_float64_emulation(device, false);
     });
 }
 
