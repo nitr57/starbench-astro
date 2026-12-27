@@ -68,6 +68,13 @@
 // it is and moves up only by what its contents need at the least, so that its command row stays
 // in its room. It is never wider than its room either.
 //
+// The frame alone settles its height; it tells the system of no height for its width
+// (hasHeightForWidth). On Windows, Qt would otherwise hold the system's window at the least height
+// its layout gives for the width at every change of size. Where the contents have pages, that is
+// the height of the longest page unscrolled (QStackedLayout), far more than the window needs: the
+// window opened too high, and when made lower, the system's window stayed high and showed what was
+// drawn there before.
+//
 // Closing. The frame closes its contents first (QWidget::close), so that a window whose work would
 // end with it asks, and stays open with its frame if the user says so (running_work.h).
 //
@@ -105,6 +112,10 @@ class FloatingProcessWindow : public QWidget {
     FloatingProcessWindow& operator=(const FloatingProcessWindow&) = delete;
     FloatingProcessWindow(FloatingProcessWindow&&) = delete;
     FloatingProcessWindow& operator=(FloatingProcessWindow&&) = delete;
+
+    /// Never: the frame settles its height itself (see Size at the top of this file).
+    /// heightForWidth still gives the height the contents take at a width.
+    [[nodiscard]] bool hasHeightForWidth() const override { return false; }
 
     /// The widget it holds; null once it has been taken away.
     [[nodiscard]] QWidget* contents() const;
