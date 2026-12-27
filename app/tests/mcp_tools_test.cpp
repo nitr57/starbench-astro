@@ -7,6 +7,7 @@
 #include "app_test_support.h"
 #include "background.h"
 #include "catalogue_settings.h"
+#include "colour_profile_support.h"
 #include "compute_devices.h"
 #include "gpu/gpu_common.h"
 #include "history_panel.h"
@@ -65,6 +66,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMessageBox>
 #include <QRegularExpression>
 #include <QSemaphore>
 #include <QSignalSpy>
@@ -571,6 +573,14 @@ TEST_CASE("mcp tools: definitions with JSON Schemas generated from the declarati
                             {{QStringLiteral("process"), identifier},
                              {QStringLiteral("detail"), QStringLiteral("full")}});
         CHECK(description.value(QStringLiteral("identifier")) == identifier);
+        // Whether the process always acts on every layer, in the list and in both descriptions.
+        const QJsonObject compact = fixture.success(QStringLiteral("describe_process"),
+                                                    {{QStringLiteral("process"), identifier}});
+        CHECK(compact.value(QStringLiteral("detail")) == QStringLiteral("compact"));
+        const QJsonValue every_layer(identifier == QStringLiteral("convert_to_srgb"));
+        for (const QJsonObject& told : {entry.toObject(), description, compact}) {
+            CHECK(told.value(QStringLiteral("every_layer")) == every_layer);
+        }
         CHECK(description.value(QStringLiteral("parameters_schema")).toObject() ==
               starbench::app::mcp_parameters_schema(
                   starbench::find_process(identifier.toStdString())->declaration()));
@@ -814,6 +824,104 @@ TEST_CASE("mcp tools: open, list, measure, read samples and close", "[app][mcp]"
     CHECK(fixture.open(path) == 3);
     CHECK(fixture.failure(QStringLiteral("image_statistics"), image_arguments(1))
               .contains(QStringLiteral("the open images are 2 (mono), 3 (input)")));
+}
+
+TEST_CASE("mcp tools: a colour profile other than sRGB is said in the answer, not asked in a box",
+          "[app][mcp][colour_profile]") {
+    if (!starbench::format_available(starbench::FileFormat::xisf)) {
+        SKIP("XISF is not part of this build");
+    }
+    Fixture fixture("colour_profile");
+    const auto write = [&](float base, const starbench::test::ProfileParts* profile,
+                           const char* name) {
+        Image image = starbench::app::test::linear_image(40, 30, 3);
+        for (float& sample : image.samples()) {
+            sample = base + 0.5F * sample;
+        }
+        if (profile != nullptr) {
+            image.metadata().icc_profile = starbench::test::profile_bytes(*profile);
+        }
+        return fixture.write(image, name);
+    };
+    const auto opened = [&](const QString& path) {
+        const McpToolResult result =
+            fixture.call(QStringLiteral("open_image"), {{QStringLiteral("path"), path}});
+        REQUIRE_FALSE(result.error);
+        CHECK(fixture.window.findChild<QMessageBox*>(QStringLiteral("convert_colour_profile")) ==
+              nullptr);
+        const QJsonObject data = result.structured.toObject();
+        const QString note = data.value(QStringLiteral("colour_profile")).toString();
+        CHECK(Fixture::summary(result).contains(note));
+        return std::pair(data.value(QStringLiteral("id")).toInt(), note);
+    };
+    const starbench::test::ProfileParts p3 = starbench::test::display_p3();
+    CHECK(opened(write(0.35F, nullptr, "none.xisf")).second.isEmpty());
+    const QString linear = opened(write(0.0F, &p3, "linear.xisf")).second;
+    CHECK(linear.contains(QStringLiteral("linear")));
+    CHECK_FALSE(linear.contains(QStringLiteral("convert_to_srgb")));
+    starbench::test::ProfileParts tables = p3;
+    tables.set("A2B0", starbench::test::identity_curve());
+    CHECK(opened(write(0.35F, &tables, "tables.xisf"))
+              .second.contains(QStringLiteral("converts with tables")));
+    const auto [id, note] = opened(write(0.35F, &p3, "M31.xisf"));
+    CHECK(note.contains(QStringLiteral("“Display P3”")));
+    CHECK(note.contains(QStringLiteral("convert_to_srgb")));
+    // The user finds it in the console.
+    CHECK(fixture.logged(QStringLiteral("M31 has a colour profile other than sRGB")));
+
+    // An export notes it, and the conversion ends that.
+    const auto export_notes = [&, image = id](const char* name) {
+        return fixture
+            .success(QStringLiteral("save_image"),
+                     {{QStringLiteral("image"), image},
+                      {QStringLiteral("path"), text_of(fixture.directory / name)}})
+            .value(QStringLiteral("notes"))
+            .toArray();
+    };
+    const QJsonArray notes = export_notes("before.png");
+    REQUIRE(notes.size() == 1);
+    CHECK(notes.first().toString().contains(QStringLiteral("The exported file says sRGB")));
+
+    // On every layer, whether all_layers is given or not and whatever is selected; not while the
+    // mask of a layer is chosen.
+    ImageSession& session = fixture.session(id);
+    QObject owner;
+    const auto run = [&](bool started) {
+        REQUIRE(started);
+        REQUIRE(wait_until([&] { return !session.busy(); }));
+    };
+    run(session.add_pixel_layer(&owner, true));
+    const starbench::LayerId layer = session.document().active_layer();
+    run(session.add_layer_mask(&owner, layer, false));
+    run(session.select_shape(&owner, starbench::SelectionShape::rectangle(0, 0, 10, 10), 0.0,
+                             starbench::SelectionCombination::replace));
+    const auto convert = [image = id](QJsonObject more) {
+        more.insert(QStringLiteral("image"), image);
+        more.insert(QStringLiteral("process"), QStringLiteral("convert_to_srgb"));
+        return more;
+    };
+    REQUIRE(session.set_active_layer(nullptr, layer, true));
+    CHECK(fixture.failure(QStringLiteral("apply_process"), convert({}))
+              .contains(QStringLiteral("never on a mask")));
+    REQUIRE(session.set_active_layer(nullptr, layer, false));
+    const starbench::Document before = session.document();
+    starbench::Document expected = before;
+    const auto& process = starbench::app::test::process("convert_to_srgb");
+    expected.apply(process, process.default_parameters());
+    for (const bool given : {false, true}) {
+        INFO(given);
+        fixture.success(
+            QStringLiteral("apply_process"),
+            convert(given ? QJsonObject{{QStringLiteral("all_layers"), true}} : QJsonObject{}));
+        for (const starbench::LayerId each : session.document().pixel_layers()) {
+            CHECK(identical(*session.document().layer(each).pixels(),
+                            *expected.layer(each).pixels()));
+        }
+        if (!given) {
+            fixture.success(QStringLiteral("undo"), {{QStringLiteral("image"), id}});
+        }
+    }
+    CHECK(export_notes("after.png").isEmpty());
 }
 
 TEST_CASE("mcp tools: open_image takes the image of a file of several", "[app][mcp][images]") {

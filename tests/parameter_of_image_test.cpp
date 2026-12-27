@@ -74,6 +74,7 @@ const std::map<std::string, std::string, std::less<>> decided = {
      "*given_blur faintest_snr most_stars rejection fewest_stars line_correction emission_line "
      "narrowband_width continuum_filter second_continuum_filter third_continuum_filter "
      "colour_sensor line_share"},
+    {"convert_to_srgb", "outside_colours"},
     {"convolution", "kernel radius shape aspect_ratio rotation matrix *kernel_image kernel_centre "
                     "remove_background keep_brightness result"},
     {"crop",

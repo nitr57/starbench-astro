@@ -227,7 +227,11 @@ TEST_CASE("external tools: the bridges are processes of their tool that are not 
         }
     }
     // The processes of Starbench itself are repeatable and name no tool.
-    for (const Process* each : starbench::test::builtin_processes()) {
+    for (const Process* each : starbench::all_processes()) {
+        CAPTURE(each->declaration().identifier);
+        if (!each->declaration().external_tool.empty()) {
+            continue;
+        }
         CHECK(each->declaration().repeatable);
         CHECK(each->unavailable_reason() == std::nullopt);
     }

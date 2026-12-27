@@ -27,7 +27,10 @@
 // - **Colour.** The samples are taken as sRGB, the engine's colour space. A PNG file carries the
 //   chunks sRGB and gAMA, a colour one cHRM too (the values of the PNG specification for sRGB);
 //   a JPEG file carries an ICC profile of sRGB, or of grey with the sRGB tone curve, made by the
-//   engine from the numbers of IEC 61966-2-1, in APP2 markers.
+//   engine from the numbers of IEC 61966-2-1, in APP2 markers. An image whose own ICC profile
+//   says something else than sRGB is written the same way, unconverted, so that its colours
+//   come out wrong: ExportResult::foreign_profile names that profile, for a warning
+//   (export_profile_warning). The process convert_to_srgb converts the image.
 // - **Nothing else.** No header keyword, no astrometric solution, no observer, place or date of
 //   the image goes into the file: those may name people and places, which a picture for the web
 //   must not carry. The only text is the program's name and version: the PNG text chunk
@@ -40,6 +43,7 @@
 
 #pragma once
 
+#include <starbench/colour_profile.h>
 #include <starbench/data_numbers.h>
 #include <starbench/display.h>
 #include <starbench/image.h>
@@ -49,6 +53,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -114,7 +119,16 @@ struct ExportResult {
     /// The samples outside 0 to 1 that the integers of the file limited, counted in the pass
     /// that converts them: of the pixels written (export_pixels), after the transfers.
     SampleRangeCount limited;
+    /// The colour profile of the exported image where it is not sRGB (convertible or not): the
+    /// file says sRGB all the same, so whoever exports for a user says export_profile_warning.
+    /// Nothing for an image without a profile, with an sRGB one or with fewer than 3 channels.
+    std::optional<ColourProfile> foreign_profile;
 };
+
+/// What to tell the user after an export of an image with this profile
+/// (ExportResult::foreign_profile): plain English sentences that name the profile and the process
+/// Convert to sRGB, or say why the profile cannot be converted. Empty for an sRGB profile.
+[[nodiscard]] std::string export_profile_warning(const ColourProfile& profile);
 
 /// Why the options cannot export the image, as a sentence; empty when they can. format is the
 /// format the file will have.

@@ -1362,6 +1362,22 @@ class Document {
     /// replayable, without a target, described as "<label> (<what changed>)", such as "Image
     /// Header (set FILTER)". Replay applies it the same way.
     ///
+    /// Every layer. A process that always acts on the whole image
+    /// (ProcessDeclaration::every_layer, such as Convert to sRGB) acts on the pixels of every
+    /// pixel layer as apply_to_all_layers does, whichever layer is active or named as the target
+    /// (both overloads, and a replay), with four differences: the selection does not limit it;
+    /// every layer is computed with the metadata the document had before the step, also after
+    /// the step on a layer below changed them; what the process says is given with the name of
+    /// the layer where there are several, a repeated caution once; and Edit Mask (mask_selected)
+    /// does not matter to a call that names a layer's pixels, to apply_to_all_layers or to a
+    /// replay. The step is described as "<label>", with " on all 3 layers" for more than one.
+    ///
+    /// Only a mask as the target is refused, with DocumentError: named, or by the target rule
+    /// while Edit Mask is on in the overload without a target. A step that is replayed ignores
+    /// the target if it recorded that it acted on all layers (ProcessStep::all_layers), as every
+    /// step of this kind that a document recorded does; see replay. Without that mark, a mask
+    /// named as the target of the replay is refused.
+    ///
     /// Whole image. The process is applied, through Process::result_for as below, to every
     /// distinct image of the document: the pixels of every pixel layer (with the document's
     /// metadata), then every mask of a layer or group and the selection (single-channel,
@@ -1504,6 +1520,8 @@ class Document {
     ///   result included.
     /// - The process acts on pixels only: while the active layer's mask is chosen
     ///   (mask_selected, Edit Mask) it is refused, since the two exclude each other.
+    /// - For a process that always acts on every layer (ProcessDeclaration::every_layer) the
+    ///   selection, the metadata of each layer and Edit Mask are treated as apply says.
     ///
     /// A step of kind process, replayable, without a target, whose ProcessStep::all_layers is
     /// set; replay applies it to every pixel layer of the document it replays on. Its
@@ -1515,10 +1533,10 @@ class Document {
     ///
     /// Throws ProcessError for a process that all_layers_exclusion excludes; ParameterError if
     /// the parameters belong to another process or fail its check; DocumentError while the mask
-    /// is chosen, and as apply with a target for a layer (a result with other channels);
-    /// whatever Process::apply throws, including ProcessCancelled and GpuError. A failure or a
-    /// cancel in any layer, or a cancel requested before the step is recorded (also while
-    /// layers take a shared result), leaves the document, its history and its render cache
+    /// is chosen (see above), and as apply with a target for a layer (a result with other
+    /// channels); whatever Process::apply throws, including ProcessCancelled and GpuError. A
+    /// failure or a cancel in any layer, or a cancel requested before the step is recorded (also
+    /// while layers take a shared result), leaves the document, its history and its render cache
     /// exactly as they were: no layer is changed, nothing is half done.
     void apply_to_all_layers(const Process& process, const ParameterSet& parameters,
                              const ExecutionContext& context = {});

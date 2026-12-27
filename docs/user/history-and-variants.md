@@ -89,9 +89,11 @@ builds one from the image's history, with the steps you pick; edits without reus
 manual instructions. If a step's layer is missing, choose another or "Active target". Removing a
 workflow leaves image and history unchanged.
 
-Settings you change in an opened step stay with this image. Choose **Use Current Settings for
-Template** on the step before you save a template or export the workflow, or they are left out. A
-step bound to a layer can only be applied to that layer; **Apply to All Fields** is off for it.
+Settings you change in an opened step stay with this image. Choose **Use Current Settings for Template**
+on the step before you save a template or export the workflow, or they are left out. A step bound to a
+layer can only be applied to that layer; **Apply to All Fields** is off for it. A step with [Convert to
+sRGB](../processes/convert_to_srgb.md) cannot be bound to a layer, since the process always acts on every
+layer.
 
 Each step has **Open**, **Apply** or **Done**, and **Skip**. Its right-click menu has Edit Step…,
 Use Current Settings for Template, Mark Done, Reopen Step and Remove Step. Drag processes or process

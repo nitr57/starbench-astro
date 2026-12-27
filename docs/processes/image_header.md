@@ -41,7 +41,7 @@ Records that the file writer sets itself are dimmed and cannot be edited, see
 for an XISF file that is its property `XISF:CreationTime`. The next save sets it anew.
 
 **Properties** lists what Starbench itself holds about the image: its size, the astrometric
-solution, the colour profile and the display function, each with its type in the names of XISF [S2].
+solution, the colour profile with its size and name and the display function, each with its type in the names of XISF [S2].
 The properties of an XISF file are not kept when it is opened. Its keywords are, and the solution is
 read from them.
 

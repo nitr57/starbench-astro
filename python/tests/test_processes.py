@@ -112,6 +112,7 @@ def test_the_condition_of_use_of_a_parameter():
 def test_declaration_fields(declaration):
     assert declaration.label and declaration.summary and declaration.description
     assert isinstance(declaration.keeps_size, bool)
+    assert declaration.every_layer is (declaration.identifier == "convert_to_srgb")
     assert isinstance(declaration.keeps_linearity, bool)
     assert declaration.repeatable is (declaration.external_tool is None)
     # 0 means the GPU result is the CPU result bit for bit.
@@ -893,7 +894,8 @@ def test_processes_say_whether_a_linear_image_stays_linear():
     expected = {"adaptive_histogram_equalisation": True, "annotate": False,
                 "arcsinh_stretch": False, "auto_stretch": False,
                 "balanced_stretch": False, "brightness_selection": False,
-                "colour_balance": True, "convolution": True, "crop": True, "curves": False,
+                "colour_balance": True, "convert_to_srgb": False, "convolution": True,
+                "crop": True, "curves": False,
                 "dark_structure_enhancement": False, "detail_preserving_stretch": False,
                 "dynamic_range_compression": False, "faint_stars": True,
                 "generalised_hyperbolic_stretch": False,

@@ -16,6 +16,7 @@
 // keyboard, and German.
 
 #include "app_test_support.h"
+#include "colour_profile_support.h"
 #include "compute_devices.h"
 #include "file_dialogs.h"
 #include "floating_process_window.h"
@@ -1302,6 +1303,47 @@ TEST_CASE("line profile window: previews", "[app][line_profile_window]") {
     moves.transform_window().close();
     REQUIRE(wait_until([&] { return !profile.waiting(); }));
     CHECK(wait_until([&] { return pointer.under(fixture.at(120, 90)) == profile.overlay(); }));
+}
+
+TEST_CASE("line profile window: a preview of every layer keeps the coordinates",
+          "[app][line_profile_window]") {
+    Fixture fixture("every_layer_preview");
+    LineProfileWindow& profile = *fixture.profile;
+    // FITS files hold no colour profile.
+    Image picture = starbench::app::test::linear_image(image_width, image_height, 3, 5);
+    picture.metadata().icc_profile = starbench::test::profile_bytes(starbench::test::display_p3());
+    const std::filesystem::path file = fixture.directory / "p3.xisf";
+    starbench::save_image(picture, file);
+    fixture.window.open_files({QString::fromStdString(file.string())});
+    REQUIRE(wait_until([&] { return fixture.window.files_opening() == 0; }));
+    fixture.image = fixture.window.active_image_window();
+    REQUIRE(fixture.image != nullptr);
+    fixture.view().zoom_actual_pixels();
+    ImageSession& session = fixture.session();
+    REQUIRE(profile.session() == &session);
+    Pointer pointer(fixture.view());
+    profile.set_line(across);
+    fixture.settle();
+    const std::shared_ptr<const LineProfile> values = profile.profile();
+    QObject owner;
+
+    // Convert to sRGB acts on the whole image, as a crop does, but every pixel stays in its place.
+    const starbench::Process& convert = process("convert_to_srgb");
+    session.show_preview(&owner, convert, convert.default_parameters(), cpu());
+    CHECK(session.shown().whole_image_preview);
+    CHECK_FALSE(session.shown().size_preview);
+    CHECK_FALSE(profile.waiting());
+    REQUIRE(wait_until([&] { return !session.preview_busy(); }));
+    REQUIRE(session.shown().preview);
+    REQUIRE_FALSE(session.shown().preview_failed);
+    fixture.settle();
+    CHECK(session.shown().whole_image_preview);
+    CHECK_FALSE(session.shown().size_preview);
+    CHECK_FALSE(profile.waiting());
+    CHECK(profile.profile() == values);
+    CHECK(profile.status_text()->text().contains(QStringLiteral("not of the preview")));
+    CHECK(pointer.under(fixture.at(120, 90)) == profile.overlay());
+    session.end_preview(&owner);
 }
 
 TEST_CASE("line profile window: above the frame of Crop", "[app][line_profile_window]") {

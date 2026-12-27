@@ -6,6 +6,8 @@
 // images_opened_without_asking. The files are made up here.
 
 #include "app_test_support.h"
+#include "colour_profile_support.h"
+#include "compute_devices.h"
 #include "file_io.h"
 #include "history_panel.h"
 #include "image_session.h"
@@ -1028,6 +1030,112 @@ TEST_CASE("workflow panel: accepting an edit keeps a missing mask target until e
     CHECK_FALSE(step().contains(QStringLiteral("mask")));
     guide->run(index);
     CHECK(window.process_windows().size() == 1);
+}
+
+TEST_CASE("workflow panel: a process that acts on every layer has settings and no target",
+          "[app][project][workflow][colour_profile]") {
+    if (!starbench::format_available(starbench::FileFormat::xisf))
+        SKIP("XISF is not part of this build");
+    const auto path = starbench::test::fresh_directory("workflow_every_layer") / "input.xisf";
+    Image image = starbench::app::test::linear_image(40, 30, 3);
+    image.metadata().icc_profile = starbench::test::profile_bytes(starbench::test::display_p3());
+    starbench::save_image(image, path);
+    QThreadPool pool;
+    TestSettings settings(QStringLiteral("workflow-every-layer"));
+    MainWindow window(pool, settings.settings);
+    window.set_confirm_discard(false);
+    window.show();
+    open_and_wait(window, {file_name(path)});
+    REQUIRE(window.active_image_window());
+    auto& session = window.active_image_window()->session();
+    QObject owner;
+    const auto wait = [&] { REQUIRE(wait_until([&] { return !session.busy(); })); };
+    REQUIRE(session.add_pixel_layer(&owner, true));
+    wait();
+    const auto& convert = starbench::app::test::process("convert_to_srgb");
+    auto parameters = convert.default_parameters();
+    parameters.set("outside_colours", "keep");
+    REQUIRE(session.apply(&owner, convert, parameters, starbench::app::ComputeDevices::cpu()));
+    wait();
+    REQUIRE(session.document().history_position() == 2);
+    auto* action = window.findChild<QAction*>(QStringLiteral("show_workflows"));
+    REQUIRE(action);
+    action->trigger();
+    auto* guide = window.findChild<starbench::app::WorkflowPanel*>();
+    REQUIRE(guide);
+    QTimer::singleShot(0, guide, [] {
+        if (auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()))
+            dialog->accept();
+    });
+    guide->from_history();
+    const auto workflow = [&] {
+        return QJsonDocument::fromJson(
+                   QByteArray::fromStdString(session.document().archive().workflow))
+            .object();
+    };
+    const auto step = [&] {
+        return workflow().value(QStringLiteral("steps")).toArray().at(1).toObject();
+    };
+    REQUIRE(step().contains(QStringLiteral("icon")));
+    CHECK_FALSE(step().contains(QStringLiteral("target")));
+
+    // A target that a step got all the same, as from a version before: not offered, ignored.
+    REQUIRE(session.undo(&owner));
+    wait();
+    auto changed = workflow();
+    auto steps = changed.value(QStringLiteral("steps")).toArray();
+    auto bound = steps.at(1).toObject();
+    const auto& bottom = session.document().layer_at(0);
+    bound.insert(QStringLiteral("target"), QString::fromStdString(bottom.name()));
+    bound.insert(QStringLiteral("layer"), QString::number(static_cast<qulonglong>(bottom.id())));
+    bound.insert(QStringLiteral("mask"), false);
+    steps.replace(1, bound);
+    changed.insert(QStringLiteral("steps"), steps);
+    session.set_workflow(QJsonDocument(changed).toJson(QJsonDocument::Compact).toStdString());
+    const auto active = session.document().active_layer();
+    REQUIRE(active != bottom.id());
+    guide->run(1);
+    CHECK(session.document().active_layer() == active);
+    REQUIRE(window.process_windows().size() == 1);
+    auto* form = window.process_windows().front();
+    CHECK(form->form().parameters().choice("outside_colours") == "keep");
+    REQUIRE(form->apply_button()->isEnabled());
+
+    QAction* edit = nullptr;
+    for (auto* entry : guide->findChildren<QAction*>()) {
+        if (entry->text() == QStringLiteral("Edit Step…"))
+            edit = entry;
+    }
+    REQUIRE(edit);
+    auto* list = guide->findChild<QTreeWidget*>(QStringLiteral("workflow_steps"));
+    REQUIRE(list);
+    REQUIRE(list->topLevelItemCount() == 1);
+    list->setCurrentItem(list->topLevelItem(0)->child(1));
+    bool seen = false;
+    QTimer::singleShot(0, guide, [&seen] {
+        auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if (dialog == nullptr)
+            return;
+        for (auto* box : dialog->findChildren<QComboBox*>()) {
+            if (!box->isEditable()) {
+                seen = !box->isEnabled() &&
+                       box->currentText() == QStringLiteral("All layers (2)") &&
+                       box->toolTip().contains(QStringLiteral("always acts on every layer"));
+            }
+        }
+        dialog->accept();
+    });
+    edit->trigger();
+    CHECK(seen);
+    CHECK_FALSE(step().contains(QStringLiteral("target")));
+    CHECK_FALSE(step().contains(QStringLiteral("layer")));
+
+    // Applied, the step is done.
+    form->apply_button()->click();
+    wait();
+    REQUIRE(session.document().history_position() == 2);
+    CHECK(session.document().history().back().workflow_step ==
+          step().value(QStringLiteral("id")).toString().toStdString());
 }
 
 TEST_CASE("workflow panel: a removed target stays unavailable after reopening", "[app][project]") {

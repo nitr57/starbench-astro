@@ -226,7 +226,9 @@ starbench-cli convert <input> <output> [--samples u8|u16|u32|f32] [--checksums]
 
 PNG and JPEG are exports for sharing: taken as sRGB and tagged so, without header keywords. Stretch
 a linear image first. Integer samples limit values outside 0 to 1, with a warning that counts them.
-See [Image files](formats/image-files.md).
+If the ICC profile of a colour image is not sRGB, the colours of the file come out wrong. A warning says so,
+names the profile and says whether `apply convert_to_srgb` can convert it; if so, run that on the
+stretched image first. See [Image files](formats/image-files.md).
 
 ```sh
 starbench-cli convert input.xisf output.jpg --longest-side 2048
@@ -269,8 +271,8 @@ Runs a process on an image and writes the result. Parameters not given keep thei
 identifier such as `black_point` is given as `--black-point`. A value is `true` or `false`, a
 number, the identifier of a choice, a text, or points written as `"x,y; x,y"`. A parameter that
 takes images is given once per file, such as `--fields field1.xisf --fields field2.xisf`; an unknown or
-repeated parameter is a usage error. Header keywords, the ICC profile and the display function are
-kept as far as the output format holds them, see
+repeated parameter is a usage error. Header keywords, the ICC profile (which `convert_to_srgb`
+replaces by that of sRGB) and the display function are kept as far as the output format holds them, see
 [What a file keeps](formats/image-files.md#what-a-file-keeps). A process whose result is not linear,
 such as a stretch, drops the display function. Without `--samples` the output holds 32-bit floats.
 

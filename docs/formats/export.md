@@ -50,8 +50,14 @@ The picture is made in these steps:
    NaN become 0, values above 1 the largest number. Starbench
    [reports](../methods/value-ranges.md#what-starbench-reports) how many were changed.
 
-The samples are taken as sRGB. A colour profile of the image is neither applied nor written. A linear image
-exported without its display stretch therefore looks very dark.
+The samples are taken as sRGB. A linear image exported without its display stretch therefore looks very
+dark. The export neither applies nor writes a colour profile of the image. If the profile of a colour image is
+not sRGB, the colours of the file are wrong. A warning then names the profile: in the console and the status
+line of the program, on the command line, in Python, and as a note in the answer of the MCP server. The file is
+written all the same. If the warning advises it, apply [Convert to sRGB](../processes/convert_to_srgb.md) to
+the stretched image and export again. Some profiles cannot be converted, such as those for CMYK or with tables. The warning then gives
+the reason, and the image has to be converted in the program it comes from. An image with one or two channels
+gets no warning, since a grey picture has no colours to convert.
 
 PNG files are encoded as [S2] describes and JPEG files as [S3] does. The file is written under a temporary
 name and then renamed, so a failed export leaves an existing file as

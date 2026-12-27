@@ -5640,6 +5640,118 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
     </message>
 </context>
 <context>
+    <name>starbench::app::ColourProfileOffer</name>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>Starbench shows colours as sRGB, so they look wrong until they are converted. The conversion can be undone.</source>
+        <translation>Starbench zeigt Farben als sRGB. Bis zur Umwandlung sehen sie daher falsch aus. Die Umwandlung lässt sich rückgängig machen.</translation>
+    </message>
+    <message>
+        <source>Convert to sRGB</source>
+        <translation>Nach sRGB umwandeln</translation>
+    </message>
+    <message>
+        <source>Leave as It Is</source>
+        <translation>So lassen</translation>
+    </message>
+    <message>
+        <source>%1 has a colour profile other than sRGB: %2.</source>
+        <translation>%1 hat ein anderes Farbprofil als sRGB: %2.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n images have a colour profile other than sRGB:</source>
+        <translation>
+            <numerusform>%n Bild hat ein anderes Farbprofil als sRGB:</numerusform>
+            <numerusform>%n Bilder haben ein anderes Farbprofil als sRGB:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>und %n weiteres</numerusform>
+            <numerusform>und %n weitere</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 was not converted: it no longer has the colour profile it was opened with.</source>
+        <translation>%1 wurde nicht umgewandelt: Es hat nicht mehr das Farbprofil, mit dem es geöffnet wurde.</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::ColourProfiles</name>
+    <message>
+        <source>without a name</source>
+        <translation>ohne Namen</translation>
+    </message>
+    <message>
+        <source>“%1”</source>
+        <translation>„%1“</translation>
+    </message>
+    <message>
+        <source>The profile is damaged: a part of it is missing or cannot be read.</source>
+        <translation>Das Profil ist beschädigt: Ein Teil fehlt oder ist nicht lesbar.</translation>
+    </message>
+    <message>
+        <source>Starbench reads versions 2 and 4 of the format, and the profile has another one.</source>
+        <translation>Starbench liest die Versionen 2 und 4 des Formats, das Profil hat eine andere.</translation>
+    </message>
+    <message>
+        <source>The profile describes other colours than RGB, such as CMYK or grey.</source>
+        <translation>Das Profil beschreibt andere Farben als RGB, etwa CMYK oder Grau.</translation>
+    </message>
+    <message>
+        <source>The profile converts with tables, which Starbench does not read.</source>
+        <translation>Das Profil rechnet mit Tabellen um, die Starbench nicht liest.</translation>
+    </message>
+    <message>
+        <source>The profile does not convert to CIE XYZ, which Starbench needs.</source>
+        <translation>Das Profil rechnet nicht nach CIE XYZ um, was Starbench braucht.</translation>
+    </message>
+    <message>
+        <source>The profile lacks a colorant or a tone curve.</source>
+        <translation>Dem Profil fehlt eine Grundfarbe oder eine Tonwertkurve.</translation>
+    </message>
+    <message>
+        <source>A tone curve of the profile cannot be used.</source>
+        <translation>Eine Tonwertkurve des Profils ist nicht verwendbar.</translation>
+    </message>
+    <message>
+        <source>The colorants of the profile do not span a colour space.</source>
+        <translation>Die Grundfarben des Profils spannen keinen Farbraum auf.</translation>
+    </message>
+    <message>
+        <source>%1 has a colour profile other than sRGB: %2. Starbench shows colours as sRGB, so they look wrong until Convert to sRGB has converted the image.</source>
+        <translation>%1 hat ein anderes Farbprofil als sRGB: %2. Starbench zeigt Farben als sRGB. Sie sehen daher falsch aus, bis „Nach sRGB umwandeln“ das Bild umgewandelt hat.</translation>
+    </message>
+    <message>
+        <source>%1 has a colour profile other than sRGB: %2. The image looks linear, and the tone curve of a profile does not fit linear data. If the image is stretched already, apply Convert to sRGB.</source>
+        <translation>%1 hat ein anderes Farbprofil als sRGB: %2. Das Bild sieht linear aus, und die Tonwertkurve eines Profils passt nicht zu linearen Daten. Ist das Bild schon gestreckt, wenden Sie „Nach sRGB umwandeln“ an.</translation>
+    </message>
+    <message>
+        <source>%1 has a colour profile other than sRGB: %2. Its samples are data numbers, which Convert to sRGB does not take: scale the image to 0 to 1 first.</source>
+        <translation>%1 hat ein anderes Farbprofil als sRGB: %2. Seine Werte sind Datenwerte (DN), die „Nach sRGB umwandeln“ nicht annimmt: Skalieren Sie das Bild zuerst auf 0 bis 1.</translation>
+    </message>
+    <message>
+        <source>%1 has a colour profile that Convert to sRGB cannot convert: %2. %3</source>
+        <translation>%1 hat ein Farbprofil, das „Nach sRGB umwandeln“ nicht umwandeln kann: %2. %3</translation>
+    </message>
+    <message>
+        <source>The image has a colour profile other than sRGB: %1. The exported file says sRGB, so its colours look wrong. Convert to sRGB cannot convert the image. %2</source>
+        <translation>Das Bild hat ein anderes Farbprofil als sRGB: %1. Die exportierte Datei gibt sRGB an, daher sehen ihre Farben falsch aus. „Nach sRGB umwandeln“ kann das Bild nicht umwandeln. %2</translation>
+    </message>
+    <message>
+        <source>The image has a colour profile other than sRGB: %1. The exported file says sRGB, so its colours look wrong. Once the image is stretched, apply Convert to sRGB and export it again.</source>
+        <translation>Das Bild hat ein anderes Farbprofil als sRGB: %1. Die exportierte Datei gibt sRGB an, daher sehen ihre Farben falsch aus. Wenden Sie „Nach sRGB umwandeln“ an, sobald das Bild gestreckt ist, und exportieren Sie es erneut.</translation>
+    </message>
+</context>
+<context>
     <name>starbench::app::ColourRangesPanel</name>
     <message>
         <source>Reset All Ranges</source>
@@ -12407,6 +12519,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>%1 ändert die Größe und wirkt daher bereits auf jede Ebene, jede Maske und die Auswahl.</translation>
     </message>
     <message>
+        <source>%1 acts on the pixels of every layer, never on a mask, and Edit Mask is selected for %2. Click the layer’s pixel thumbnail first.</source>
+        <translation>%1 wirkt auf die Pixel jeder Ebene, nie auf eine Maske, und für %2 ist „Maske bearbeiten“ ausgewählt. Klicken Sie zuerst auf das Miniaturbild der Ebene.</translation>
+    </message>
+    <message>
         <source>all layers (1)</source>
         <translation>alle Ebenen (1)</translation>
     </message>
@@ -12465,6 +12581,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>No adjustment layer of %1 was added to %2.</source>
         <translation>Zu %2 wurde keine Einstellungsebene von %1 hinzugefügt.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be an adjustment layer: it acts on the pixels of every layer.</source>
+        <translation>%1 kann keine Einstellungsebene sein: Der Prozess wirkt auf die Pixel jeder Ebene.</translation>
     </message>
     <message>
         <source>%1 cannot be an adjustment layer: only processes that keep the image size, give the same result every time, make no selection and run no external program can.</source>
@@ -23125,6 +23245,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Dieses Fenster ist an die Einstellungsebene %1 gebunden: Es wirkt wie diese Ebene auf das, was unter ihr liegt.</translation>
     </message>
     <message>
+        <source>%1 always acts on every layer, hidden ones too, and the selection does not limit it.</source>
+        <translation>%1 wirkt immer auf jede Ebene, auch auf ausgeblendete, und die Auswahl begrenzt die Wirkung nicht.</translation>
+    </message>
+    <message>
         <source>The Result makes new images and leaves the layers of the image as they are.</source>
         <translation>Das Ergebnis erstellt neue Bilder und lässt die Ebenen des Bildes, wie sie sind.</translation>
     </message>
@@ -27573,6 +27697,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Maske dieser Ebene verwenden</translation>
     </message>
     <message>
+        <source>%1 always acts on every layer, so the step has no target.</source>
+        <translation>%1 wirkt immer auf jede Ebene, daher hat der Schritt kein Ziel.</translation>
+    </message>
+    <message>
         <source>Group</source>
         <translation>Gruppe</translation>
     </message>
@@ -30725,6 +30853,61 @@ Das Protokoll speichert die gemessenen Gewichte, die Weichzeichnung und den Ante
     <message>
         <source>The share f of the line in the subtracted continuum, from 0 to 0.9; the line image is divided by 1 - f.</source>
         <translation>Der Anteil f der Linie im abgezogenen Kontinuum, von 0 bis 0.9; das Linienbild wird durch 1 - f geteilt.</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::processes::convert_to_srgb</name>
+    <message>
+        <source>Convert to sRGB</source>
+        <translation>Nach sRGB umwandeln</translation>
+    </message>
+    <message>
+        <source>Converts an image with another colour profile, such as Display P3 or ProPhoto RGB, to sRGB, so that its colours are shown as they were meant.</source>
+        <translation>Wandelt ein Bild mit einem anderen Farbprofil, etwa Display P3 oder ProPhoto RGB, nach sRGB um, damit seine Farben so erscheinen, wie sie gemeint waren.</translation>
+    </message>
+    <message>
+        <source>Starbench takes the values of every colour image as sRGB. An image whose ICC colour profile describes another colour space then shows wrong colours: one in Display P3 or ProPhoto RGB looks too pale. This process reads the profile, computes the sRGB values of the same colours and gives the image an sRGB profile.
+
+It always acts on the whole image: on the pixels of every layer, hidden ones too, whichever layer is active, and whatever the selection. Otherwise a part of the image would be converted while the profile that explains the rest is gone. Masks and the selection stay as they are. It cannot be an adjustment layer.
+
+Use it before any other step, on an image that is already stretched. The tone curve of a profile does not fit linear data, such as a stack straight from the integration: converting that changes its brightness, and it is no longer linear afterwards.
+
+sRGB holds fewer colours than the others. A colour it does not hold becomes paler until it fits, unless you choose to keep its values below 0 or above 1. A message says how many pixels are concerned. An export to a file with whole numbers limits such values.
+
+The process refuses an image without a profile, with a profile that is sRGB already, and with one that it cannot read: one that converts with tables, or that describes CMYK or grey. Such an image has to be converted in the program it comes from.</source>
+        <translation>Starbench nimmt die Werte jedes Farbbildes als sRGB. Ein Bild, dessen ICC-Farbprofil einen anderen Farbraum beschreibt, zeigt dann falsche Farben: In Display P3 oder ProPhoto RGB sieht es zu blass aus. Dieser Prozess liest das Profil, berechnet die sRGB-Werte derselben Farben und gibt dem Bild ein sRGB-Profil.
+
+Er wirkt immer auf das ganze Bild: auf die Pixel jeder Ebene, auch der ausgeblendeten, unabhängig von der aktiven Ebene und der Auswahl. Sonst würde ein Teil des Bildes umgewandelt, während das Profil fehlt, das den Rest erklärt. Masken und die Auswahl bleiben, wie sie sind. Der Prozess kann keine Einstellungsebene sein.
+
+Verwenden Sie ihn vor jedem anderen Schritt und an einem Bild, das bereits gestretcht ist. Die Tonwertkurve eines Profils passt nicht zu linearen Daten, etwa einem Stack direkt aus der Integration: Die Umwandlung ändert dessen Helligkeit, und danach ist er nicht mehr linear.
+
+sRGB enthält weniger Farben als die anderen Farbräume. Eine Farbe, die es nicht enthält, wird blasser, bis sie hineinpasst. Sie können stattdessen wählen, dass ihre Werte unter 0 oder über 1 behalten werden. Eine Meldung sagt, wie viele Pixel das betrifft. Ein Export in eine Datei mit ganzen Zahlen begrenzt solche Werte.
+
+Der Prozess lehnt ein Bild ohne Profil ab, ebenso eines, dessen Profil bereits sRGB ist, und eines, dessen Profil er nicht lesen kann: weil es mit Tabellen umrechnet oder CMYK oder Grau beschreibt. Ein solches Bild muss in dem Programm umgewandelt werden, aus dem es stammt.</translation>
+    </message>
+    <message>
+        <source>Colours outside sRGB</source>
+        <translation>Farben außerhalb von sRGB</translation>
+    </message>
+    <message>
+        <source>What becomes of colours that sRGB does not hold.</source>
+        <translation>Was aus Farben wird, die sRGB nicht enthält.</translation>
+    </message>
+    <message>
+        <source>They move towards the grey of the same luminance until they fit into 0 to 1. What is brighter than white becomes white.</source>
+        <translation>Sie bewegen sich auf das Grau derselben Luminanz zu, bis sie in 0 bis 1 passen. Was heller als Weiß ist, wird weiß.</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>They get values below 0 or above 1, which a later step can bring back. Refused if more than half of a channel would lie above 1, because Starbench takes such an image for one in data numbers.</source>
+        <translation>Sie bekommen Werte unter 0 oder über 1, die ein späterer Schritt zurückholen kann. Wird abgelehnt, wenn mehr als die Hälfte eines Kanals über 1 läge, weil Starbench ein solches Bild für eines mit Datenwerten (DN) hält.</translation>
+    </message>
+    <message>
+        <source>Desaturate</source>
+        <translation>Entsättigen</translation>
     </message>
 </context>
 <context>

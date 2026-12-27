@@ -102,8 +102,9 @@
 //
 // Layers. In an image with more than one layer the target line names the layer the process acts
 // on by the document's target rule ("Target: M31 › Stars", "... › Stars › mask"), and for a
-// process that changes the size it says that it acts on all layers. When the rule finds no target
-// (an adjustment layer without a pixel layer below it), the problem line says so and Apply is off.
+// process that changes the size or always acts on every layer it says that it acts on all layers.
+// When the rule finds no target (an adjustment layer without a pixel layer below it), or a process
+// that acts on every layer meets Edit Mask, the problem line says so and Apply is off.
 // The apply button's tooltip says all of it as one sentence ("Apply to M31 › Stars through the
 // selection"), with the image's file.
 //
@@ -119,9 +120,10 @@
 // not kept for the next start, as the pin is not; Keep as Icon does not carry it. Where all
 // layers make no sense the chooser is disabled and its tip says why (all_layers_reason): a
 // process that makes a selection (the chooser names the composite it reads), changes only the
-// header (it names the header), changes the size (it names all layers, which it acts on already)
-// or a window bound to an adjustment layer (it names the layer). While a step of the window runs
-// the choice stays as it is.
+// header (it names the header), changes the size or always acts on every layer
+// (ProcessDeclaration::every_layer, Convert to sRGB; it names all layers, which it acts on
+// already) or a window bound to an adjustment layer (it names the layer). While a step of the
+// window runs the choice stays as it is.
 //
 // Methods. The window of a process that shares its window with another (process_catalogue.h,
 // WindowMethod: Gradient Removal and Gradient Removal by Reference) has the choice Method at the
@@ -532,6 +534,9 @@ class ProcessWindow : public QWidget {
     void preview_failed(QObject* owner, const Failure& failure);
     /// The target's history changed: whether the parameters fit its size may have changed.
     void target_changed_state();
+    /// Asks for the window's own preview again where the session does not do it by itself: one
+    /// that was refused, or that is refused now; with always, any.
+    void restart_refused_preview(bool always);
     /// Takes the message of a failed preview (or its cautions) away, if it is shown.
     void clear_preview_failure();
     void offer_cpu(const StepResult& result);

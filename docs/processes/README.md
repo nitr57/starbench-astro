@@ -67,6 +67,7 @@ Gradient Removal.
 
 | Process | What it does |
 |---|---|
+| [Convert to sRGB](convert_to_srgb.md) | Converts an image with another colour profile, such as Display P3, so that its colours are shown as they were meant |
 | [Linear Fit](linear_fit.md) | Brings an image to the levels of another image of the same field, or its channels to the levels of one of them |
 | [Spectrophotometric Colour Calibration](spectrophotometric_colour_calibration.md) | Gives a colour image its true colours, measured on stars whose spectra are known |
 | [Broadband Star Colour](broadband_star_colour.md) | Gives the stars of a narrowband colour image the colours they have through broadband filters |

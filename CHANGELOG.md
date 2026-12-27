@@ -7,6 +7,33 @@ Help › What's New.
 
 ## [Unreleased]
 
+### Added
+
+- Convert to sRGB, a new process under Colour, converts an image with another colour profile, such
+  as Display P3 or ProPhoto RGB, so that its colours are shown as they were meant.
+  Starbench takes every colour image as sRGB, and until now such an image looked too pale. Colours
+  that sRGB does not hold become paler until they fit, or keep their values below 0 or above 1 if
+  you choose so. Profiles with tables and those for CMYK cannot be converted.
+- Opening an image that is already stretched and whose colour profile is not sRGB now offers to
+  convert it. Images opened together are asked about once. For an image that looks linear the
+  console and the status line only name the profile.
+- Exporting an image whose colour profile is not sRGB as PNG or JPEG now gives a warning, since the
+  colours of the file come out wrong. An assistant gets it in the answer, as when it opens such an
+  image.
+- Image Header shows the name of an image's colour profile beside its size, and Python's
+  `colour_profile` says whether the image needs converting.
+- The new window Line Profile (Process › Information) shows the values of an image along a line
+  that you draw on it, as a curve for each channel: how wide a filament is, how a gradient runs,
+  where a seam lies.
+- The line is drawn with one drag after Draw on Image. Its ends and the whole line can be moved
+  with the mouse on the image or set as numbers.
+- The width over which each value is averaged can be chosen. The distance is shown in pixels or, for
+  a plate-solved image, in arcseconds.
+- The values under the pointer, or at the place chosen with the arrow keys, are shown below the
+  curve, and the image marks the place. All values can be copied as a table or saved as a CSV file.
+- The command line and Python can measure image values along a line or path and across it.
+  The command line can write the samples to CSV. Python returns NumPy arrays.
+
 ### Changed
 
 - Dynamic Range Compression with Medians is about twice as fast on the graphics card with up to 7
@@ -30,20 +57,6 @@ Help › What's New.
 - Curves no longer hangs on the graphics card of some computers with Windows. A step with several
   curves computes them one after another again, as before 0.2.2, and takes longer on the graphics
   card. The results are the same.
-
-### Added
-
-- The new window Line Profile (Process › Information) shows the values of an image along a line
-  that you draw on it, as a curve for each channel: how wide a filament is, how a gradient runs,
-  where a seam lies.
-- The line is drawn with one drag after Draw on Image. Its ends and the whole line can be moved
-  with the mouse on the image or set as numbers.
-- The width over which each value is averaged can be chosen. The distance is shown in pixels or, for
-  a plate-solved image, in arcseconds.
-- The values under the pointer, or at the place chosen with the arrow keys, are shown below the
-  curve, and the image marks the place. All values can be copied as a table or saved as a CSV file.
-- The command line and Python can measure image values along a line or path and across it.
-  The command line can write the samples to CSV. Python returns NumPy arrays.
 
 ## [0.2.6] - 2026-12-26
 

@@ -179,7 +179,7 @@ after the other or pixel by pixel, in either byte order.
 | Part of the file | What becomes of it |
 |---|---|
 | `FITSKeyword` | a [header keyword](header-keywords.md), without the records of the file |
-| `ICCProfile` | the colour profile |
+| `ICCProfile` | the colour profile, kept as it is; [Convert to sRGB](../processes/convert_to_srgb.md) converts the samples by it |
 | `DisplayFunction` | the [display function](#the-display-function) |
 | `ColorFilterArray` | the pattern, if it is one of 2 × 2 pixels; it counts before `BAYERPAT` |
 | Property `PCL:ImageWeight` | the [weights](../methods/frame-weights.md#stored-weights) of the channels, as keywords; written again from them |

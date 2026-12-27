@@ -234,8 +234,8 @@ descriptions in the definitions say more, and they are what an assistant reads.
 | Tool | What it does |
 |---|---|
 | `list_images` | Lists the open images: id, name, file, size, channels, unsaved changes, the step that runs, the place in the history, the selection, the astrometric solution. No arguments. |
-| `open_image` | Opens a file. `path`; optional `image`, the index or id of the image in a file of several. `file_not_read` says what of a project was not read. |
-| `save_image` | Saves an image, or exports it for `.png`, `.jpg` and `.jpeg`. `image`, `path`; optional `project`, `sample_format`, `overwrite`, `checksums` (XISF only), `background`, and for exports `quality`, `longest_side`, `as_shown`. `notes` says what the format does not hold and what a replaced file held. |
+| `open_image` | Opens a file. `path`; optional `image`, the index or id of the image in a file of several. `file_not_read` says what of a project was not read, `colour_profile` that the image has a colour profile other than sRGB and whether it looks stretched, which `convert_to_srgb` needs. The program shows no box about it then. |
+| `save_image` | Saves an image, or exports it for `.png`, `.jpg` and `.jpeg`. `image`, `path`; optional `project`, `sample_format`, `overwrite`, `checksums` (XISF only), `background`, and for exports `quality`, `longest_side`, `as_shown`. `notes` says what the format does not hold and what a replaced file held, and for an export that the image has a colour profile other than sRGB. |
 | `close_image` | Closes an image. `image`; optional `discard_changes`, without which an image with unsaved changes stays open, and `cancel_step`, without which a busy one does. It waits 10 seconds for a step to end. |
 | `cancel_step` | Stops the step on an image, whoever started it. `image`; optional `wait_seconds`, 10 unless given and at most 60. The state is `cancelled`, `finished`, `stopping` or `idle`. |
 | `step_result` | Gives the kept answer of the last step on an image, or what runs. `image`; optional `wait_seconds`, 10 unless given and at most 60. `step_state` is `running`, `ended` or `none`. |
@@ -307,8 +307,9 @@ the history. An argument that belongs to another action is refused.
 `dual_band_separation` and `field_join` take `new_image` (`ChannelCommands::makes_new_images`), and
 only `crop` takes `common_area`. `keep_removed` needs a process that takes a part out with these
 parameters (`Process::takes_out`), `keep_model` one that fits a model (`Process::fitted_model`), and
-both need the pixels of a layer as the target. A process whose outside program `licence_pending`
-reports is refused.
+both need the pixels of a layer as the target. A process that always acts on every layer
+(`ProcessDeclaration::every_layer`, `convert_to_srgb`) does so with and without `all_layers`. A process
+whose outside program `licence_pending` reports is refused.
 
 What a process measured comes back under a name of its own, such as `found` for `linear_fit` or
 `halo` for `halo_removal`: `run_process` looks at the type of the findings of the step and turns it

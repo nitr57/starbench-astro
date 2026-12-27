@@ -296,10 +296,11 @@ constexpr std::array commands{
             "Apply a process to an image file and save the result. Parameters that are not given\n"
             "keep their defaults; 'starbench-cli describe <process>' lists them. A parameter\n"
             "identifier such as black_point is given as --black-point. The header keywords, the\n"
-            "ICC profile and the display function (XISF) of the input are kept; a process that\n"
-            "stretches the image drops the display function, which would show the result\n"
-            "stretched twice. The output format follows the output file name extension; the\n"
-            "samples are stored as 32-bit floating point unless --samples says otherwise.\n"
+            "ICC profile and the display function (XISF) of the input are kept; convert_to_srgb\n"
+            "replaces the profile by that of sRGB, and a process that stretches the image drops\n"
+            "the display function, which would show the result stretched twice. The output\n"
+            "format follows the output file name extension; the samples are stored as 32-bit\n"
+            "floating point unless --samples says otherwise.\n"
             "--checksums adds SHA-256 checksums to the data blocks of an XISF output.\n"
             "Integer samples limit those outside 0 to 1, with a warning line that says how\n"
             "many; the output is written all the same. An existing output is replaced, but not\n"
@@ -2280,6 +2281,10 @@ int run_convert(Arguments arguments) {
             std::cerr << "starbench-cli: note: "
                       << starbench::data_number_notice(path_text(input), result.data_numbers)
                       << "\n";
+        }
+        if (result.foreign_profile) {
+            std::cerr << "starbench-cli: warning: "
+                      << starbench::export_profile_warning(*result.foreign_profile) << '\n';
         }
         return EXIT_SUCCESS;
     }

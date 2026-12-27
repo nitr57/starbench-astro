@@ -41,9 +41,11 @@ std::vector<std::string> directory_entries(const std::filesystem::path& director
 
 /// The processes of Starbench itself: every process of the list but the bridges to external
 /// tools (ProcessDeclaration::external_tool), which need their program and are not repeatable,
-/// and the processes that need an astrometric solution (ProcessDeclaration::needs_solution),
-/// which refuse the images of the generic tests. tests/external_bridge_test.cpp covers the
-/// bridges with a fake program, tests/sky_mosaic_test.cpp the others with solved images.
+/// the processes that need an astrometric solution (ProcessDeclaration::needs_solution) and
+/// Convert to sRGB (ProcessDeclaration::every_layer), which needs a colour profile: both refuse
+/// the images of the generic tests. tests/external_bridge_test.cpp covers the bridges with a
+/// fake program, tests/sky_mosaic_test.cpp the solved images and tests/convert_to_srgb_test.cpp
+/// the images with a profile.
 std::vector<const Process*> builtin_processes();
 
 /// The defaults of the process, for tests that run every process without the star catalogue and

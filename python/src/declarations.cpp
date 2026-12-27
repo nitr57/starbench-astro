@@ -410,6 +410,12 @@ void register_declarations(py::module_& m) {
             "process that makes a selection, see makes_selection: the width and height, with "
             "one channel).")
         .def_property_readonly(
+            "every_layer",
+            [](const ProcessDeclaration& declaration) { return declaration.every_layer; },
+            "Whether the process always acts on the pixels of every pixel layer of a document, "
+            "whichever layer is active or named and whatever is selected (convert_to_srgb), "
+            "because it changes the samples together with the header that explains them.")
+        .def_property_readonly(
             "keeps_linearity",
             [](const ProcessDeclaration& declaration) { return declaration.keeps_linearity; },
             "Whether a linear image is still linear after the process (it still needs a stretch "

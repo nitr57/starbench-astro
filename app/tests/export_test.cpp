@@ -5,13 +5,16 @@
 // leaves the image as it was: its file, name, unsaved changes, layers and history.
 
 #include "app_test_support.h"
+#include "colour_profile_support.h"
 #include "export_dialog.h"
 #include "export_reading.h"
 #include "file_dialogs.h"
 #include "image_session.h"
 #include "image_view.h"
 #include "image_window.h"
+#include "log.h"
 #include "main_window.h"
+#include "status_line.h"
 #include "test_support.h"
 
 #include <starbench/document.h>
@@ -37,9 +40,12 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <string>
+#include <vector>
 
 using starbench::ExportFormat;
 using starbench::ExportOptions;
@@ -302,4 +308,57 @@ TEST_CASE("export: File › Export writes the composite as shown and leaves the 
     REQUIRE(requests.requests.size() == 2);
     CHECK(requests.requests.back().start == file_name(directory / "input.png"));
     CHECK(requests.requests.back().selected_filter == starbench::app::export_filters().at(0));
+}
+
+TEST_CASE("export: a colour profile other than sRGB gives a warning, sRGB none",
+          "[app][export][colour_profile]") {
+    if (!starbench::format_available(starbench::FileFormat::xisf)) {
+        SKIP("XISF is not part of this build");
+    }
+    const auto directory = starbench::test::fresh_directory("app_export_profile");
+    QThreadPool pool;
+    TestSettings settings(QStringLiteral("export-profile"));
+    MainWindow window(pool, settings.settings);
+    window.set_confirm_discard(false);
+    window.show();
+    // Exports an image with the profile and returns the message in the status line; the warnings
+    // of the console about it are counted.
+    std::ptrdiff_t warnings = 0;
+    const auto exported = [&](const std::vector<std::byte>& profile, const char* name) {
+        Image image = starbench::app::test::linear_image(30, 20, 3);
+        image.metadata().icc_profile = profile;
+        starbench::save_image(image, directory / (std::string(name) + ".xisf"));
+        window.open_files({file_name(directory / (std::string(name) + ".xisf"))});
+        REQUIRE(wait_until([&] { return window.files_opening() == 0; }));
+        ImageSession& session = window.active_image_window()->session();
+        const auto path = directory / (std::string(name) + ".png");
+        window.export_active_image(file_name(path), ExportFormat::png, ExportChoices{});
+        REQUIRE(wait_until([&] { return !session.busy(); }));
+        CHECK(std::filesystem::exists(path));
+        CHECK(session.document().metadata().icc_profile == profile);
+        const auto& entries = window.log().entries();
+        warnings = std::count_if(entries.begin(), entries.end(), [](const auto& entry) {
+            return entry.level == starbench::app::LogLevel::warning &&
+                   entry.text.contains(QStringLiteral("The exported file says sRGB"));
+        });
+        return window.status_line().currentMessage();
+    };
+    using namespace starbench::test;
+    CHECK_FALSE(exported({}, "none").contains(QStringLiteral("sRGB")));
+    CHECK_FALSE(
+        exported(profile_bytes(matrix_profile("Any", srgb_colorants, srgb_formula_curve())), "srgb")
+            .contains(QStringLiteral("sRGB")));
+    CHECK(warnings == 0);
+    const QString convertible = exported(profile_bytes(display_p3()), "p3");
+    CHECK(convertible.startsWith(QStringLiteral("Exported ")));
+    CHECK(convertible.contains(QStringLiteral("“Display P3”")));
+    CHECK(convertible.contains(
+        QStringLiteral("Once the image is stretched, apply Convert to sRGB and export it again.")));
+    CHECK(warnings == 1);
+    ProfileParts tables = display_p3();
+    tables.set("A2B0", identity_curve());
+    const QString not_convertible = exported(profile_bytes(tables), "tables");
+    CHECK(not_convertible.contains(QStringLiteral("converts with tables")));
+    CHECK_FALSE(not_convertible.contains(QStringLiteral("apply Convert")));
+    CHECK(warnings == 2);
 }

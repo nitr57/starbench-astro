@@ -36,6 +36,7 @@ add_executable(starbench_app_tests
     clone_stamp_test.cpp
     closing_test.cpp
     colour_calibration_test.cpp
+    colour_profile_window_test.cpp
     colour_ranges_window_test.cpp
     command_icons_test.cpp
     command_line_test.cpp
@@ -175,6 +176,8 @@ add_executable(starbench_app_tests
     # mosaic, cut from a made-up sky; a stand-in for hips2fits.
     "${PROJECT_SOURCE_DIR}/tests/test_support.cpp"
     "${PROJECT_SOURCE_DIR}/tests/test_support.h"
+    "${PROJECT_SOURCE_DIR}/tests/colour_profile_support.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/colour_profile_support.h"
     "${PROJECT_SOURCE_DIR}/tests/export_reading.cpp"
     "${PROJECT_SOURCE_DIR}/tests/export_reading.h"
     "${PROJECT_SOURCE_DIR}/tests/catalogue_test_support.cpp"

@@ -247,8 +247,9 @@ told by its size and ring, so the accent is kept there.
   carry it, and a process without a window acts on the active layer. Where all layers make no
   sense the chooser is shown but disabled, naming what the process acts on, and its tip says
   why: a process that makes a selection (it reads the composite), one that changes only the
-  header, one that changes the size (it acts on every layer already), a window bound to an
-  adjustment layer, Edit Mask, or a Result that makes new images. The preview of all layers
+  header, one that changes the size or always acts on every layer, as Convert to sRGB does (it
+  acts on every layer already), a window bound to an adjustment layer, Edit Mask, or a
+  Result that makes new images. The preview of all layers
   shows the composite with every layer processed, computed as Apply computes it: about as long
   as applying, one run of the process per pixel layer, after a reduced first pass as for one
   layer.
@@ -267,6 +268,14 @@ told by its size and ring, so the accent is kept there.
   in its message line while that has no message ("Preview: reduced to 1/4; full follows."); while
   the full preview waits to be asked for, Full Preview stands beside the Preview switch, where the
   busy indicator is still.
+- The program does not convert the colours of an image on its own. An image whose colour profile is
+  not sRGB looks wrong, and the program says so when it opens: in the console and the status line,
+  and for a stretched image in one message box for all images that arrive while it is open, with
+  **Convert to sRGB** (German: "Nach sRGB umwandeln") and **Leave as It Is** (German: "So lassen"),
+  which Escape chooses. Nothing is offered where the conversion does not fit, as for an image that
+  looks linear, nor asked again for a project or an image that a workspace brings back. An image
+  without a problem is not mentioned. What the program only judges, it says as a judgement ("looks
+  linear") and names the way for whoever knows better.
 - An active selection is marked the same way: words at the bottom left of the image ("Selection
   on", "inverted", "off") with a dashed frame, in the title bar of its window and in the window's
   title, and the target line reads "Target: *image* through the selection". The title bar

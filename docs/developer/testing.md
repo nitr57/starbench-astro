@@ -183,10 +183,10 @@ first lines what it checks and where its expected values come from.
 
 | Area | Files |
 |---|---|
-| Images, files and headers | `image`, `image_io`, `fits`, `fits_table`, `tiff`, `xisf`, `raw`, `project_file`, `image_export`, `image_preview`, `image_header`, `result_metadata`, `row_reader`, `data_numbers`, `saved_sample_range` |
+| Images, files and headers | `image`, `image_io`, `fits`, `fits_table`, `tiff`, `xisf`, `raw`, `project_file`, `image_export`, `image_preview`, `image_header`, `colour_profile`, `result_metadata`, `row_reader`, `data_numbers`, `saved_sample_range` |
 | Processes in general | `process`, `parameter_set`, `parameter_of_image`, `pointwise`, `reduced_preview`, `removed_part`, `credits`, `script`, `documentation_blocks` |
 | Tone | `adaptive_histogram_equalisation`, `arcsinh_stretch`, `auto_stretch`, `balanced_stretch`, `curves`, `detail_preserving_stretch`, `display`, `dynamic_range_compression`, `generalised_hyperbolic_stretch`, `invert`, `masked_stretch`, `midtone_stretch`, `star_stretch`, `statistical_stretch` |
-| Colour and channels | `add_narrowband`, `broadband_star_colour`, `channel_colours`, `channel_spaces`, `channels`, `colour_balance`, `colour_ranges`, `continuum_subtraction`, `dual_band`, `dual_band_kept_curves`, `green_cast_removal`, `linear_fit`, `lrgb_combination`, `neutral_background`, `pixel_math`, `pixel_math_images`, `saturation` |
+| Colour and channels | `add_narrowband`, `broadband_star_colour`, `channel_colours`, `channel_spaces`, `channels`, `colour_balance`, `colour_ranges`, `continuum_subtraction`, `convert_to_srgb`, `dual_band`, `dual_band_kept_curves`, `green_cast_removal`, `linear_fit`, `lrgb_combination`, `neutral_background`, `pixel_math`, `pixel_math_images`, `saturation` |
 | Colour from the star catalogue | `camera_description`, `camera_suggestions`, `flux_calibration`, `spectral_calibration`, `spectral_curve_collection`, `spectral_curves`, `spectrophotometric_colour_calibration`, `star_colour` |
 | Noise, detail and morphology | `constant_area_noise`, `convolution`, `dark_structure_enhancement`, `fourier`, `gaussian_blur`, `median_transform`, `median_wavelet`, `morphology`, `multiscale_building_blocks`, `multiscale_detail`, `noise_estimate`, `starlet`, `unsharp_mask`, `wavelet_noise_reduction`, `wavelet_sharpening` |
 | Background, halos and lines | `gradient_removal`, `gradient_removal_flexible`, `halo_removal`, `illumination`, `illumination_stack`, `line_pattern_removal`, `reference_gradient_removal` |

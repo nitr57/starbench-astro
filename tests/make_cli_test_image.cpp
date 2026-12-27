@@ -19,12 +19,16 @@
 // in 32-bit floating point with the id "pattern", then a grey 4 x 3 image of 16-bit unsigned
 // integers with the id "dark", all of its samples 1000. With --project it writes a Starbench
 // project of the input image with a second layer screened over it at half its opacity. With
-// --display it writes the input image in 32-bit floating point with a display function.
+// --display it writes the input image in 32-bit floating point with a display function. With
+// --profile it writes the input image in 32-bit floating point with an ICC profile of Adobe RGB
+// (colour_profile_support.h).
 //
 // Usage: make_cli_test_image <output.fits> [--solved | --mosaic | --field 1|2 |
 //                                           --sky image|reference|halpha|filled]
 //        make_cli_test_image <output.xisf> --images | --project | --display
+//        make_cli_test_image <output.xisf|output.tif> --profile
 
+#include "colour_profile_support.h"
 #include "survey_test_support.h"
 
 #include <starbench/document.h>
@@ -232,10 +236,12 @@ int main(int argc, char* argv[]) {
     const bool images = argc == 3 && std::string_view(argv[2]) == "--images";
     const bool project = argc == 3 && std::string_view(argv[2]) == "--project";
     const bool display = argc == 3 && std::string_view(argv[2]) == "--display";
-    if (argc != 2 && !solved && !mosaic && !field && !views && !images && !project && !display) {
+    const bool profile = argc == 3 && std::string_view(argv[2]) == "--profile";
+    if (argc != 2 && !solved && !mosaic && !field && !views && !images && !project && !display &&
+        !profile) {
         std::cerr << "Usage: make_cli_test_image <output.fits> [--solved | --mosaic | "
                      "--field 1|2 | --sky image|reference|halpha|filled | --images | "
-                     "--project | --display]\n";
+                     "--project | --display | --profile]\n";
         return EXIT_FAILURE;
     }
     try {
@@ -246,6 +252,13 @@ int main(int argc, char* argv[]) {
                 channel.midtones = 0.25;
             }
             image.metadata().display_function = function;
+            starbench::save_image(image, argv[1]);
+            return EXIT_SUCCESS;
+        }
+        if (profile) {
+            starbench::Image image = pattern();
+            image.metadata().icc_profile =
+                starbench::test::profile_bytes(starbench::test::adobe_rgb());
             starbench::save_image(image, argv[1]);
             return EXIT_SUCCESS;
         }

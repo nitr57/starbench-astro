@@ -37,6 +37,10 @@ like every process:
 
     starbench.image_header(image, edits="set FILTER = 'Ha' / filter used\nremove AIRMASS")
 
+Colour profiles. The samples of every colour image are taken as sRGB. colour_profile(image) says
+whether the ICC profile of an image (Image.icc_profile) agrees, and starbench.convert_to_srgb(image)
+converts one that is in another colour space, such as Display P3 or ProPhoto RGB.
+
 Documents. A Document is an image as a stack of layers with masks and blend modes, a selection
 and one history with undo and redo, as the program shows it:
 
@@ -505,6 +509,9 @@ from ._engine import join_fields, refine_placement, sky_grid
 # the process image_header.
 from ._engine import file_written, image_properties, keyword_uses, read_header
 
+# What the ICC colour profile of an image says; the process convert_to_srgb converts by it.
+from ._engine import colour_profile
+
 # Channels: colour images from one-channel images and back.
 from ._engine import (
     add_narrowband_image,
@@ -642,6 +649,9 @@ __all__ += [
     "keyword_uses",
     "read_header",
 ]
+
+# The colour profile.
+__all__ += ["colour_profile"]
 
 # Channels: colour images from one-channel images and back.
 __all__ += [

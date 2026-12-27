@@ -7,6 +7,7 @@
 #include "image_session.h"
 
 #include "colour_calibration_panel.h"
+#include "colour_profiles.h"
 #include "file_io.h"
 #include "file_writes.h"
 #include "history_text.h"
@@ -149,6 +150,22 @@ QString add_limited(StepResult& result, bool owner_english, const QString& file_
     return caution;
 }
 
+/// Adds that the exported file's colours are wrong because the image has another profile than
+/// sRGB (export_profile_text) to the message of the step, in the owner's language and in English,
+/// and gives it as a note (StepResult::notes). Returns it in the owner's language, for the log.
+QString add_profile_note(StepResult& result, bool owner_english, const ColourProfile& profile) {
+    QString note;
+    {
+        const SourceTexts scope(owner_english);
+        note = export_profile_text(profile);
+    }
+    result.message += QLatin1Char(' ') + note;
+    result.notes << note;
+    const SourceTexts english;
+    result.english_message += QLatin1Char(' ') + export_profile_text(profile);
+    return note;
+}
+
 /// Gives the step that saved an image what the format lost and what the replaced file held besides
 /// (StepResult::notes), and adds it to the message in the owner's language and in English, the
 /// losses of the format only with tell_losses. Returns what was added in the owner's language, as
@@ -273,7 +290,7 @@ bool suits_adjustment_layer(const ProcessDeclaration& declaration) {
            !declaration.uses_catalogue &&
            (!declaration.uses_images || declaration.layer_without_images) &&
            declaration.external_tool.empty() && !declaration.header_only &&
-           !declaration.defaults_incomplete;
+           !declaration.every_layer && !declaration.defaults_incomplete;
 }
 
 std::optional<QString> target_name(const Document& document) {
@@ -318,6 +335,11 @@ QString all_layers_problem(const Document& document, const Process& process) {
             .arg(label);
     case AllLayersExclusion::none:
         break;
+    }
+    if (document.mask_selected() && process.declaration().every_layer) {
+        return Texts::tr("%1 acts on the pixels of every layer, never on a mask, and Edit Mask is "
+                         "selected for %2. Click the layer’s pixel thumbnail first.")
+            .arg(label, to_qstring(document.layer(document.active_layer()).name()));
     }
     if (document.mask_selected()) {
         return Texts::tr("Edit Mask is selected for %1. To process all layers, click the "
@@ -1483,6 +1505,8 @@ ImageSession::Shown ImageSession::shown() const {
                          preview_request_->process->declaration().stretches;
     const bool size =
         preview_request_ && !layer && !preview_request_->process->declaration().keeps_size;
+    const bool whole = size || (preview_request_ && !layer &&
+                                preview_request_->process->declaration().every_layer);
     if (quick_preview()) {
         // Over the last exact result, or the document's render before the first one.
         const Rendition& under = preview_.image ? preview_ : image_;
@@ -1497,6 +1521,7 @@ ImageSession::Shown ImageSession::shown() const {
                     layer,
                     true};
         shown.stretch_preview = stretch;
+        shown.whole_image_preview = whole;
         shown.size_preview = size;
         show_layer_mask(shown, document_);
         return shown;
@@ -1508,6 +1533,7 @@ ImageSession::Shown ImageSession::shown() const {
             preview_.image, preview_.statistics, true, true, false, {}, preview_.selection, selects,
             layer};
         shown.stretch_preview = stretch;
+        shown.whole_image_preview = whole;
         shown.size_preview = size;
         // A process preview may have cropped or edited the mask. An adjustment preview
         // survives a layer change, so use the currently active layer for its overlay.
@@ -1520,6 +1546,7 @@ ImageSession::Shown ImageSession::shown() const {
     shown.preview_failed = failed;
     shown.preview_problem = failed ? preview_problem_ : QString();
     shown.layer_preview = preview_owner_ != nullptr && layer;
+    shown.whole_image_preview = preview_owner_ != nullptr && whole;
     shown.size_preview = preview_owner_ != nullptr && size;
     return shown;
 }
@@ -1573,16 +1600,12 @@ void ImageSession::clear_preview_failure(bool notify) {
 void ImageSession::show_preview(QObject* owner, const Process& process,
                                 const ParameterSet& parameters, const PreviewChoice& choice,
                                 SelectionCombination combination, bool all_layers) {
-    PreviewRequest request{&process,
-                           without_other_objects(process, parameters),
-                           choice.device.gpu_index,
-                           combination,
-                           choice.fast_gpu_index,
-                           std::nullopt,
-                           preview_images(process, parameters),
-                           render_device().accuracy,
-                           choice.device.name,
-                           all_layers};
+    PreviewRequest request{&process, without_other_objects(process, parameters),
+                           choice.device.gpu_index, combination, choice.fast_gpu_index,
+                           std::nullopt, preview_images(process, parameters),
+                           render_device().accuracy, choice.device.name,
+                           // As apply does.
+                           all_layers || process.declaration().every_layer};
     if (show_kept_preview(owner, request)) {
         return;
     }
@@ -2958,6 +2981,9 @@ bool ImageSession::apply(QObject* owner, const Process& process, const Parameter
     if (!may_start_step(owner, tr("%1 was not applied.").arg(label))) {
         return false;
     }
+    // A process that always acts on every layer takes them all, whatever was chosen.
+    const bool every_layer = process.declaration().every_layer;
+    all_layers = all_layers || every_layer;
     // Annotation keeps the objects it draws with the step (object_catalogue_panel.h).
     ParameterSet parameters = given;
     try {
@@ -2980,7 +3006,11 @@ bool ImageSession::apply(QObject* owner, const Process& process, const Parameter
     const auto place = [&] {
         QString text;
         if (all_layers) {
-            text = all_layers_text(document_, true);
+            // Nobody chose the layers of a process that always takes them all: with one there is
+            // nothing to tell apart.
+            if (!every_layer || document_.pixel_layers().size() > 1) {
+                text = all_layers_text(document_, true);
+            }
         } else if (!process.declaration().makes_selection && !header_only &&
                    document_.layer_count() > 1) {
             if (!process.declaration().keeps_size) {
@@ -3267,7 +3297,7 @@ bool ImageSession::apply(QObject* owner, const Process& process, const Parameter
          where, english_where, kept_name, part_name, separate,
          settled =
              catalogue != nullptr || (!images->empty() && process.declaration().settles_images),
-         findings, notes, label, model_kept,
+         findings, notes, label, model_kept, all_layers,
          layers = render_device().accuracy](Outcome<RenderedDocument> outcome) {
             if (const auto* rendered = std::get_if<RenderedDocument>(&outcome)) {
                 const std::optional<std::string>& fallback = rendered->rendition.layers_fallback;
@@ -3285,7 +3315,14 @@ bool ImageSession::apply(QObject* owner, const Process& process, const Parameter
                     range != nullptr && *range != nullptr) {
                     withheld = (*range)->warnings;
                 }
+                // Nor does it hold that the flux calibration was removed from the header.
+                withheld.push_back(flux_scale_removed_message(process->source_declaration().label));
+                withheld.push_back(flux_scale_removed_message(process->declaration().label));
             }
+            // What the process said of a layer it had finished before another one failed: the
+            // document took none of them.
+            const bool rolled_back =
+                all_layers && !std::holds_alternative<RenderedDocument>(outcome);
             step_done(guarded_owner, *process, shared_parameters, device, combination, before,
                       where, english_where, kept_name, part_name, separate, settled, model_kept,
                       std::move(*findings), std::move(outcome));
@@ -3296,8 +3333,10 @@ bool ImageSession::apply(QObject* owner, const Process& process, const Parameter
                 const QString text = to_qstring(note);
                 return text.startsWith(label) ? text : tr("%1: %2").arg(label, text);
             };
-            for (const std::string& note : notes->reports) {
-                log_.info(line(note));
+            if (!rolled_back) {
+                for (const std::string& note : notes->reports) {
+                    log_.info(line(note));
+                }
             }
             for (const std::string& note : notes->texts) {
                 if (std::find(withheld.begin(), withheld.end(), note) == withheld.end()) {
@@ -4083,6 +4122,11 @@ QString ImageSession::adjustment_layer_problem(const Process& process,
                                         document_.height());
     } catch (const std::exception& error) {
         return refused + QLatin1Char(' ') + to_qstring(error.what());
+    }
+    if (process.declaration().every_layer) {
+        return refused + QLatin1Char(' ') +
+               tr("%1 cannot be an adjustment layer: it acts on the pixels of every layer.")
+                   .arg(message_label(process));
     }
     if (!suits_adjustment_layer(process.declaration())) {
         return refused + QLatin1Char(' ') +
@@ -5491,6 +5535,10 @@ bool ImageSession::export_image(QObject* owner, const QString& file_path,
                                         written.bits == 16 ? "u16" : "u8", written.limited);
                         !limited.isEmpty()) {
                         log_.warning(limited);
+                    }
+                    if (written.foreign_profile) {
+                        log_.warning(
+                            add_profile_note(result, owner_english, *written.foreign_profile));
                     }
                 } else {
                     result.kind = StepResult::Kind::failed;

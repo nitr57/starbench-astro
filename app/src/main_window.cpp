@@ -9,6 +9,7 @@
 #include "catalogue_settings_panel.h"
 #include "channel_commands.h"
 #include "colour_calibration_panel.h"
+#include "colour_profiles.h"
 #include "command_icons.h"
 #include "compute_devices.h"
 #include "cosmetic_correction_window.h"
@@ -996,6 +997,7 @@ void MainWindow::build_menus() {
     // from those in the groups, which are the identifiers alone. A process applied at once is
     // the one action of direct_processes.h in every list, with its shortcut.
     direct_ = new DirectProcesses(*this);
+    colour_profile_offer_ = new ColourProfileOffer(*this);
     const auto add_entry = [this](QMenu& menu, const CatalogueEntry& entry, const char* prefix) {
         if (QAction* direct =
                 entry.process() != nullptr ? direct_->action(*entry.process()) : nullptr) {
@@ -1276,8 +1278,14 @@ void MainWindow::open_files(const QStringList& file_paths) {
 }
 
 void MainWindow::open_file_image(const QString& file_path, std::size_t image) {
-    open_file(QFileInfo(file_path).absoluteFilePath(),
-              OpenRequest{.image = image, .as_picture = false, .alone = true});
+    const QString absolute_path = QFileInfo(file_path).absoluteFilePath();
+    open_file(absolute_path, OpenRequest{.image = image, .as_picture = false, .alone = true},
+              [this, absolute_path](Outcome<LoadedImage>& outcome) {
+                  if (auto* image_read = std::get_if<LoadedImage>(&outcome)) {
+                      image_read->offers_conversion = false;
+                  }
+                  loaded(outcome, absolute_path);
+              });
 }
 
 void MainWindow::open_file(const QString& absolute_path, OpenRequest request,
@@ -1471,6 +1479,26 @@ void MainWindow::open_loaded(LoadedImage loaded, std::function<void(ImageWindow&
         setup(*window);
     } else {
         window->open_whole(corner);
+    }
+    // With the name the image has now, which a workspace gives it in setup.
+    if (const std::optional<ForeignProfile> foreign = foreign_profile(*session)) {
+        // What to do about the profile of a project was decided before it was saved, and about
+        // that of an image in a workspace when it was opened first: only a note.
+        const bool decided = loaded.contents != FileContents::picture || loaded.from_workspace;
+        const QString note = foreign_profile_note(session->name(), *foreign);
+        if (decided || foreign->kind == ForeignProfile::Case::linear) {
+            log_->info(note);
+        } else {
+            log_->warning(note);
+        }
+        // A damaged file matters more, and the status line shows one message.
+        if (!decided && loaded.damage.isEmpty()) {
+            status_line_->showMessage(note, 10000);
+        }
+        if (!decided && loaded.offers_conversion &&
+            foreign->kind == ForeignProfile::Case::stretched) {
+            colour_profile_offer_->add(*session, foreign->profile);
+        }
     }
     emit image_opened(window);
 }

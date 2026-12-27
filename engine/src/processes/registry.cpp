@@ -32,6 +32,7 @@
     X(colour_balance)                                                                              \
     X(colour_ranges)                                                                               \
     X(continuum_subtraction)                                                                       \
+    X(convert_to_srgb)                                                                             \
     X(convolution)                                                                                 \
     X(crop)                                                                                        \
     X(curves)                                                                                      \

@@ -45,7 +45,7 @@ kept), header keywords, an ICC profile and, from an XISF file that has one, a di
 | `shape` | (channels, height, width) |
 | `samples` | A writable numpy view of the memory, without a copy: channel after channel, rows from the top, pixels from the left. It stays valid when the image is deleted |
 | `keywords` | The header keywords as a new list of `Keyword`; assign a list of `Keyword` objects or tuples (name, value) or (name, value, comment) to replace them |
-| `icc_profile` | `bytes`, `b""` for none |
+| `icc_profile` | `bytes`, `b""` for none. `colour_profile(image)` says what it means |
 | `display_function` | A `DisplayFunction` or `None`; how the image is meant to be shown. It never changes the samples, processes do not change it, and XISF saves it |
 | `copy()` | An independent copy |
 
@@ -67,13 +67,16 @@ keeps the samples from before.
 | `file_written(path, *, image=None)` | FITS `DATE` or XISF `XISF:CreationTime` as text without time zone conversion, or `None`; `DATE-OBS` stays in the header |
 | `image_properties(image_or_path)` | The typed properties Starbench holds, as dicts with `identifier`, `type`, `size`, `value`, `description` |
 | `keyword_uses(name)` | (reader, purpose) tuples of what reads a keyword |
+| `colour_profile(image)` | What the ICC profile of an image says, judged by its numbers: a dict with `kind` (`"srgb"`, `"convertible"` or `"not_convertible"`), `name` (`""` for none) and `reason` (why it cannot be converted, otherwise `""`). `None` without a profile or with fewer than three channels |
 | `available_formats()` | The formats this build reads and writes, of `"fits"`, `"xisf"`, `"tiff"` |
 
 `samples` of `save_image` is `"u8"`, `"u16"`, `"u32"` or `"f32"` (the default for FITS, XISF and
 TIFF). Integer formats map 0 to 1 to the full range of the type and limit values outside, with a
 `UserWarning` that counts them. PNG and JPEG are exports for sharing, written as File › Export
 writes them: `"u8"` (PNG also `"u16"`), `quality` 1 to 100 for JPEG (default 92), `longest_side`
-in pixels, no header keyword; stretch a linear image first. `checksums=True`, for XISF only
+in pixels, no header keyword; stretch a linear image first. A colour image whose ICC profile is not sRGB
+gives a `UserWarning`, which says whether `convert_to_srgb` can convert it; if so, do that on the stretched
+image first. `checksums=True`, for XISF only
 (`ValueError` otherwise), adds checksums to the data blocks. See
 [Image files](formats/image-files.md). To edit a header, apply the process
 [Image Header](processes/image_header.md):
@@ -119,7 +122,7 @@ no function of their name.
 
 Its `credits` are `Credit` objects (`kind`, `work`, `program`, `author`, `licence`, `address`,
 `part`, `text`). A `ProcessDeclaration` has `identifier`, `label`, `summary`, `description`, `credits`,
-`keeps_size`, `keeps_linearity`, `linearity_depends_on_settings`, `pointwise`, `repeatable`,
+`keeps_size`, `every_layer`, `keeps_linearity`, `linearity_depends_on_settings`, `pointwise`, `repeatable`,
 `external_tool`, `uses_catalogue`, `uses_images`, `makes_selection`, `gpu_tolerance`,
 `fast_gpu_tolerance`, `parameters` and `folded_groups`. A `ParameterDeclaration` has
 `identifier`, `label`, `help`, `type`, `default`, the limits (`minimum`, `minimum_positive`,
