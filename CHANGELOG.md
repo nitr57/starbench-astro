@@ -14,6 +14,11 @@ Help › What's New.
   settings need. Their first use after an installation or a new graphics driver takes less time,
   most of all for Dynamic Range Compression. The results are the same.
 
+### Fixed
+
+- On Windows, the Preprocessing window no longer opens far too high, and making it lower no longer
+  leaves remnants of the window below it.
+
 ## [0.2.7] - 2026-12-27
 
 ### Added

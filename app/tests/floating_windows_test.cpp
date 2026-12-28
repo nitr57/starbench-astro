@@ -1471,6 +1471,27 @@ TEST_CASE("floating windows: a held tool window stays where it is in the visible
     CHECK(floating.held());
 }
 
+TEST_CASE("floating windows: the system is told of no height for the width of a frame",
+          "[app][floating]") {
+    // On Windows, Qt holds the window of the system at the least height the layout gives for its
+    // width, if the frame has one. The pages of Preprocessing give the height of the longest page
+    // unscrolled, as soon as the page shown has a height for its width itself; the page of the
+    // frames, shown first, has none.
+    Fixture fixture("height_for_width");
+    auto* preprocessing = fixture.window->open_preprocessing_window();
+    preprocessing->show_page(starbench::app::PipelineWindow::Page::integration);
+    settle();
+    FloatingProcessWindow* floating = fixture.window->floating_window_of(preprocessing);
+    REQUIRE(floating != nullptr);
+    const int least = floating->layout()->minimumSize().height();
+    // The layout does ask for far more than the window needs.
+    REQUIRE(floating->layout()->hasHeightForWidth());
+    REQUIRE(floating->layout()->minimumHeightForWidth(floating->width()) > least);
+    CHECK_FALSE(floating->hasHeightForWidth());
+    // The height the contents take at a width is still known.
+    CHECK(floating->heightForWidth(floating->width()) > least);
+}
+
 TEST_CASE("floating windows: a resizable tool window the workspace holds is resized from the "
           "workspace's band, and keeps that size",
           "[app][floating][held]") {
