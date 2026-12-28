@@ -1475,9 +1475,11 @@ TEST_CASE("floating windows: the system is told of no height for the width of a 
           "[app][floating]") {
     // On Windows, Qt holds the window of the system at the least height the layout gives for its
     // width, if the frame has one. The pages of Preprocessing give the height of the longest page
-    // unscrolled: the window opened too high and left remnants when made lower.
+    // unscrolled, as soon as the page shown has a height for its width itself; the page of the
+    // frames, shown first, has none.
     Fixture fixture("height_for_width");
     auto* preprocessing = fixture.window->open_preprocessing_window();
+    preprocessing->show_page(starbench::app::PipelineWindow::Page::integration);
     settle();
     FloatingProcessWindow* floating = fixture.window->floating_window_of(preprocessing);
     REQUIRE(floating != nullptr);
