@@ -810,19 +810,23 @@ py::dict colour_star_dict(const CatalogueColourCalibration& fit, std::size_t ind
 py::dict calibrate_colour(const py::object& image, const py::dict& values,
                           std::optional<std::filesystem::path> local,
                           std::optional<std::filesystem::path> cache, const py::object& transport,
-                          const py::object& progress, bool apply, long long threads) {
+                          const py::object& progress, bool apply, long long threads,
+                          bool duo_narrowband) {
     static_cast<void>(image_argument(image, "calibrate_colour"));
     if (threads < 0) {
         throw py::value_error("threads is the most threads to use, 0 for one per processor core");
     }
-    const Process& process = *find_process(colour_calibration_identifier);
+    const Process& process =
+        *find_process(duo_narrowband ? duo_narrowband_identifier : colour_calibration_identifier);
     const ParameterSet settings = parameter_set(process, values);
     if (const auto problem = process.check(settings)) {
         throw ParameterError(*problem);
     }
     if (settings.choice("factors") != "fit") {
-        throw ParameterError("factors", "calibrate_colour fits the factors; apply given ones with "
-                                        "starbench.spectrophotometric_colour_calibration");
+        throw ParameterError("factors",
+                             "calibrate_colour fits the factors. Apply other values with "
+                             "starbench." +
+                                 process.declaration().identifier);
     }
     Image copy = image_value(image);
 
@@ -1677,7 +1681,7 @@ void register_catalogue(py::module_& m) {
           py::arg("progress"), py::arg("apply"), py::arg("threads"), py::arg("blind"));
     m.def("_calibrate_colour", &calibrate_colour, py::arg("image"), py::arg("parameters"),
           py::arg("local"), py::arg("cache"), py::arg("transport"), py::arg("progress"),
-          py::arg("apply"), py::arg("threads"));
+          py::arg("apply"), py::arg("threads"), py::arg("duo_narrowband") = false);
     m.def("_calibrate_flux", &calibrate_flux, py::arg("image"), py::arg("parameters"),
           py::arg("local"), py::arg("cache"), py::arg("transport"), py::arg("progress"),
           py::arg("apply"), py::arg("threads"));

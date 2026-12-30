@@ -53,14 +53,25 @@ namespace starbench {
 inline constexpr std::string_view colour_calibration_identifier =
     "spectrophotometric_colour_calibration";
 
+/// The OSC calibration uses the same fit with an emission-line reference.
+inline constexpr std::string_view duo_narrowband_identifier = "duo_narrowband_calibration";
+
+/// Findings of a sensor-only Duo Narrowband run. A Gaia run reports a
+/// CatalogueColourCalibration with the stars and fit as well.
+struct DuoNarrowbandFactors {
+    std::array<double, 3> factors;
+    std::optional<std::string> warning;
+};
+
 /// The magnitude limit of "automatic": Gaia DR3 publishes sampled spectra for stars down to
 /// about G = 15 (the limit of SampledSpectrum), so that is where stars with a spectrum end.
 inline constexpr double automatic_colour_magnitude_limit = 15.0;
 
-/// The process's parameters as the calibration uses them.
+/// The parameters of either calibration as the fit uses them.
 struct CatalogueColourSettings {
     CameraResponse camera;
-    /// With WhitePoint::median_star the default white reference, which only fills the report.
+    /// With WhitePoint::median_star the default reference only fills the report.
+    /// Empty for a line reference supplied in options.
     Curve white_reference;
     SpectralColourOptions options;
     /// The faintest catalogue star asked for (G), and at most this many with a spectrum in the
@@ -124,7 +135,8 @@ struct CatalogueColourCalibration {
     /// The photometry, the expected signals, why stars were left out and the fit; empty (no
     /// stars, no fit) when the calibration did not get that far.
     SpectralColourReport report;
-    /// The factors of red, green and blue (report.fit.factors), and the process's parameters
+    /// The final factors of red, green and blue (including any aesthetic adjustment
+    /// after report.fit.factors), and the process's parameters
     /// that apply them: the settings with factors "given". Empty with a refusal.
     std::array<double, 3> factors{};
     std::optional<ParameterSet> parameters;
@@ -139,7 +151,7 @@ struct CatalogueColourCalibration {
 /// one through their colour index, the photometry and the fit of spectral_calibration.h with
 /// the settings of the parameters. With colour_index_stars a catalogue that cannot give the
 /// spectra is a warning, and every star is calibrated through its colour index. Whatever keeps
-/// it from factors that may be applied is a refusal: a set with factors "given" (nothing to
+/// it from factors that may be applied is a refusal: a set without factors "fit" (nothing to
 /// fit), an image without three channels or without a solution, a catalogue that cannot give
 /// the field (its message), too few stars, a curve that is gone, and the fit's own refusals. Throws
 /// ParameterError for a set of another process or one that fails the process's check, and
@@ -159,7 +171,8 @@ fit_colour_to_catalogue(const Image& image, const ParameterSet& parameters,
 /// Writes into an image's header keywords the curves and the white reference that the settings
 /// of a calibration stand for (remember_calibration of starbench/broadband_star_colour.h), as
 /// the process does when it fits the factors itself: for a program that fits first and applies
-/// the factors after. Throws ParameterError for a set of another process.
+/// the factors after. For Duo Narrowband the line reference has no corresponding broadband
+/// keywords and this does nothing. Throws ParameterError for a set of another process.
 void remember_calibration_settings(ImageMetadata& metadata, const ParameterSet& settings);
 
 /// The sentences that say what a fit found, for a log and the command line: the factors, the

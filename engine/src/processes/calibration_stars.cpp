@@ -389,9 +389,11 @@ CalibrationStars gather_calibration_stars(const Image& image, const StarRequest&
         return refuse(
             "Only " + count(stars.size()) + " of the " + count(result.field_stars) +
             " catalogue stars in the image down to G = " + fixed(result.magnitude_limit, 1) +
-            " have a spectrum, and the fit needs at least " + count(fewest) +
-            ". Choose Catalogue stars: Automatic or a fainter magnitude limit, or lower Fewest "
-            "stars.");
+            " have a spectrum, and the fit needs at least " + count(fewest) + ". " +
+            (request.too_few_spectra_hint.empty()
+                 ? "Choose Catalogue stars: Automatic or a fainter magnitude limit, or lower "
+                   "Fewest stars."
+                 : std::string(request.too_few_spectra_hint)));
     }
     return result;
 }

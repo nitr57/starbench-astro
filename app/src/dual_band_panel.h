@@ -92,6 +92,27 @@ struct CalibrationCurves {
 [[nodiscard]] ParameterSet with_calibration_curves(ParameterSet parameters,
                                                    const CalibrationCurves& curves);
 
+/// Imported curves stored in a history step or adjustment layer. Both dual-band
+/// processes let the user compare them with the current imports and switch explicitly.
+class KeptCurvesRow : public QWidget {
+    Q_OBJECT
+
+  public:
+    explicit KeptCurvesRow(ParameterForm& form, QWidget* parent);
+    void refresh();
+    bool take_imported_curves();
+    [[nodiscard]] QPushButton* take_button() const noexcept { return take_; }
+    [[nodiscard]] SteadyText* kept_line() const noexcept { return kept_; }
+
+  signals:
+    void note(const QString& text, bool problem);
+
+  private:
+    ParameterForm& form_;
+    SteadyText* kept_ = nullptr;
+    QPushButton* take_ = nullptr;
+};
+
 class DualBandPanel : public QWidget {
     Q_OBJECT
 
@@ -117,8 +138,8 @@ class DualBandPanel : public QWidget {
     void update_kept();
 
     [[nodiscard]] QPushButton* import_button() const noexcept { return import_; }
-    [[nodiscard]] QPushButton* take_button() const noexcept { return take_; }
-    [[nodiscard]] SteadyText* kept_line() const noexcept { return kept_; }
+    [[nodiscard]] QPushButton* take_button() const noexcept { return kept_row_->take_button(); }
+    [[nodiscard]] SteadyText* kept_line() const noexcept { return kept_row_->kept_line(); }
     [[nodiscard]] QPushButton* calibration_button() const noexcept { return calibration_; }
     [[nodiscard]] SteadyText* note() const noexcept { return note_; }
     [[nodiscard]] CameraSuggestionBox* suggestions() const noexcept { return suggestions_; }
@@ -141,9 +162,7 @@ class DualBandPanel : public QWidget {
     QPushButton* import_ = nullptr;
     QPushButton* calibration_ = nullptr;
     SteadyText* note_ = nullptr;
-    QWidget* kept_row_ = nullptr;
-    SteadyText* kept_ = nullptr;
-    QPushButton* take_ = nullptr;
+    KeptCurvesRow* kept_row_ = nullptr;
 };
 
 } // namespace starbench::app

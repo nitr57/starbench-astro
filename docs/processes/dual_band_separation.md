@@ -411,6 +411,7 @@ Each single line has the header and the plate solution of the colour image, `FIL
 
 ## See also
 
+- [Duo Narrowband Calibration](duo_narrowband_calibration.md), to balance a dual-band OSC image in RGB
 - [Combine Channels, Split Channels, Extract Luminance](../procedures/channels.md), to make a
   palette from the two lines
 - [Continuum Subtraction](continuum_subtraction.md), to take the starlight off one line

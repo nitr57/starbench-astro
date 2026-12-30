@@ -19,9 +19,11 @@
 #include <starbench/star_catalogue.h>
 #include <starbench/world_coordinates.h>
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace starbench::detail {
@@ -40,6 +42,8 @@ struct StarRequest {
     bool solve_first = false;
     /// Fewer stars than this are a refusal.
     std::size_t fewest_stars = 10;
+    /// Advice for a calibration with a fixed minimum and no colour-index fallback.
+    std::string_view too_few_spectra_hint = {};
 };
 
 /// The stars of the field.
@@ -98,5 +102,15 @@ struct CalibrationStars {
 /// known), as the colour calibration multiplies them. ProcessError with what to do for a curve
 /// that is not available.
 [[nodiscard]] CameraResponse chosen_camera(const ParameterSet& parameters);
+
+/// The OSC response and the emission-line reference for the catalogue fit.
+[[nodiscard]] CatalogueColourSettings duo_settings(const ParameterSet& parameters);
+
+/// Adjust the relative red and cyan strengths in balanced mode. The fit itself
+/// always reports the physical reference. Returns a warning on insufficient signal.
+[[nodiscard]] std::optional<std::string> balance_duo(const Image& image,
+                                                     const ParameterSet& parameters,
+                                                     std::array<double, 3>& factors,
+                                                     const ExecutionContext& context);
 
 } // namespace starbench::detail

@@ -40,6 +40,7 @@
     X(deepsnr_noise_reduction)                                                                     \
     X(detail_preserving_stretch)                                                                   \
     X(dual_band_separation)                                                                        \
+    X(duo_narrowband_calibration)                                                                  \
     X(dynamic_range_compression)                                                                   \
     X(faint_stars)                                                                                 \
     X(field_join)                                                                                  \

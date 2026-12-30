@@ -66,6 +66,7 @@ struct FluxCalibration;
 namespace starbench::app {
 
 class CameraSuggestionBox;
+class KeptCurvesRow;
 class ImageSession;
 class ParameterForm;
 
@@ -131,6 +132,9 @@ class ColourCalibrationPanel : public QWidget {
     /// The panel shows more or less: the window may need another height.
     void size_changed();
 
+  protected:
+    void showEvent(QShowEvent* event) override;
+
   private:
     void choose_file(CurveKind kind, std::optional<CurveResponse> response = std::nullopt);
     void show_note(const QString& text, bool problem);
@@ -144,6 +148,7 @@ class ColourCalibrationPanel : public QWidget {
     /// The note of infrared_note shown last; empty for none.
     QString infrared_;
     CameraSuggestionBox* suggestions_ = nullptr;
+    KeptCurvesRow* kept_row_ = nullptr;
     QPushButton* import_ = nullptr;
     SteadyText* note_ = nullptr;
     QLabel* summary_ = nullptr;

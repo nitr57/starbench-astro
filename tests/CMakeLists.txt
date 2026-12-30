@@ -93,6 +93,7 @@ add_executable(starbench_tests
     drizzle_test.cpp
     dual_band_kept_curves_test.cpp
     dual_band_test.cpp
+    duo_narrowband_calibration_test.cpp
     external_bridge_test.cpp
     external_licence_test.cpp
     external_subprocess_test.cpp

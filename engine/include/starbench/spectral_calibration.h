@@ -227,6 +227,9 @@ struct SpectralColourOptions {
     /// the least one in any case. From 0 to 1.
     double black_body_uncertainty = 0.05;
     double least_colour_uncertainty = 0.01;
+    /// Relative camera signals at a discrete emission-line reference, in place of
+    /// integrating a continuous white spectrum. All three must be positive.
+    std::optional<std::array<double, 3>> line_reference;
 };
 
 /// Where the expected colours of a star come from.

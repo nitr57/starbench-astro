@@ -67,10 +67,16 @@ constexpr std::array<std::string_view, 3> mosaic{"sky_grid_reprojection", "field
 // stand for, once the colour is calibrated and before a later step changes their scale. Colour
 // Ranges follows Saturation, which it extends to ranges of hues. Convert to sRGB comes first: a
 // foreign colour profile is converted before anything else is done to the image.
-constexpr std::array<std::string_view, 9> colour{
-    "convert_to_srgb",       "linear_fit",       "spectrophotometric_colour_calibration",
-    "broadband_star_colour", "flux_calibration", "colour_balance",
-    "green_cast_removal",    "saturation",       "colour_ranges"};
+constexpr std::array<std::string_view, 10> colour{"convert_to_srgb",
+                                                  "linear_fit",
+                                                  "spectrophotometric_colour_calibration",
+                                                  "duo_narrowband_calibration",
+                                                  "broadband_star_colour",
+                                                  "flux_calibration",
+                                                  "colour_balance",
+                                                  "green_cast_removal",
+                                                  "saturation",
+                                                  "colour_ranges"};
 // Display Stretch comes first, followed by the automatic stretches that measure the sky.
 // The tools for working on stars alone come last.
 constexpr std::array<std::string_view, 11> stretch{"display_stretch",

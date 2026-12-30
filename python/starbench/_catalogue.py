@@ -350,7 +350,7 @@ def solve(image, *, centre=None, scale=None, focal_length=None, pixel_size=None,
 
 
 def calibrate_colour(image, *, local=None, cache=None, online=True, transport=None,
-                     progress=None, apply=True, threads=0, **parameters):
+                     progress=None, apply=True, threads=0, duo_narrowband=False, **parameters):
     """Calibrates the colours of a linear colour image with the stars of its field whose spectra
     Gaia DR3 has: the process spectrophotometric_colour_calibration (SPCC), whose parameters
     are given as keyword arguments (starbench.process("spectrophotometric_colour_calibration")
@@ -358,12 +358,17 @@ def calibrate_colour(image, *, local=None, cache=None, online=True, transport=No
     without a spectrum take part too, as black bodies of the temperature their colour BP - RP
     gives, corrected by the relation the stars with a spectrum show where there are enough.
 
+    With duo_narrowband=True, supply the parameters of duo_narrowband_calibration instead.
+    The fit uses only stars with spectra, with a fixed slope and an H-alpha and O III line
+    reference. The largest factor is 1. Replay with starbench.duo_narrowband_calibration.
+    To assume equal gains without a catalogue, call that process with factors="response".
+
     The image needs an astrometric solution in its header keywords (solve, or
     solve_first=True, which solves it from the header's hint and writes the solution). The
     stars come as for query_catalogue (local, cache, online, transport); progress, if given,
     receives messages as str. With apply=True the factors are applied to the image in place,
     as starbench.spectrophotometric_colour_calibration(image, **result["parameters"]) does
-    without a catalogue; apply=False only fits. Applied, the calibration
+    without a catalogue; apply=False only fits. Applied, the broadband calibration
     is also recorded in the image's header keywords: the white reference and the curves
     (CALWHITE, CALSENS, CALFRONT, CALGLASS, CALRED, CALGREEN and CALBLUE). A flux calibration in
     the header no longer holds: it is removed, with a UserWarning.
@@ -393,7 +398,7 @@ def calibrate_colour(image, *, local=None, cache=None, online=True, transport=No
         transport = urllib_transport
     return _engine._calibrate_colour(
         image, parameters, _local(local), _folder(cache), transport if online else None,
-        progress, apply, threads)
+        progress, apply, threads, duo_narrowband)
 
 
 def calibrate_flux(image, *, local=None, cache=None, online=True, transport=None,
