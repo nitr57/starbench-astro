@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "plate_solve.h"
+#include <starbench/pixel_metadata.h>
 
 #include "background.h"
 #include "catalogue_settings.h"
@@ -552,9 +553,10 @@ void PlateSolveCommand::update_window_target() {
         return;
     }
     const Document& document = active->session().document();
-    PlateSolveHint hint = hint_from_metadata(document.metadata());
+    const auto visible = metadata_for_pixels(*active->session().image(), document.metadata());
+    PlateSolveHint hint = hint_from_metadata(visible);
     // An image solved before is solved again around its solution.
-    const auto solution = read_world_coordinates(document.metadata()).solution;
+    const auto solution = read_world_coordinates(visible).solution;
     if (solution) {
         hint.centre = solution->field_centre(document.width(), document.height());
         hint.pixel_scale = solution->pixel_scale();
@@ -743,7 +745,8 @@ bool PlateSolveCommand::solve(ImageSession& session, const PlateSolveJob& job,
                 } else {
                     const PlateSolution& solution = *result.solution;
                     const Document& solved = target->document();
-                    ImageMetadata metadata = solved.metadata();
+                    const auto visible = metadata_for_pixels(*target->image(), solved.metadata());
+                    ImageMetadata metadata = visible;
                     apply_plate_solution(metadata, solution);
                     QString found;
                     {
@@ -790,7 +793,7 @@ bool PlateSolveCommand::solve(ImageSession& session, const PlateSolveJob& job,
                     }
                     main_window_.log().info(found);
                     ended.message = found;
-                    if (metadata == solved.metadata()) {
+                    if (metadata == visible) {
                         // Solved again with the same result: the image has this solution
                         // already, and there is nothing to write or to undo.
                         ended.applied = true;
@@ -803,8 +806,8 @@ bool PlateSolveCommand::solve(ImageSession& session, const PlateSolveJob& job,
                     }
                     if (target->set_metadata(
                             this, std::move(metadata), QString::fromLatin1(step_description),
-                            tr("%1: the solution was written into the header keywords")
-                                .arg(name))) {
+                            tr("%1: the solution was written into the header keywords").arg(name),
+                            true)) {
                         // Ends when the step has: then the image has its solution. Steps do not
                         // overlap, so the next step to finish is this one.
                         auto connections =

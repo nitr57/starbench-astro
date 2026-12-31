@@ -50,6 +50,7 @@ add_library(starbench_engine STATIC
     include/starbench/gpu.h
     include/starbench/header_keywords.h
     include/starbench/image.h
+    include/starbench/pixel_metadata.h
     include/starbench/image_export.h
     include/starbench/frame_io.h
     include/starbench/image_io.h
@@ -122,6 +123,8 @@ add_library(starbench_engine STATIC
     src/document/mixing.h
     src/document/process_sequence.cpp
     src/document/render.cpp
+    src/document/pixel_metadata.cpp
+    src/document/pixel_metadata.h
     src/document/selection_making.h
     src/document/selection_shape.cpp
     src/document/similarity.cpp
@@ -556,6 +559,7 @@ target_sources(starbench_engine PRIVATE
 # the caption, with the letters of the glyph table that make_glyph_table.py generates.
 target_sources(starbench_engine PRIVATE
     include/starbench/annotation.h
+    include/starbench/poster.h
     src/annotation/catalogue_sets.cpp
     src/annotation/catalogue_sets.h
     src/annotation/constellations.cpp

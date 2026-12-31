@@ -284,6 +284,8 @@ add_library(starbench_app_core STATIC
     src/move_tool.h
     src/object_catalogue_panel.cpp
     src/object_catalogue_panel.h
+    src/poster_panel.cpp
+    src/poster_panel.h
     src/option_texts.cpp
     src/option_texts.h
     src/paint_tools.cpp

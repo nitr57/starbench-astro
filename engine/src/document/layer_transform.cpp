@@ -622,6 +622,10 @@ bool Document::transform_layer(LayerId id, const LayerTransform& transform,
 
     const auto changed = self.changed_copy(layer);
     if (pixels) {
+        if (!layer.pixels()->metadata().keywords.empty()) {
+            pixels->metadata() = layer.pixels()->metadata();
+            moved_solution(pixels->metadata(), mapping, true);
+        }
         detail::DocumentAccess::set_pixels(*changed,
                                            std::make_shared<const Image>(std::move(*pixels)));
     }
@@ -633,7 +637,7 @@ bool Document::transform_layer(LayerId id, const LayerTransform& transform,
         detail::DocumentAccess::set_mask_on(*changed, std::move(coverage));
     }
     state.layers[position] = changed;
-    if (pixel_layer) {
+    if (pixel_layer && changed->pixels()->metadata().keywords.empty()) {
         ImageMetadata metadata = *state.metadata;
         moved_solution(metadata, mapping, only_pixel_layer(state, position));
         if (metadata != *state.metadata) {

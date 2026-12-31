@@ -21003,6 +21003,49 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     </message>
 </context>
 <context>
+    <name>starbench::app::PosterPanel</name>
+    <message>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Einpassen</translation>
+    </message>
+    <message>
+        <source>Drag and zoom</source>
+        <translation>Ziehen und zoomen</translation>
+    </message>
+    <message>
+        <source>Drag the picture with the left button. Turn the wheel to zoom at the pointer. Hold Ctrl to zoom the window instead.</source>
+        <translation>Ziehe das Bild mit der linken Maustaste. Mit dem Mausrad zoomst du am Mauszeiger. Mit gedrückter Strg-Taste zoomst du die Fensteransicht.</translation>
+    </message>
+    <message>
+        <source>Centre on object</source>
+        <translation>Auf Objekt zentrieren</translation>
+    </message>
+    <message>
+        <source>Fit whole picture</source>
+        <translation>Ganzes Bild einpassen</translation>
+    </message>
+    <message>
+        <source>Reset framing</source>
+        <translation>Ausschnitt zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Search by name or designation</source>
+        <translation>Nach Name oder Bezeichnung suchen</translation>
+    </message>
+    <message>
+        <source>Download the object catalogue first</source>
+        <translation>Lade zuerst den Objektkatalog herunter</translation>
+    </message>
+    <message>
+        <source>No catalogue objects in this picture</source>
+        <translation>Keine Katalogobjekte in diesem Bild</translation>
+    </message>
+</context>
+<context>
     <name>starbench::app::PreprocessingFindings</name>
     <message>
         <source>Choose an output folder.</source>
@@ -28270,6 +28313,34 @@ Die Objekte kommen aus dem Objektkatalog, den Starbench nicht mitliefert: OpenNG
     <message>
         <source>Scales every text and line. At 1 the letters are set at a sixtieth of the picture&apos;s shorter side, at least 11 pixels.</source>
         <translation>Skaliert jeden Text und jede Linie. Bei 1 werden die Buchstaben mit einem Sechzigstel der kürzeren Seite des Bildes gesetzt, mindestens 11 Pixel.</translation>
+    </message>
+    <message>
+        <source>Poster zoom</source>
+        <translation>Plakatzoom</translation>
+    </message>
+    <message>
+        <source>Scale of the picture inside the poster frame. 100% keeps the original scale. 0 fits the entire picture.</source>
+        <translation>Maßstab des Bildes im Plakatrahmen. 100 % behält die Originalgröße bei. 0 passt das ganze Bild ein.</translation>
+    </message>
+    <message>
+        <source>%</source>
+        <translation>%</translation>
+    </message>
+    <message>
+        <source>Poster centre X</source>
+        <translation>Bildmitte X</translation>
+    </message>
+    <message>
+        <source>Horizontal centre of the poster frame as a percentage of the original width from the left. A negative value selects the default position.</source>
+        <translation>Horizontale Mitte des Plakatausschnitts in Prozent der Originalbreite von links. Ein negativer Wert wählt die Standardposition.</translation>
+    </message>
+    <message>
+        <source>Poster centre Y</source>
+        <translation>Bildmitte Y</translation>
+    </message>
+    <message>
+        <source>Vertical centre of the poster frame as a percentage of the original height from the top. A negative value selects the default position.</source>
+        <translation>Vertikale Mitte des Plakatausschnitts in Prozent der Originalhöhe von oben. Ein negativer Wert wählt die Standardposition.</translation>
     </message>
     <message>
         <source>Deep-sky objects</source>

@@ -11,6 +11,7 @@
 #include "annotation/constellations.h"
 #include "annotation/scene.h"
 #include "annotation/text_numbers.h"
+#include "image_with_metadata.h"
 
 #include <starbench/annotation.h>
 #include <starbench/process.h>
@@ -266,6 +267,46 @@ ProcessDeclaration annotate_declaration() {
                                   .decimals = 2},
             .advanced = false,
         },
+        ParameterDeclaration{
+            .identifier = "poster_zoom",
+            .label = "Poster zoom",
+            .help = "Scale of the picture inside the poster frame. 100% keeps the original "
+                    "scale. 0 fits the entire picture.",
+            .kind = RealParameter{.default_value = 100.0,
+                                  .minimum = 0.0,
+                                  .maximum = 800.0,
+                                  .step = 1.0,
+                                  .unit = "%",
+                                  .decimals = 2,
+                                  .minimum_positive = 5.0},
+            .of_image = true,
+        },
+        ParameterDeclaration{
+            .identifier = "poster_x",
+            .label = "Poster centre X",
+            .help = "Horizontal centre of the poster frame as a percentage of the original "
+                    "width from the left. A negative value selects the default position.",
+            .kind = RealParameter{.default_value = -1.0,
+                                  .minimum = -1.0,
+                                  .maximum = 100.0,
+                                  .step = 0.1,
+                                  .unit = "%",
+                                  .decimals = 4},
+            .of_image = true,
+        },
+        ParameterDeclaration{
+            .identifier = "poster_y",
+            .label = "Poster centre Y",
+            .help = "Vertical centre of the poster frame as a percentage of the original "
+                    "height from the top. A negative value selects the default position.",
+            .kind = RealParameter{.default_value = -1.0,
+                                  .minimum = -1.0,
+                                  .maximum = 100.0,
+                                  .step = 0.1,
+                                  .unit = "%",
+                                  .decimals = 4},
+            .of_image = true,
+        },
         boolean("deep_sky", "Deep-sky objects",
                 "Marks and names galaxies, nebulae and star clusters.", true, true, "Labels"),
         boolean("stars", "Stars",
@@ -517,6 +558,10 @@ ProcessDeclaration annotate_declaration() {
     };
     // Conditions on booleans that govern other rows.
     for (ParameterDeclaration& parameter : declaration.parameters) {
+        if (parameter.identifier.starts_with("poster_")) {
+            parameter.used_when =
+                ParameterCondition{.parameter = "style", .options = {"poster"}, .hide = true};
+        }
         if (parameter.group == "Caption" && !parameter.used_when &&
             parameter.identifier != "caption") {
             parameter.used_when = caption_shown();
@@ -572,6 +617,9 @@ detail::annotation::Settings settings_of(const ParameterSet& parameters) {
     settings.density = labels == "few"    ? Density::few
                        : labels == "many" ? Density::many
                                           : Density::normal;
+    settings.poster_x = parameters.real("poster_x");
+    settings.poster_y = parameters.real("poster_y");
+    settings.poster_zoom = parameters.real("poster_zoom");
     settings.text_size = parameters.real("text_size");
     settings.deep_sky = parameters.boolean("deep_sky");
     settings.stars = parameters.boolean("stars");
@@ -682,13 +730,11 @@ void report_poster(const detail::annotation::Outcome& outcome, const ExecutionCo
     const auto& covered = outcome.covered;
     if (covered[0] + covered[1] + covered[2] + covered[3] > 0) {
         context.report_message(
-            "Poster's margins lie over the edges of the picture, which keeps its size: they "
-            "cover " +
-            std::to_string(covered[0]) + " pixels at the left, " + std::to_string(covered[1]) +
-            " at the top, " + std::to_string(covered[2]) + " at the right and " +
-            std::to_string(covered[3]) +
-            " at the bottom. To keep the whole picture, add that room with Crop in the mode "
-            "Margins first; Poster takes a border of one plain colour as its margins.");
+            "Outside the poster frame: " + std::to_string(covered[0]) + " pixels at the left, " +
+            std::to_string(covered[1]) + " at the top, " + std::to_string(covered[2]) +
+            " at the right and " + std::to_string(covered[3]) +
+            " at the bottom. Choose Fit whole picture to show the entire image, or use Crop "
+            "in Margins mode first to add room for the labels at the original scale.");
     }
 }
 
@@ -768,9 +814,8 @@ class Annotate final : public Process {
 
     [[nodiscard]] Image compute(const Image& input, const ParameterSet& parameters,
                                 const ExecutionContext& context) const override {
-        Image output = input;
         if (input.width() == 0 || input.height() == 0 || input.channels() == 0) {
-            return output;
+            return input;
         }
         // The last chance to stop before anything is drawn.
         context.report_progress(0.0);
@@ -782,7 +827,7 @@ class Annotate final : public Process {
                                          : " that Starbench can use (" + reading.problem + ")") +
                 ". Solve it with Plate Solve first; a layer of Annotation draws as soon as the "
                 "picture below it has a solution.");
-            return output;
+            return input;
         }
         if (!reading.note.empty()) {
             context.report_caution("Annotation: " + reading.note + ".");
@@ -845,7 +890,9 @@ class Annotate final : public Process {
                 "brightens its lines and letters along with the sky. Put the layer above the "
                 "stretch, or stretch the picture first.");
         }
-        const auto outcome = detail::annotation::draw(output, solution, objects, settings);
+        Image output;
+        const auto outcome =
+            detail::annotation::draw(input, output, solution, objects, settings, context);
         if (outcome.fell_back) {
             context.report_caution(
                 "The picture is too small for the margins of Poster: it is annotated in the "
@@ -882,3 +929,31 @@ class Annotate final : public Process {
 std::unique_ptr<Process> make_annotate() { return std::make_unique<Annotate>(); }
 
 } // namespace starbench::processes
+
+namespace starbench {
+
+std::optional<PosterView> poster_view(const Image& input, const ImageMetadata& metadata,
+                                      const ParameterSet& parameters) {
+    const auto reading = read_world_coordinates(metadata);
+    if (!reading.solution || parameters.choice("style") != "poster" || input.width() == 0 ||
+        input.height() == 0 || input.channels() == 0) {
+        return std::nullopt;
+    }
+    auto settings = processes::settings_of(parameters);
+    const auto objects = read_sky_object_list(parameters.text("objects"));
+    auto sets = processes::sets_in_picture(object_list_sets(parameters.text("objects")), objects,
+                                           *reading.solution, input.width(), input.height());
+    if (settings.constellation_borders && !parameters.text("constellations").empty()) {
+        sets.emplace_back(constellation_set_identifier);
+    }
+    if (settings.constellation_lines && !parameters.text("figures").empty() &&
+        parameters.text("figures") != figure_list_not_stored) {
+        sets.emplace_back(constellation_lines_set_identifier);
+    }
+    settings.credit = object_catalogue_credit(sets);
+    const detail::ImageWithMetadata picture(input, metadata);
+    return detail::annotation::measure_poster(picture.image(), *reading.solution, objects,
+                                              settings);
+}
+
+} // namespace starbench

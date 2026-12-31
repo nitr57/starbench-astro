@@ -67,6 +67,17 @@ less of the picture is covered; it may also be wider than the table says. Rows a
 such an edge if all their pixels equal the pixel in the top left corner, up to two fifths of the
 picture on each side.
 
+### Moving the photograph
+
+The opening leaves room for the caption, including rows that wrap after zooming. Let $m$ be the midpoint of the opening,
+$c$ the chosen point of the source and $z$ the zoom in percent divided by 100. A source
+point $p$ appears at $m + z(p-c)$. The original placement uses $c=m$ and $z=1$. Fit whole
+picture excludes plain borders, sets $c$ to the centre of the remaining photograph and
+uses the smaller of the opening-to-photograph width and height ratios. The field size in
+the caption counts only the part of the photograph visible through the opening. The [geometric transform](geometric-transforms.md) moves the photograph
+and its astrometric solution together. The same map moves the projected markers, boundaries
+and constellation figures before clipping and placing the callouts.
+
 ## Which objects
 
 Labels (`labels`) first takes 8, 25 or 60 objects by the rules of

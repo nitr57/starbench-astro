@@ -142,6 +142,8 @@ struct Rendition {
     /// that failed, in the previewed process or in some of the layers.
     enum class Variant { reference, fast, fallback };
     Variant variant = Variant::reference;
+    /// The changed header of a direct preview, whose document copy goes away.
+    std::shared_ptr<const ImageMetadata> preview_header{};
 };
 
 /// Statistics measured earlier, with the image they belong to. A render that hands out the same
@@ -853,6 +855,8 @@ class ImageSession : public QObject {
         return image_.statistics;
     }
     [[nodiscard]] Shown shown() const;
+    /// The sky grid shown, including a preview's own solution.
+    [[nodiscard]] const ImageMetadata& shown_sky_grid() const;
     /// What shown() gives for the document's current state when no preview is active: its
     /// render, with whether it is the state the file holds. Saving writes this state, also while
     /// a preview shows another, and a preview is shown with its display stretch
@@ -1249,7 +1253,7 @@ class ImageSession : public QObject {
     /// are), with the guarantees of apply; done is the message of the step. Refused while a
     /// step runs and for metadata equal to the document's. Plate Solve writes its solution so.
     bool set_metadata(QObject* owner, ImageMetadata metadata, const QString& description,
-                      const QString& done);
+                      const QString& done, bool rendered_solution = false);
 
     // --- Layers -------------------------------------------------------------------------------
     //

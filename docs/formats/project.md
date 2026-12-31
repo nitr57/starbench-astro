@@ -161,6 +161,14 @@ A parameter the file does not list takes the default of the running version. The
 switches for which the program knows an earlier default: they take that one. A choice given as a former
 option is read as its present one.
 
+When a poster moves the sky, the public image carries the visible field's coordinates.
+An optional `sb:SourceHeader` in `sb:Project` holds the document's original FITS keywords
+so that reopening the layer applies the change once. A reframed pixel layer can carry
+its own sky coordinates and pixel sizes as `FITSKeyword` children of `sb:Pixels`. A mix
+of different fields carries a history note in place of a single sky solution. A snapshot
+stores its visible grid in an optional `sb:Grid` child of `sb:Composite`, separate from
+the snapshot document's keywords.
+
 Blocks: `sb:Pixels` (a pixel layer's samples, the document's size and channels) and `sb:Mask`
 (a single-channel image of the document's size, values from 0 to 1) are children of their layer
 or group; the selection's block is the `sb:Selection` element itself. Each has `geometry`,

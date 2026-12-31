@@ -11,6 +11,9 @@
 #include "annotation/scene.h"
 
 #include <starbench/annotation.h>
+#include <starbench/common_area.h>
+#include <starbench/document.h>
+#include <starbench/flux_scale.h>
 #include <starbench/process.h>
 #include <starbench/world_coordinates.h>
 
@@ -530,6 +533,11 @@ TEST_CASE("Poster: a plain border becomes the margins, and a small picture is dr
     }
     const std::vector<SkyObject> objects{
         object(SkyObjectKind::galaxy, "NGC 2000", centre.ra, centre.dec, 3.0)};
+    auto fit = poster();
+    fit.poster_zoom = 0;
+    const auto view = measure_poster(image, solution, objects, fit);
+    REQUIRE(view);
+    CHECK(view->zoom == 1.0);
     const Outcome outcome = draw(image, solution, objects, poster());
     CHECK(outcome.covered == std::array<std::size_t, 4>{0, 0, 0, 0});
     CHECK(outcome.frame[0] == static_cast<double>(border));
@@ -740,6 +748,273 @@ TEST_CASE("the style brings its legend and constellations unless they are given"
     CHECK(process->change_summary(quiet) == "normal labels");
     // Every style keeps the picture's size, as the declaration says.
     CHECK(process->declaration().keeps_size);
+}
+
+TEST_CASE("Poster: centring and zoom move the sky, markers and astrometry together",
+          "[annotation][annotation_styles]") {
+    const auto solution = WorldCoordinates::from_pointing({150, 20}, 1000, 800, 3.0, 15, true);
+    const PixelPosition at{95, 220};
+    const auto target = solution.pixel_to_sky(at);
+    const std::vector<SkyObject> objects{
+        object(SkyObjectKind::galaxy, "NGC 1", target.ra, target.dec, 0.8)};
+    auto image = sky(1000, 800);
+    write_world_coordinates(image.metadata(), solution);
+    for (std::size_t y = 210; y < 230; ++y) {
+        for (std::size_t x = 85; x < 105; ++x) {
+            image.plane(0)[y * 1000 + x] = 0.75F;
+        }
+    }
+    const auto source = image;
+    const auto original = draw(image, solution, objects, poster());
+    CHECK(original.callouts.empty());
+    auto settings = poster();
+    settings.poster_x = 9.5;
+    settings.poster_y = 27.5;
+    settings.poster_zoom = 200.0;
+    image = source;
+    const auto result = draw(image, solution, objects, settings);
+    REQUIRE(result.callouts.size() == 1);
+    check_poster_layout(result, 1000);
+    CHECK(result.frame == original.frame);
+    CHECK(result.field != original.field);
+    const auto centre = result.view.middle;
+    CHECK(centre.y < 400.0);
+    CHECK(std::abs(result.callouts.front().anchor.x - centre.x) < 1e-6);
+    CHECK(std::abs(result.callouts.front().anchor.y - centre.y) < 1e-6);
+    const auto middle =
+        static_cast<std::size_t>(centre.y) * 1000 + static_cast<std::size_t>(centre.x);
+    CHECK(image.plane(0)[middle] == 0.75F);
+    const auto moved = read_world_coordinates(image.metadata());
+    REQUIRE(moved.solution);
+    CHECK(angular_distance(moved.solution->pixel_to_sky(centre), target) < 1e-8);
+    CHECK(std::abs(moved.solution->pixel_scale() - 1.5) < 1e-8);
+}
+
+TEST_CASE("Poster: the entire picture fits in the frame and the measured view matches the render",
+          "[annotation][annotation_styles]") {
+    const auto* process = find_process("annotate");
+    REQUIRE(process);
+    for (const bool portrait : {true, false}) {
+        auto image = portrait ? sky(800, 1200) : sky(1200, 800);
+        const auto w = static_cast<double>(image.width());
+        const auto h = static_cast<double>(image.height());
+        const auto solution = WorldCoordinates::from_pointing({150, 20}, image.width(),
+                                                              image.height(), 2.0, 5, false);
+        write_world_coordinates(image.metadata(), solution);
+        const auto target = solution.pixel_to_sky({0.08 * w, 0.45 * h});
+        const std::vector<SkyObject> objects{
+            object(SkyObjectKind::galaxy, "NGC 1", target.ra, target.dec, 0.8)};
+        auto parameters = process->default_parameters();
+        parameters.set("style", std::string("poster"));
+        parameters.set("objects", write_sky_object_list(objects));
+        parameters.set("poster_x", 10.0);
+        parameters.set("poster_y", 85.0);
+        parameters.set("poster_zoom", 0.0);
+        const auto view = poster_view(image, image.metadata(), parameters);
+        REQUIRE(view);
+        CHECK(view->zoom < 1.0);
+        CHECK(view->centre == PixelPosition{w / 2.0, h / 2.0});
+        CHECK(view->zoom * w <= view->width + 1e-6);
+        CHECK(view->zoom * h <= view->height + 1e-6);
+        std::string messages;
+        ExecutionContext context;
+        context.messages = [&](std::string_view text) { messages += text; };
+        process->apply(image, parameters, context);
+        const auto moved = read_world_coordinates(image.metadata());
+        REQUIRE(moved.solution);
+        CHECK(angular_distance(moved.solution->pixel_to_sky(view->middle), solution.reference) <
+              1e-8);
+        CHECK(std::abs(moved.solution->pixel_scale() * view->zoom - 2.0) < 1e-8);
+        CHECK(messages.find("Crop") == std::string::npos);
+    }
+}
+
+TEST_CASE("Poster: a white source border stays outside the fitted photograph",
+          "[annotation][annotation_styles]") {
+    auto picture = sky(1000, 800, 1);
+    for (auto y = 40U; y < 760U; ++y) {
+        for (auto x = 40U; x < 960U; ++x) {
+            for (std::size_t channel = 0; channel < 3; ++channel) {
+                picture.at(x, y, channel) = 0.3F;
+            }
+        }
+    }
+    auto settings = poster();
+    settings.poster_zoom = 0;
+    const auto solution = WorldCoordinates::from_pointing({150, 20}, 1000, 800, 3, 0, false);
+    const auto result = draw(picture, solution, {}, settings);
+    const auto& view = result.view;
+    const auto y = static_cast<std::size_t>(view.middle.y - 380 * view.zoom);
+    REQUIRE(static_cast<double>(y) > result.frame[1]);
+    CHECK(picture.at(500, y, 0) < 0.1F);
+}
+
+TEST_CASE("Poster: field excludes the mount and a wider caption gets another row",
+          "[annotation][annotation_styles]") {
+    auto settings = poster();
+    settings.poster_zoom = 0;
+    auto image = sky(1000, 800);
+    const auto solution = WorldCoordinates::from_pointing({150, 20}, 1000, 800, 3, 0, false);
+    const auto fitted = draw(image, solution, {}, settings);
+    CHECK_THAT(fitted.field, ContainsSubstring("50′ × 40′"));
+    auto small = sky(720, 520);
+    settings.poster_zoom = 25.0;
+    settings.credit_line = false;
+    const auto narrow = WorldCoordinates::from_pointing({150, 20}, 720, 520, 1, 15, false);
+    const auto view = measure_poster(small, narrow, {}, settings);
+    REQUIRE(view);
+    const auto drawn = draw(small, narrow, {}, settings);
+    settings.poster_zoom = 100.0;
+    auto original = sky(720, 520);
+    const auto normal = draw(original, narrow, {}, settings);
+    CHECK(drawn.margins[3] >= normal.margins[3] + static_cast<std::size_t>(4.1 * drawn.em));
+    CHECK(drawn.view.middle == view->middle);
+    CHECK(drawn.view.height == view->height);
+}
+
+TEST_CASE("Poster: the sky grid follows the visible layer through caching and flattening",
+          "[annotation][document][poster]") {
+    const auto& process = *find_process("annotate");
+    auto parameters = process.default_parameters();
+    parameters.set("style", std::string("poster"));
+    parameters.set("objects", std::string("galaxy | NGC 1 | | | 150 | 20 | | | | |"));
+    parameters.set("poster_zoom", 200.0);
+    auto image = sky(1000, 800);
+    write_world_coordinates(image.metadata(),
+                            WorldCoordinates::from_pointing({150, 20}, 1000, 800, 3, 0, false));
+    Document doc(image);
+    const auto scale = [](const ImageMetadata& metadata) {
+        const auto coordinates = read_world_coordinates(metadata);
+        REQUIRE(coordinates.solution);
+        return coordinates.solution->pixel_scale();
+    };
+    const auto check = [&](double expected) {
+        CHECK(std::abs(scale(doc.flattened_image().metadata()) - expected) < 1e-8);
+    };
+    SECTION("the common area follows the same transform as direct application") {
+        CommonArea area;
+        area.width = 1000;
+        area.height = 800;
+        area.rectangle = PixelRectangle{350, 240, 260, 200};
+        area.frames = 12;
+        area.share = 0.9;
+        area.required = 11;
+        write_common_area(image.metadata(), area);
+        doc.set_metadata(image.metadata(), "Common area");
+        process.apply(image, parameters);
+        doc.add_adjustment_layer(process, parameters, "Poster", doc.layer_count());
+        const auto expected = read_common_area(image.metadata(), 1000, 800);
+        const auto actual = read_common_area(doc.flattened_image().metadata(), 1000, 800);
+        REQUIRE(expected);
+        REQUIRE(actual);
+        CHECK(actual->rectangle == expected->rectangle);
+        CHECK(actual->rectangle != area.rectangle);
+    }
+    SECTION("merge only the contributing sky grid") {
+        for (const bool show_copy : {true, false}) {
+            Document stack(image);
+            const auto base = stack.active_layer();
+            const auto copy = stack.duplicate_layer(base);
+            stack.set_active_layer(copy);
+            stack.apply(process, parameters);
+            stack.set_layer_opacity(base, show_copy ? 0.0 : 0.5);
+            stack.set_layer_opacity(copy, show_copy ? 0.5 : 0.0);
+            const double before = scale(stack.flattened_image().metadata());
+            stack.merge_down(copy);
+            CHECK(std::abs(scale(stack.flattened_image().metadata()) - before) < 1e-8);
+        }
+    }
+    SECTION("editable adjustment and second adjustment") {
+        const auto layer =
+            doc.add_adjustment_layer(process, parameters, "Poster", doc.layer_count());
+        check(1.5);
+        check(1.5);
+        CHECK(doc.metadata() == image.metadata());
+        doc.set_layer_visible(layer, false);
+        check(3.0);
+        doc.set_layer_visible(layer, true);
+        check(1.5);
+        doc.add_adjustment_layer(process, parameters, "Second", doc.layer_count());
+        check(0.75);
+        doc.flatten_image();
+        check(0.75);
+        CHECK(std::abs(scale(doc.metadata()) - 0.75) < 1e-8);
+    }
+    SECTION("a new plate solution describes the rendered field exactly once") {
+        ImageMetadata solved;
+        const auto truth = WorldCoordinates::from_pointing({151, 21}, 1000, 800, 1.6, 4, false);
+        write_world_coordinates(solved, truth);
+        for (const bool editable : {true, false}) {
+            Document stack(image);
+            if (editable) {
+                stack.add_adjustment_layer(process, parameters, "Framed", stack.layer_count());
+            } else {
+                stack.set_active_layer(stack.duplicate_layer(stack.active_layer()));
+                stack.apply(process, parameters);
+            }
+            stack.set_rendered_solution(*stack.render(), solved);
+            const auto actual = read_world_coordinates(stack.flattened_image().metadata()).solution;
+            REQUIRE(actual);
+            CHECK(std::abs(actual->pixel_scale() - 1.6) < 1e-8);
+            CHECK(angular_distance(actual->pixel_to_sky({200, 250}),
+                                   truth.pixel_to_sky({200, 250})) < 1e-8);
+            CHECK(std::abs(scale(stack.metadata()) - (editable ? 3.2 : 3.0)) < 1e-8);
+            stack.undo();
+            CHECK(std::abs(scale(stack.flattened_image().metadata()) - 1.5) < 1e-8);
+        }
+    }
+    SECTION("flatten an adjustment") {
+        const auto layer =
+            doc.add_adjustment_layer(process, parameters, "Poster", doc.layer_count());
+        doc.flatten_adjustment_layer(layer);
+        check(1.5);
+        CHECK(std::abs(scale(doc.metadata()) - 1.5) < 1e-8);
+    }
+    SECTION("a transformed duplicate no longer carries the source flux calibration") {
+        FluxScale calibration;
+        calibration.channels.resize(3);
+        for (auto& channel : calibration.channels) {
+            channel.zero_point = 22.0;
+            channel.zero_point_error = 0.02;
+            channel.pivot_wavelength = 600;
+            channel.passband = "test";
+        }
+        calibration.pixel_scale = 3.0;
+        calibration.catalogue = "test";
+        write_flux_scale(image.metadata(), calibration);
+        doc.set_metadata(image.metadata(), "Calibrate");
+        REQUIRE(holds_flux_scale(doc.metadata()));
+        const auto copy = doc.duplicate_layer(doc.active_layer());
+        doc.set_active_layer(copy);
+        doc.apply(process, parameters);
+        CHECK_FALSE(holds_flux_scale(doc.flattened_image().metadata()));
+        check(1.5);
+    }
+    SECTION("only the duplicate moves") {
+        const auto copy = doc.duplicate_layer(doc.active_layer());
+        doc.set_active_layer(copy);
+        doc.apply(process, parameters);
+        check(1.5);
+        CHECK(doc.metadata() == image.metadata());
+        doc.set_layer_visible(copy, false);
+        check(3.0);
+        doc.set_layer_visible(copy, true);
+        doc.set_layer_opacity(copy, 0.5);
+        CHECK_FALSE(read_world_coordinates(doc.flattened_image().metadata()).solution);
+    }
+    SECTION("an empty selection leaves the original grid intact") {
+        doc.set_selection(Image(1000, 800, 1));
+        doc.apply(process, parameters);
+        CHECK(doc.metadata() == image.metadata());
+        check(3.0);
+    }
+    SECTION("a partial selection mixes grids") {
+        Image mask(1000, 800, 1);
+        mask.samples().front() = 1.F;
+        doc.set_selection(std::move(mask));
+        doc.apply(process, parameters);
+        CHECK_FALSE(read_world_coordinates(doc.flattened_image().metadata()).solution);
+    }
 }
 
 } // namespace

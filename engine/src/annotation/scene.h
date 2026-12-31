@@ -16,6 +16,8 @@
 
 #include <starbench/annotation.h>
 #include <starbench/image.h>
+#include <starbench/poster.h>
+#include <starbench/process.h>
 #include <starbench/world_coordinates.h>
 
 #include <array>
@@ -73,6 +75,11 @@ enum class CaptionLayout {
 
 struct Settings {
     Style style = Style::quiet;
+    /// Poster only. Negative coordinates keep the original placement. Zero zoom fits
+    /// the entire picture. Other values are percentages of the original dimensions.
+    double poster_x = -1.0;
+    double poster_y = -1.0;
+    double poster_zoom = 100.0;
     Density density = Density::normal;
     double text_size = 1.0;
     bool deep_sky = true;
@@ -181,6 +188,7 @@ struct Outcome {
     std::string scale_bar;
 
     // Poster only.
+    PosterView view;
     /// The frame of the picture inside the margins (left, top, right, bottom); the whole
     /// picture in the other styles.
     std::array<double, 4> frame{};
@@ -272,8 +280,20 @@ inline constexpr double poster_leader_clearance = 0.3;
 /// letter; spaces trimmed. Unchanged when already so.
 [[nodiscard]] std::string common_name_text(std::string_view name);
 
-/// The picture's metadata is used for the caption's date, optics and exposure.
-Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const SkyObject> objects,
-             const Settings& settings);
+[[nodiscard]] std::optional<PosterView> measure_poster(const Image& image,
+                                                       const WorldCoordinates& solution,
+                                                       std::span<const SkyObject> objects,
+                                                       const Settings& settings);
+
+/// Render directly into the destination so that resizing the photograph for Poster
+/// never requires an intermediate full copy. Source and destination may coincide.
+Outcome draw(const Image& source, Image& image, const WorldCoordinates& solution,
+             std::span<const SkyObject> objects, const Settings& settings,
+             const ExecutionContext& context);
+
+inline Outcome draw(Image& image, const WorldCoordinates& solution,
+                    std::span<const SkyObject> objects, const Settings& settings) {
+    return draw(image, image, solution, objects, settings, {});
+}
 
 } // namespace starbench::detail::annotation

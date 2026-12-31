@@ -37,6 +37,28 @@ line for the catalogues.
 
 [Annotation layout](../methods/annotation-layout.md) says when to take which.
 
+### Framing a poster
+
+By default the margins cover the edges of the photograph. **Fit whole picture** scales the
+photograph to fit between them. The output keeps its original dimensions and the photograph
+keeps its proportions. To keep the original pixel scale as well, add space with
+[Crop](crop.md) in Margins mode before adding Annotation.
+
+- **Centre on object** lists catalogue objects in the original picture, including those under
+  the margins. For more than 20 objects, search by name or designation (including aliases).
+  Choose one to move it to the centre of the opening at the current scale.
+- Turn on **Drag and zoom** to start a preview. With a preview or adjustment layer open, drag
+  the photograph inside the frame with the left button. Escape cancels a drag. Turn the wheel
+  to zoom around the pointer. Ctrl and the wheel zoom the window itself.
+- **Poster centre X** and **Poster centre Y** give the position in the original picture in
+  percent from the left and top. Fit ignores both values and centres the photograph inside
+  any existing plain borders. You can centre even an object near an edge. Dark space fills
+  any gaps. **Reset framing** restores the original placement and scale.
+
+The labels, coordinate ticks and scale bar follow the new view. An adjustment layer keeps
+the framing editable. Double-click the layer to change it later. If you used **Apply** on a
+pixel layer, undo that step before changing the framing.
+
 ### As an adjustment layer
 
 The best place is an adjustment layer at the top of the finished picture (Layer › New Adjustment
@@ -51,8 +73,8 @@ Annotation had last, also after a restart: the style, the sizes, the catalogues,
 name and so on. Settings loaded from a process icon or a step of the history count as well. **Reset**
 goes back to the defaults, and the next window then starts with them.
 
-What belongs to one picture is not kept: **Hide**, **Objects**, **Boundaries**, **Figures** and the
-**Title** of the caption. The command line, Python and assistants always start with the defaults.
+Each picture keeps its own **Hide**, **Objects**, **Boundaries**, **Figures**, caption **Title**,
+poster zoom and centre. The command line, Python and assistants always start with the defaults.
 
 The photographer's name stays in the settings of the program on your computer and is drawn into the next
 picture again until you empty the field or press **Reset**.
@@ -95,6 +117,9 @@ appear only when switched on, and a photographer's name only when typed in.
 | Style | `style` | | one of `quiet`, `poster`, `chart` | `quiet` | | The look of the annotation: in the picture, quietly; as callouts in margins around it; or as a chart with atlas symbols.<br>`quiet` (Quiet): Thin markers coloured by kind, the labels beside them, the caption in a band. Sets `legend` to `false`, `constellation_borders` to `false`, `constellation_names` to `false`, `constellation_lines` to `false` unless given.<br>`poster` (Poster): Corner brackets in the picture, the names as callouts in dark margins around it, joined by lines that never cross; at most 16 callouts at Normal. Sets `legend` to `false`, `constellation_borders` to `false`, `constellation_names` to `false`, `constellation_lines` to `false` unless given.<br>`chart` (Chart): Atlas symbols and a colour for each kind, the grid, the constellations and the legend; switches on Legend, Constellation borders, Constellation names and Constellation lines unless they are given. Sets `legend` to `true`, `constellation_borders` to `true`, `constellation_names` to `true`, `constellation_lines` to `true` unless given. |
 | Labels | `labels` | | one of `few`, `normal`, `many` | `normal` | | How many objects get a label: the most important first.<br>`few` (Few): At most eight: Messier, Caldwell and named objects, named stars; where there are fewer than three, the most important others fill up to three.<br>`normal` (Normal): About two dozen labels.<br>`many` (Many): About five dozen, with fainter stars and smaller objects. |
 | Text size | `text_size` | | real number from 0.5 to 3 | `1` | | Scales every text and line. At 1 the letters are set at a sixtieth of the picture's shorter side, at least 11 pixels. |
+| Poster zoom | `poster_zoom` | | 0, or a real number from 5 to 800 % | `100` % | `style` is `poster` | Scale of the picture inside the poster frame. 100% keeps the original scale. 0 fits the entire picture. |
+| Poster centre X | `poster_x` | | real number from -1 to 100 % | `-1` % | `style` is `poster` | Horizontal centre of the poster frame as a percentage of the original width from the left. A negative value selects the default position. |
+| Poster centre Y | `poster_y` | | real number from -1 to 100 % | `-1` % | `style` is `poster` | Vertical centre of the poster frame as a percentage of the original height from the top. A negative value selects the default position. |
 | Deep-sky objects | `deep_sky` | Labels | `true` or `false` | `true` | | Marks and names galaxies, nebulae and star clusters. |
 | Stars | `stars` | Labels | `true` or `false` | `true` | | Marks and names bright stars: their proper names and Bayer or Flamsteed designations. |
 | Label text | `name_rule` | Labels | one of `name_and_designation`, `designation`, `name` | `name_and_designation` | | What a label says.<br>`name_and_designation` (Designation and name): The designation, and the common name below it.<br>`designation` (Designation): Only the designation.<br>`name` (Name): The common name, else the designation. |

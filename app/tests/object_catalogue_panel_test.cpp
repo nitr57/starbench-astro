@@ -8,6 +8,9 @@
 #include "app_test_support.h"
 #include "compute_devices.h"
 #include "image_session.h"
+#include "image_view.h"
+#include "image_window.h"
+#include "layer_input.h"
 #include "object_catalogue_panel.h"
 #include "parameter_form.h"
 #include "process_window.h"
@@ -15,19 +18,30 @@
 
 #include <starbench/annotation.h>
 #include <starbench/document.h>
+#include <starbench/poster.h>
 #include <starbench/process.h>
 #include <starbench/world_coordinates.h>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
+#include <QApplication>
+#include <QCheckBox>
+#include <QDoubleSpinBox>
+#include <QKeyEvent>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QObject>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QTimer>
 #include <QToolButton>
+#include <QWheelEvent>
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -298,4 +312,172 @@ TEST_CASE("object catalogue panel: further catalogues are asked for one by one",
     parameters.set("constellations", std::string("ORI 5 10, 6 10, 6 -10, 5 -10"));
     CHECK(starbench::app::with_field_objects(annotate, parameters, metadata, 200, 100) ==
           parameters);
+}
+
+TEST_CASE("Poster: choose an object, drag and wheel on the preview and reopen the same layer",
+          "[app][annotate][poster]") {
+    using namespace starbench;
+    using namespace starbench::app;
+    const CatalogueFolder catalogue("framing");
+    const auto& process = app::test::process("annotate");
+    auto parameters = process.default_parameters();
+    parameters.set("style", std::string("poster"));
+    parameters.set("objects", std::string("galaxy | NGC 1 | M 1 | Crab | 150 | 20 | | | | |"));
+    Image image(1000, 800, 1);
+    std::fill(image.samples().begin(), image.samples().end(), 0.2F);
+    auto solution = WorldCoordinates::from_pointing({150, 20}, 1000, 800, 5, 0, false);
+    solution.reference_pixel = {260, 310};
+    write_world_coordinates(image.metadata(), solution);
+    app::test::SessionEnvironment env;
+    ImageWindow picture(env.session(image).release());
+    auto& session = picture.session();
+    auto& view = picture.view();
+    picture.resize(700, 500);
+    picture.show();
+    ComputeDevices devices;
+    ProcessWindow window(process, devices);
+    window.set_active_session(&session);
+    window.form().set_parameters(parameters);
+    window.show();
+    QApplication::processEvents();
+    auto* menu = window.findChild<QMenu*>(QStringLiteral("poster_objects"));
+    REQUIRE(menu);
+    auto many = parameters;
+    auto objects = read_sky_object_list(parameters.text("objects"));
+    for (int i = 2; i < 40; ++i) {
+        auto extra = objects.front();
+        extra.designation = "NGC " + std::to_string(i);
+        extra.other_designations.clear();
+        extra.name.clear();
+        extra.position.ra += 0.001 * i;
+        objects.push_back(extra);
+    }
+    many.set("objects", write_sky_object_list(objects));
+    window.form().set_parameters(many);
+    menu->aboutToShow();
+    REQUIRE(menu->actions().size() == 1);
+    auto* search = menu->findChild<QLineEdit*>(QStringLiteral("poster_search"));
+    auto* matches = menu->findChild<QListWidget*>();
+    REQUIRE(search);
+    REQUIRE(matches);
+    search->setText(QStringLiteral("ngc39"));
+    REQUIRE(matches->currentItem());
+    CHECK(matches->currentItem()->text() == QStringLiteral("NGC 39"));
+    search->setText(QStringLiteral("M1"));
+    REQUIRE(matches->currentItem());
+    CHECK(matches->currentItem()->text().contains(QStringLiteral("Crab")));
+    search->returnPressed();
+    CHECK(std::abs(window.form().parameters().real("poster_x") - 26.0) < 1e-6);
+    window.form().set_parameters(parameters);
+    menu->aboutToShow();
+    REQUIRE(menu->actions().size() == 1);
+    REQUIRE(menu->actions().front()->text().contains(QStringLiteral("M 1")));
+    menu->actions().front()->trigger();
+    REQUIRE(window.preview_on());
+    REQUIRE(wait_until([&] { return !session.preview_busy(); }));
+    REQUIRE(session.shown().preview_result);
+    const auto preview_solution = read_world_coordinates(session.shown_sky_grid()).solution;
+    REQUIRE(preview_solution);
+    const auto preview_frame = poster_view(image, image.metadata(), window.form().parameters());
+    REQUIRE(preview_frame);
+    CHECK(angular_distance(preview_solution->pixel_to_sky(preview_frame->middle),
+                           solution.reference) < 1e-8);
+    auto current = [&] { return window.form().parameters(); };
+    CHECK(std::abs(current().real("poster_x") - 26.0) < 1e-6);
+    CHECK(std::abs(current().real("poster_y") - 38.75) < 1e-6);
+    const auto drag = [&](QPointF from, QPointF to, bool cancel = false) {
+        const auto press = view.widget_point_of(from);
+        const auto end = view.widget_point_of(to);
+        QMouseEvent down(QEvent::MouseButtonPress, press, view.mapToGlobal(press), Qt::LeftButton,
+                         Qt::LeftButton, Qt::NoModifier);
+        QMouseEvent move(QEvent::MouseMove, end, view.mapToGlobal(end), Qt::NoButton,
+                         Qt::LeftButton, Qt::NoModifier);
+        QMouseEvent up(QEvent::MouseButtonRelease, end, view.mapToGlobal(end), Qt::LeftButton,
+                       Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(&view, &down);
+        QApplication::sendEvent(&view, &move);
+        if (cancel) {
+            QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+            QApplication::sendEvent(&view, &escape);
+        }
+        QApplication::sendEvent(&view, &up);
+    };
+    const auto mouse = [&](QEvent::Type type, QPointF where, Qt::MouseButton button,
+                           Qt::MouseButtons buttons) {
+        const auto at = view.widget_point_of(where);
+        QMouseEvent event(type, at, view.mapToGlobal(at), button, buttons, Qt::NoModifier);
+        QApplication::sendEvent(&view, &event);
+    };
+    drag({500, 300}, {500, 300});
+    mouse(QEvent::MouseButtonDblClick, {500, 300}, Qt::LeftButton, Qt::LeftButton);
+    mouse(QEvent::MouseMove, {540, 276}, Qt::NoButton, Qt::LeftButton);
+    mouse(QEvent::MouseButtonRelease, {540, 276}, Qt::LeftButton, Qt::NoButton);
+    CHECK(std::abs(current().real("poster_x") - 22.0) < 1e-6);
+    CHECK(std::abs(current().real("poster_y") - 41.75) < 1e-6);
+    // Simulate expiry of the idle timer before the worker result can be delivered.
+    QPointer<QWidget> draft = view.findChild<QWidget*>(QStringLiteral("poster_feedback"));
+    REQUIRE(draft);
+    REQUIRE(session.preview_busy());
+    REQUIRE(draft->isVisible());
+    auto* expiry = draft->findChild<QTimer*>();
+    REQUIRE(expiry);
+    REQUIRE(QMetaObject::invokeMethod(expiry, "timeout", Qt::DirectConnection));
+    QApplication::sendPostedEvents(draft, QEvent::DeferredDelete);
+    REQUIRE(draft);
+    CHECK(draft->isVisible());
+    REQUIRE(wait_until([&] { return !session.preview_busy(); }));
+    CHECK((!draft || !draft->isVisible()));
+    const auto placed = current();
+    mouse(QEvent::MouseButtonPress, {500, 300}, Qt::LeftButton, Qt::LeftButton);
+    mouse(QEvent::MouseMove, {540, 276}, Qt::NoButton, Qt::NoButton);
+    mouse(QEvent::MouseButtonRelease, {540, 276}, Qt::LeftButton, Qt::NoButton);
+    CHECK(placed == current());
+    drag({500, 300}, {570, 276}, true);
+    CHECK(placed == current());
+    auto* edit = window.findChild<QCheckBox*>(QStringLiteral("poster_edit"));
+    REQUIRE(edit);
+    REQUIRE(edit->isChecked());
+    edit->click();
+    drag({500, 300}, {530, 290});
+    CHECK(placed == current());
+    edit->click();
+    const auto before = poster_view(image, image.metadata(), current());
+    REQUIRE(before);
+    const auto at = view.widget_point_of({600, 300});
+    const double scale = view.scale();
+    QWheelEvent wheel(at, view.mapToGlobal(at), {}, {0, 120}, Qt::NoButton, Qt::NoModifier,
+                      Qt::NoScrollPhase, false);
+    QApplication::sendEvent(&view, &wheel);
+    const auto after = poster_view(image, image.metadata(), current());
+    REQUIRE(after);
+    CHECK(after->zoom > before->zoom);
+    CHECK(view.scale() == scale);
+    CHECK(std::abs(after->centre.x + (600 - after->middle.x) / after->zoom - before->centre.x -
+                   (600 - before->middle.x)) < 1e-6);
+    const auto saved = current();
+    window.findChild<QPushButton*>(QStringLiteral("poster_fit"))->click();
+    CHECK(current().real("poster_zoom") == 0.0);
+    CHECK_FALSE(window.form().findChild<QDoubleSpinBox*>(QStringLiteral("poster_x"))->isEnabled());
+    const auto fitted = poster_view(image, image.metadata(), current());
+    REQUIRE(fitted);
+    drag({500, 300}, {520, 300});
+    CHECK(std::abs(current().real("poster_zoom") - fitted->zoom * 100.0) < 1e-6);
+    window.findChild<QPushButton*>(QStringLiteral("poster_reset"))->click();
+    CHECK(current() == parameters);
+    window.set_preview(false);
+    window.hide();
+    REQUIRE(session.add_adjustment_layer(nullptr, process, saved));
+    REQUIRE(wait_until([&] { return !session.busy(); }));
+    const auto layer = session.document().active_layer();
+    ProcessWindow bound(process, devices);
+    bound.bind_to_adjustment_layer(session, layer);
+    bound.show();
+    REQUIRE(wait_until([&] { return bound.layer_input() && bound.layer_input()->image(); }));
+    REQUIRE(bound.form().parameters() == saved);
+    drag({500, 300}, {465, 300});
+    const auto changed = bound.form().parameters();
+    REQUIRE(changed.real("poster_x") > saved.real("poster_x"));
+    bound.settle();
+    REQUIRE(wait_until([&] { return !session.busy(); }));
+    CHECK(*session.document().layer(layer).parameters() == changed);
 }
