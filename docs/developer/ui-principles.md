@@ -410,7 +410,10 @@ told by its size and ring, so the accent is kept there.
   layout makes it and as high as a stated number of lines or as the tallest of the texts it can
   show, measured at that width in the texts as translated; it is measured again when the width,
   the font or the style changes, never when the text does. A text longer than its place is cut at
-  the end of its last line with an ellipsis and can be read whole in its tooltip. A line shown
+  the end of its last line with an ellipsis and can be read whole in its tooltip. **Show All**
+  (German: "Alles anzeigen") stands behind the ellipsis, in the colour of links; a click on the
+  text opens it whole in front of the window, to select and copy, since a window of a fixed size
+  cannot be made larger for it. A click beside it or Escape closes it. A line shown
   only at times keeps its room while it is hidden (it shares the fixed place of the messages), or
   stands where it takes room from a list rather than moving the buttons under the pointer.
   Showing or hiding rows, folding a section and switching to another panel change a window as

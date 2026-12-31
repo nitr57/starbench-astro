@@ -65,6 +65,13 @@ A process that takes up the method or code of another free program names it in a
 its settings ("Method: Star Stretch of Seti Astro Suite Pro, Franklin Marek"); Help › About
 Starbench lists them all, also those that take up an idea or defaults, under Acknowledgements.
 
+## Read a long message
+
+Messages and problems have a place of fixed height above the target line. One that needs more room
+ends with **Show All**: click the text to open it whole in front of the window, where it can be
+selected and copied. A click beside it or Escape closes it. The other tool windows and the side
+panels do the same.
+
 ## Move and size the window
 
 A process window floats above the main window, also on a second screen, or lies over the

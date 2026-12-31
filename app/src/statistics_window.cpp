@@ -13,6 +13,7 @@
 #include "numbers.h"
 #include "small_widgets.h"
 #include "spacing.h"
+#include "steady_text.h"
 #include "style.h"
 
 #include <starbench/process.h>
@@ -327,10 +328,12 @@ StatisticsWindow::StatisticsWindow(std::function<std::vector<ImageSession*>()> o
     form_layout::set_row(*bottom);
     busy_ = new BusyIndicator(this);
     busy_->setObjectName(QStringLiteral("statistics_busy"));
-    status_ = new ElidedLabel(this);
+    // One line, cut where a problem needs more: the window has the size of its figures, so the
+    // whole text opens with a click (steady_text.h).
+    status_ = new SteadyText(this);
     status_->setObjectName(QStringLiteral("statistics_status"));
     status_->setMinimumWidth(0);
-    status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     copy_ = new QPushButton(tr("Copy"), this);
     copy_->setObjectName(QStringLiteral("statistics_copy"));
     copy_->setStatusTip(tr("Copies the table as shown, as text separated by tabs."));

@@ -236,7 +236,7 @@ icons. Closing several goes through `MainWindow::confirm_discard`, which asks on
 Files: `app/src/style.{h,cpp}`, `app/src/style_controls.{h,cpp}`, `app/src/style_windows.cpp`,
 `app/src/spacing.h`, `app/src/form_layout.h`, `app/src/icons.{h,cpp}`,
 `app/src/process_symbols.{h,cpp}`, `app/src/section_title.{h,cpp}`, `app/src/list_rows.{h,cpp}`,
-`app/src/steady_text.{h,cpp}`, `app/src/help_tip.{h,cpp}`.
+`app/src/steady_text.{h,cpp}`, `app/src/text_popup.{h,cpp}`, `app/src/help_tip.{h,cpp}`.
 
 The style is a `QProxyStyle` over Fusion that draws all controls, menus and window bars itself. Its
 colours come from a theme (`Theme`: dark or light, values in `ThemeTones`) and an accent scheme
@@ -269,7 +269,8 @@ off.
 **Texts that change.** A text that changes while a window is in use is a `SteadyText`: a label
 whose size does not depend on its text. It keeps the room of a stated number of lines or of its
 longest possible text (`set_possible_texts`) and cuts a longer one with an ellipsis, whole in the
-tooltip. `SteadyTextPlace` gives several texts that come and go one such place. So no window moves
+tooltip. A click on a cut text opens a `TextPopup` with the whole text to read and copy
+(`SteadyText::show_all`). `SteadyTextPlace` gives several texts that come and go one such place. So no window moves
 its buttons when a message appears.
 
 **Explanations.** `HelpTip` answers the tooltips of a window. It shows the widget's own tooltip

@@ -15,6 +15,12 @@ Help › What's New.
   using the sensor and filter curves, optionally with Gaia photometry. Keep a physical reference
   or balance the red and cyan contrasts of the nebula while retaining all three RGB channels.
 
+### Fixed
+
+- A message too long for its place, such as an error in a process window that cannot be resized,
+  can now be read whole: it ends with Show All, and a click on it opens the whole text to select
+  and copy. Until now only the tooltip showed the rest.
+
 ## [0.2.8] - 2026-12-28
 
 ### Changed

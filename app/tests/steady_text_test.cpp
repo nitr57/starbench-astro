@@ -27,6 +27,7 @@
 #include "steady_text.h"
 #include "style.h"
 #include "test_support.h"
+#include "text_popup.h"
 
 #include <starbench/image_io.h>
 #include <starbench/process.h>
@@ -36,6 +37,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QCursor>
@@ -46,8 +48,10 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QSignalSpy>
 #include <QTabWidget>
 #include <QTest>
@@ -71,6 +75,7 @@ using starbench::app::MainWindow;
 using starbench::app::ProcessWindow;
 using starbench::app::SteadyText;
 using starbench::app::SteadyTextPlace;
+using starbench::app::TextPopup;
 using starbench::app::Theme;
 using starbench::app::test::ScreenRoom;
 using starbench::app::test::TestSettings;
@@ -473,6 +478,121 @@ TEST_CASE("steady text: a text longer than its room is cut, whole in its tooltip
         CHECK(tooltip_of(text) == QStringLiteral("Bold ") + overlong_text());
         QToolTip::hideText();
     }
+}
+
+TEST_CASE("steady text: a click on a cut text opens it whole, to read and copy",
+          "[app][steady_text]") {
+    const auto popup_of = [](const QWidget& widget) {
+        settle();
+        return widget.findChild<TextPopup*>();
+    };
+    for (const Theme theme : {Theme::dark, Theme::light}) {
+        const ThemeWhile in_theme(theme);
+        Holder holder(300);
+        SteadyText& text = *holder.text;
+        text.set_least_lines(2);
+
+        // A text that fits is no link and opens nothing.
+        text.setText(QStringLiteral("Fits."));
+        settle();
+        CHECK(text.show_all_rect().isEmpty());
+        CHECK(text.show_all() == nullptr);
+        QTest::mouseClick(&text, Qt::LeftButton);
+        CHECK(popup_of(text) == nullptr);
+
+        // A cut one says so at the end of its last line, and opens wherever it is clicked.
+        text.setText(overlong_text());
+        settle();
+        const QRect link = text.show_all_rect();
+        CHECK(text.contentsRect().contains(link));
+        CHECK(link.right() == text.contentsRect().right());
+        CHECK(link.top() == text.contentsRect().top() + text.fontMetrics().lineSpacing());
+        const QRect before = holder.window.geometry();
+        const QRect place = text.geometry();
+        QTest::mouseClick(&text, Qt::RightButton);
+        CHECK(popup_of(text) == nullptr);
+        for (const QPoint& at : {link.center(), QPoint(2, 2)}) {
+            QTest::mouseClick(&text, Qt::LeftButton, Qt::NoModifier, at);
+            const QPointer<TextPopup> popup = popup_of(text);
+            REQUIRE(popup != nullptr);
+            CHECK(popup->isVisible());
+            CHECK(popup->text() == overlong_text());
+            // Neither the window nor the place moves for it.
+            CHECK(holder.window.geometry() == before);
+            CHECK(text.geometry() == place);
+            // Every line is in sight, without a scroll bar.
+            CHECK(popup->view()->verticalScrollBar()->maximum() == 0);
+            CHECK(popup->width() > text.width());
+            QGuiApplication::clipboard()->clear();
+            popup->copy_button()->click();
+            CHECK(QGuiApplication::clipboard()->text() == overlong_text());
+            QTest::keyClick(popup->view(), Qt::Key_Escape);
+            settle();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+            CHECK(popup == nullptr);
+        }
+
+        // Pressed on the text and let go beside it: no click.
+        QTest::mousePress(&text, Qt::LeftButton, Qt::NoModifier, QPoint(2, 2));
+        QTest::mouseRelease(&text, Qt::LeftButton, Qt::NoModifier, QPoint(2, -20));
+        CHECK(popup_of(text) == nullptr);
+
+        // Rich text opens as plain text, as its tooltip.
+        text.setText(QStringLiteral("<b>Bold</b> ") + overlong_text());
+        settle();
+        TextPopup* rich = text.show_all();
+        REQUIRE(rich != nullptr);
+        CHECK(rich->text() == QStringLiteral("Bold ") + overlong_text());
+        rich->close();
+    }
+}
+
+TEST_CASE("steady text: a text longer than half the screen opens with a scroll bar",
+          "[app][steady_text]") {
+    const ScreenRoom screen(QRect(0, 0, 800, 600));
+    Holder holder(300);
+    holder.window.move(700, 500);
+    holder.text->setText(overlong_text().repeated(12));
+    settle();
+    TextPopup* popup = holder.text->show_all();
+    REQUIRE(popup != nullptr);
+    settle();
+    // Moved in from the corner of the screen, and the end of the text can be reached.
+    CHECK(QRect(0, 0, 800, 600).contains(popup->geometry()));
+    CHECK(popup->view()->verticalScrollBar()->maximum() > 0);
+    popup->close();
+}
+
+TEST_CASE("steady text: a long problem of a window of a fixed size opens whole",
+          "[app][steady_text]") {
+    Program program("fixed-size");
+    program.open_image();
+    ProcessWindow* process =
+        program.window->open_process_window(starbench::app::test::process("green_cast_removal"));
+    REQUIRE(process != nullptr);
+    settle();
+    REQUIRE_FALSE(process->resizable());
+    auto* frame = qobject_cast<FloatingProcessWindow*>(process->window());
+    if (frame == nullptr) {
+        frame = qobject_cast<FloatingProcessWindow*>(process->parentWidget());
+    }
+    REQUIRE(frame != nullptr);
+    SteadyText* message = process->message_label();
+    message->setText(overlong_text());
+    message->show();
+    settle();
+    REQUIRE(message->cut());
+    const Layout before = layout_of(*frame);
+    QTest::mouseClick(message, Qt::LeftButton, Qt::NoModifier, message->show_all_rect().center());
+    settle();
+    const QPointer<TextPopup> popup = message->findChild<TextPopup*>();
+    REQUIRE(popup != nullptr);
+    CHECK(popup->text() == overlong_text());
+    CHECK(popup->view()->verticalScrollBar()->maximum() == 0);
+    const std::string said = moved(before, layout_of(*frame));
+    CAPTURE(said);
+    CHECK(said.empty());
+    popup->close();
 }
 
 TEST_CASE("steady text: a place of several texts keeps its size whichever shows",

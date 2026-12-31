@@ -2,10 +2,14 @@
 
 #include "steady_text.h"
 
+#include "style.h"
+#include "text_popup.h"
+
 #include <QEvent>
 #include <QFont>
 #include <QFontMetrics>
 #include <QHelpEvent>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QRegularExpression>
 #include <QTextDocument>
@@ -21,6 +25,10 @@ namespace {
 /// The width of the narrowest readable line, in average characters: what a steady text asks
 /// for across, so that a long text never makes its window wider.
 constexpr int least_characters = 16;
+
+/// What the last line of a cut text keeps of the text beside "Show All", in average characters;
+/// a shorter line is left to the text.
+constexpr int least_beside_show_all = 8;
 
 /// Lays out a text wrapped to a width as a steady text shows it: at words, and within a word
 /// longer than a line; a line break in the text starts a new line. The lines lie a line spacing
@@ -85,6 +93,8 @@ SteadyText::SteadyText(const QString& text, QWidget* parent) : QLabel(text, pare
     QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     policy.setHeightForWidth(true);
     setSizePolicy(policy);
+    // Told where the pointer is without tracking the mouse, for the hand over a cut text.
+    setAttribute(Qt::WA_Hover);
 }
 
 void SteadyText::set_least_lines(int lines) {
@@ -184,6 +194,23 @@ bool SteadyText::cut() const {
     return wrapped_line_count(plain_text(), font(), area.width()) > fit;
 }
 
+QRect SteadyText::show_all_rect() const {
+    if (!cut()) {
+        return {};
+    }
+    const QRect area = contentsRect();
+    const QFontMetrics metrics = fontMetrics();
+    const int spacing = std::max(1, metrics.lineSpacing());
+    const int width = metrics.horizontalAdvance(tr("Show All"));
+    if (area.width() - width < metrics.averageCharWidth() * least_beside_show_all) {
+        return {};
+    }
+    const int last = std::max(1, area.height() / spacing) - 1;
+    return {area.right() + 1 - width, area.top() + last * spacing, width, spacing};
+}
+
+TextPopup* SteadyText::show_all() { return cut() ? TextPopup::open(plain_text(), *this) : nullptr; }
+
 bool SteadyText::label_draws() const {
     if (text().isEmpty()) {
         return true;
@@ -237,7 +264,58 @@ bool SteadyText::event(QEvent* event) {
         QToolTip::showText(static_cast<QHelpEvent*>(event)->globalPos(), plain_text(), this);
         return true;
     }
+    if (event->type() == QEvent::HoverEnter || event->type() == QEvent::HoverMove) {
+        update_pointer();
+    }
     return QLabel::event(event);
+}
+
+void SteadyText::update_pointer() {
+    const bool hand = cut();
+    if (hand == hand_) {
+        return;
+    }
+    hand_ = hand;
+    if (hand) {
+        setCursor(Qt::PointingHandCursor);
+    } else {
+        unsetCursor();
+    }
+}
+
+void SteadyText::mousePressEvent(QMouseEvent* event) {
+    if (event->button() != Qt::LeftButton || !cut()) {
+        QLabel::mousePressEvent(event);
+        return;
+    }
+    // Not the label's, which would select in the text as it would lie without the cut. What lies
+    // below still gets the press where the text is not selectable, as before: it brings the
+    // window to the front.
+    pressed_ = true;
+    event->setAccepted((textInteractionFlags() & Qt::TextSelectableByMouse) != 0);
+}
+
+void SteadyText::mouseMoveEvent(QMouseEvent* event) {
+    if (!pressed_) {
+        QLabel::mouseMoveEvent(event);
+    }
+}
+
+void SteadyText::mouseReleaseEvent(QMouseEvent* event) {
+    if (!pressed_ || event->button() != Qt::LeftButton) {
+        QLabel::mouseReleaseEvent(event);
+        return;
+    }
+    pressed_ = false;
+    if (rect().contains(event->position().toPoint())) {
+        show_all();
+    }
+}
+
+void SteadyText::mouseDoubleClickEvent(QMouseEvent* event) {
+    if (event->button() != Qt::LeftButton || !cut()) {
+        QLabel::mouseDoubleClickEvent(event);
+    }
 }
 
 void SteadyText::paintEvent(QPaintEvent* event) {
@@ -250,7 +328,7 @@ void SteadyText::paintEvent(QPaintEvent* event) {
         return;
     }
     // Wrapped also within long words, and cut with an ellipsis at the end of the last line that
-    // fits.
+    // fits, before "Show All".
     QPainter painter(this);
     painter.setPen(
         palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, foregroundRole()));
@@ -263,19 +341,32 @@ void SteadyText::paintEvent(QPaintEvent* event) {
     const int count = layout.lineCount();
     const int fit = std::max(1, area.height() / spacing);
     const int lines = std::min(count, fit);
+    const QRect show_all = show_all_rect();
+    const int last_width = show_all.isEmpty()
+                               ? area.width()
+                               : show_all.left() - metrics.averageCharWidth() - area.left();
     for (int i = 0; i < lines; ++i) {
         const QTextLine line = layout.lineAt(i);
         if (i == lines - 1 && lines < count) {
             QString rest = shown.mid(line.textStart());
             rest.replace(QChar::LineSeparator, QLatin1Char(' '));
-            painter.drawText(QRect(area.left(), area.top() + i * spacing, area.width(), spacing),
+            painter.drawText(QRect(area.left(), area.top() + i * spacing, last_width, spacing),
                              static_cast<int>(Qt::AlignLeft | Qt::AlignTop) | Qt::TextSingleLine,
-                             metrics.elidedText(rest.simplified(), Qt::ElideRight, area.width()));
+                             metrics.elidedText(rest.simplified(), Qt::ElideRight, last_width));
         } else {
             line.draw(&painter, QPointF(area.topLeft()));
         }
     }
     paint_symbol(painter);
+    if (!show_all.isEmpty()) {
+        QFont link = font();
+        link.setUnderline(true);
+        painter.setFont(link);
+        painter.setPen(underMouse() ? accent_hover_colour() : accent_colour());
+        painter.drawText(show_all,
+                         static_cast<int>(Qt::AlignLeft | Qt::AlignTop) | Qt::TextSingleLine,
+                         tr("Show All"));
+    }
 }
 
 // --- SteadyTextPlace ------------------------------------------------------------------------

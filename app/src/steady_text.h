@@ -21,6 +21,8 @@ class QFont;
 
 namespace starbench::app {
 
+class TextPopup;
+
 /// The room a changing text keeps: at least a number of lines and, where the texts it can show
 /// are known up front, the lines the tallest of them takes, counted at the width of the place,
 /// though no more than the most lines where a most is set. The lines are counted as `SteadyText`
@@ -44,8 +46,10 @@ struct TextReserve {
 /// width, the font or the style changes and never when the text does, so that its size hints
 /// do not depend on the text. The text wraps at words, and within a word longer than a line
 /// (a path); a text that needs more room than the place keeps is cut at the end of the last line
-/// that fits, with an ellipsis, and is whole in the tooltip. A text that fits stays selectable
-/// where its owner made it so.
+/// that fits, with an ellipsis, and is whole in the tooltip. "Show All" stands after the ellipsis,
+/// and a click anywhere on the cut text opens it whole in front of the window (text_popup.h), to
+/// read and copy: a window of a fixed size cannot be made larger for it. A text that fits stays
+/// selectable where its owner made it so.
 class SteadyText : public QLabel {
     Q_OBJECT
 
@@ -81,6 +85,11 @@ class SteadyText : public QLabel {
 
     /// Whether the text shown is cut, so that it is whole only in the tooltip.
     [[nodiscard]] bool cut() const;
+    /// Where "Show All" stands at the end of a cut text; empty for a text that fits, and where
+    /// the line is too short for the words beside it (a click opens the text all the same).
+    [[nodiscard]] QRect show_all_rect() const;
+    /// Opens the whole text in front of the window, where the place cuts it; else nothing.
+    TextPopup* show_all();
     /// The text as plain text, also where it is rich text.
     [[nodiscard]] QString plain_text() const;
 
@@ -101,9 +110,15 @@ class SteadyText : public QLabel {
     void changeEvent(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseDoubleClickEvent(QMouseEvent* event) override;
 
   private:
     void remeasure();
+    /// The hand of a link over a cut text, the pointer the place had before over one that fits.
+    void update_pointer();
     /// Whether QLabel draws the text whole in the place (else this widget draws it).
     [[nodiscard]] bool label_draws() const;
     [[nodiscard]] int frame_height() const;
@@ -118,6 +133,9 @@ class SteadyText : public QLabel {
     int kept_ = -1;
     std::optional<Icon> symbol_;
     QColor symbol_colour_;
+    /// Whether the pointer shows the hand, and whether the left button went down on a cut text.
+    bool hand_ = false;
+    bool pressed_ = false;
 };
 
 /// One place of a fixed height for several steady texts that come and go, such as a window's
