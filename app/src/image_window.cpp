@@ -133,7 +133,7 @@ ImageWindow::ImageWindow(ImageSession* session, QWidget* parent)
     connect(view_, &ImageView::view_changed, this, &ImageWindow::update_info);
     connect(view_, &ImageView::pointer_moved, this, &ImageWindow::show_pointer);
     connect(session_, &ImageSession::shown_changed, this, [this] {
-        solution_ = read_world_coordinates(session_->document().metadata()).solution;
+        solution_ = read_world_coordinates(session_->shown_sky_grid()).solution;
         update_info();
         update_title();
         show_pointer(pointer_);
@@ -152,7 +152,7 @@ ImageWindow::ImageWindow(ImageSession* session, QWidget* parent)
         update_name();
         show_pointer(pointer_);
     });
-    solution_ = read_world_coordinates(session_->document().metadata()).solution;
+    solution_ = read_world_coordinates(session_->shown_sky_grid()).solution;
     update_title();
     update_name();
     update_info();

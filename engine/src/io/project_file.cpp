@@ -19,6 +19,7 @@
 
 #if STARBENCH_WITH_XISF
 #include "document/mixing.h"
+#include "document/pixel_metadata.h"
 #include "external/sha256.h"
 #include "io/xisf_format.h"
 #include "io/xisf_header.h"
@@ -155,6 +156,8 @@ struct ReadPlan {
     std::size_t selection = 0;
     double samples = 0;
     std::size_t profile = 0;
+    std::size_t source_header = 0;
+    std::size_t composite_grid = 0;
     /// A snapshot that is not read (ProjectReading::left_out).
     bool left_out = false;
 };
@@ -238,7 +241,7 @@ struct EncodedBlock {
 std::shared_ptr<const Image> read_block(ProjectInput& input, const ImageBlock& block,
                                         std::size_t width, std::size_t height, std::size_t channels,
                                         const ExecutionContext& progress,
-                                        EncodedBlock* encoded = nullptr);
+                                        EncodedBlock* encoded = nullptr, ImageMetadata grid = {});
 
 // --- Writing ----------------------------------------------------------------------------------
 
@@ -547,6 +550,12 @@ class HeaderText {
             }
             xml += "/>";
         }
+        // The public composite describes the visible pixels. Keep the source header
+        // separately when a layer has moved the sky, so reopening applies the map once.
+        if (detail::pixel_grid(composite_.metadata()) != detail::pixel_grid(document_.metadata())) {
+            xml += "<sb:SourceHeader>" + detail::xisf_metadata_elements(document_.metadata()) +
+                   "</sb:SourceHeader>";
+        }
         state(document_, xml);
         for (const auto& item : document_.archive().snapshots) {
             layout_ = file_snapshot(item);
@@ -566,6 +575,10 @@ class HeaderText {
             xml += ">";
             xml += "<sb:Composite" + block(saved.composite) + ">";
             xml += detail::xisf_metadata_elements(doc.metadata());
+            if (!saved.composite->metadata().keywords.empty()) {
+                xml += "<sb:Grid>" + detail::xisf_metadata_elements(saved.composite->metadata()) +
+                       "</sb:Grid>";
+            }
             if (!doc.metadata().icc_profile.empty()) {
                 constexpr std::string_view hex = "0123456789abcdef";
                 std::string profile;
@@ -682,7 +695,11 @@ class HeaderText {
             xml += '>';
             mask(layer, xml);
             if (pixel) {
-                xml += "<sb:Pixels" + block(layer.pixels()) + "/>";
+                xml += "<sb:Pixels" + block(layer.pixels());
+                const auto& grid = layer.pixels()->metadata();
+                xml += grid.keywords.empty()
+                           ? "/>"
+                           : ">" + detail::xisf_metadata_elements(grid) + "</sb:Pixels>";
             } else {
                 const ParameterSet& parameters = *layer.parameters();
                 for (const ParameterDeclaration& parameter : parameters.declaration().parameters) {
@@ -1696,14 +1713,15 @@ ImageBlock checked_image_block(const detail::XisfHeader& header, std::size_t ind
 // The samples of a checked project block: Float32 of the geometry, little-endian.
 std::shared_ptr<const Image> read_block(ProjectInput& input, const ImageBlock& checked,
                                         std::size_t width, std::size_t height, std::size_t channels,
-                                        const ExecutionContext& progress, EncodedBlock* encoded) {
+                                        const ExecutionContext& progress, EncodedBlock* encoded,
+                                        ImageMetadata grid) {
     auto& images = input.images;
     const auto& block = checked.data;
     const auto& key = checked.key;
     const bool reusable = checked.reusable();
     if (reusable) {
         if (const auto found = images.find(key); found != images.end()) {
-            if (auto shared = found->second.lock()) {
+            if (auto shared = found->second.lock(); shared && shared->metadata() == grid) {
                 progress.report_progress(1.0);
                 return shared;
             }
@@ -1718,6 +1736,7 @@ std::shared_ptr<const Image> read_block(ProjectInput& input, const ImageBlock& c
                                  copy ? &encoded->bytes : nullptr);
     if (copy)
         encoded->subblocks = compression->subblocks;
+    image.metadata() = std::move(grid);
     auto result = std::make_shared<const Image>(std::move(image));
     if (reusable) {
         images.insert_or_assign(key, result);
@@ -1755,19 +1774,26 @@ ReadState read_state(ProjectInput& input, ReadPlan plan, ProjectArchive archive,
     contents.width = layout ? 1 : plan.width;
     contents.height = layout ? 1 : plan.height;
     contents.channels = plan.channels;
-    const auto pixels = [&](std::size_t index, std::size_t channels, bool weights = false) {
+    const auto pixels = [&](std::size_t index, std::size_t channels, bool weights = false,
+                            std::size_t grid_index = 0) -> std::shared_ptr<const Image> {
+        ImageMetadata grid;
+        if (grid_index && !header.elements[grid_index].children.empty()) {
+            grid = detail::snapshot_metadata(header, header.elements[grid_index]);
+        }
         if (layout) {
-            auto slot = std::make_shared<const Image>(1, 1, channels);
+            auto slot = std::make_shared<Image>(1, 1, channels);
+            slot->metadata() = std::move(grid);
             layout->emplace(slot.get(), BlockSlot{index, weights});
             return slot;
         }
         auto checked = checked_image_block(header, index, plan.width, plan.height, channels);
         return read_block(input, checked, plan.width, plan.height, channels,
-                          next_part(plane * static_cast<double>(channels)));
+                          next_part(plane * static_cast<double>(channels)), nullptr,
+                          std::move(grid));
     };
     std::shared_ptr<const Image> picture;
     if (plan.composite) {
-        picture = pixels(plan.composite, plan.channels);
+        picture = pixels(plan.composite, plan.channels, false, plan.composite_grid);
         const auto& entry = header.elements[plan.composite];
         contents.metadata = detail::snapshot_metadata(header, entry);
         if (const auto profile = plan.profile) {
@@ -1786,10 +1812,14 @@ ReadState read_state(ProjectInput& input, ReadPlan plan, ProjectArchive archive,
         Image composite = load_image(path, {}, next_part(image_samples));
         changed = composite_hash(composite) != attribute_or(root, "composite-hash", "");
         contents.metadata = std::move(composite.metadata());
+        if (plan.source_header) {
+            contents.metadata.keywords =
+                detail::snapshot_metadata(header, header.elements[plan.source_header]).keywords;
+        }
     }
     for (ReadLayer& read : layers) {
         if (read.pixels != 0) {
-            read.contents.pixels = pixels(read.pixels, contents.channels);
+            read.contents.pixels = pixels(read.pixels, contents.channels, false, read.pixels);
         }
         if (read.mask != 0) {
             read.contents.mask = pixels(read.mask, 1, true);
@@ -1926,9 +1956,12 @@ ProjectReading parse_project(const std::filesystem::path& path, const HistorySto
             plan.left_out = true;
             continue;
         }
+        plan.source_header = parser.find_child(*plan.element, "SourceHeader");
         plan.selection = parser.find_child(*plan.element, "Selection");
-        if (plan.composite)
+        if (plan.composite) {
             plan.profile = parser.find_child(header.elements[plan.composite], "Profile");
+            plan.composite_grid = parser.find_child(header.elements[plan.composite], "Grid");
+        }
         const auto plane = static_cast<double>(plan.width * plan.height);
         const auto samples = plane * static_cast<double>(plan.channels);
         plan.samples += samples + (plan.selection ? plane : 0);
@@ -2086,7 +2119,13 @@ ProjectSnapshot::load_composite(const ExecutionContext& context) const {
             const auto& plan = file->plan;
             const auto block = checked_image_block(file->input->header, plan.composite, plan.width,
                                                    plan.height, plan.channels);
-            return read_block(*file->input, block, plan.width, plan.height, plan.channels, context);
+            ImageMetadata grid;
+            if (plan.composite_grid) {
+                const auto& header = file->input->header;
+                grid = detail::snapshot_metadata(header, header.elements[plan.composite_grid]);
+            }
+            return read_block(*file->input, block, plan.width, plan.height, plan.channels, context,
+                              nullptr, std::move(grid));
         });
     }
 #endif

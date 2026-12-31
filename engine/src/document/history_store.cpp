@@ -166,7 +166,7 @@ HistoryImage::HistoryImage(std::shared_ptr<HistoryStore> store, std::uint64_t id
                            const Image& image, std::optional<Recipe> recipe)
     : store_(std::move(store)), id_(id), width_(image.width()), height_(image.height()),
       channels_(image.channels()), bytes_(image.sample_count() * sizeof(float)),
-      recipe_(std::move(recipe)) {}
+      recipe_(std::move(recipe)), grid_(image.metadata()) {}
 
 HistoryImage::~HistoryImage() {
     std::shared_ptr<const Image> held;
@@ -1021,6 +1021,7 @@ HistoryStore::restore_chain(const std::shared_ptr<HistoryImage>& record,
             if (read) {
                 auto image = present_locked(last);
                 if (!image) {
+                    read->metadata() = last.grid_;
                     image = std::make_shared<const Image>(std::move(*read));
                     last.held_ = image;
                     last.alive_ = image;
@@ -1075,7 +1076,7 @@ HistoryStore::restore_chain(const std::shared_ptr<HistoryImage>& record,
         Image result =
             compute_step(*base, recipe.metadata.get(), selection.get(), recipe.selection_inverted,
                          *recipe.process, recipe.parameters, part.part(0.0, 0.9));
-        result.metadata() = {};
+        result.metadata() = target.grid_;
         const std::uint64_t hash = sample_hash(result, part.part(0.9, 1.0));
         const std::lock_guard lock(mutex_);
         if (!target.hash_ || *target.hash_ != hash) {

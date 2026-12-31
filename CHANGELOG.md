@@ -5,6 +5,13 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [Unreleased]
+
+### Added
+
+- In Annotation, the Poster style lets you centre a catalogue object, drag the photograph and
+  zoom with the wheel, or fit the whole photograph between the margins.
+
 ## [0.2.8] - 2026-12-28
 
 ### Changed

@@ -442,8 +442,8 @@ struct LayerContents {
     BlendMode blend_mode = BlendMode::normal;
     /// Only a pixel or adjustment layer that has a base (see "Clipping" at the top of this file).
     bool clipped = false;
-    /// The samples of a pixel layer, of the contents' size and channels, without metadata; null
-    /// for an adjustment layer and a group.
+    /// The samples of a pixel layer, of the contents' size and channels. Only an override
+    /// of the sky grid can travel with them. Null for an adjustment layer and a group.
     std::shared_ptr<const Image> pixels;
     /// The mask, a single-channel image of the contents' width and height with values from 0 to
     /// 1; null for none.
@@ -578,6 +578,11 @@ class Document {
     /// Replaces the metadata. A step of kind set_metadata with the description, such as "Plate
     /// Solve" for a new astrometric solution; none if the metadata is equal.
     void set_metadata(ImageMetadata metadata, std::string description = "Change the metadata");
+
+    /// Record the solution of the visible render. Undo the framing of editable poster
+    /// layers before writing the solution to the source photograph or its own layer.
+    void set_rendered_solution(const Image& rendered, const ImageMetadata& solved,
+                               std::string description = "Plate Solve");
 
     // --- Layers ---------------------------------------------------------------------------------
     //
@@ -1408,7 +1413,8 @@ class Document {
     /// single-channel image), on the context's GPU device if it names one, and its result
     /// replaces the target. The process sees the document's metadata with a layer's pixels (and
     /// none with a mask); if the result's metadata differs, it becomes the document's metadata,
-    /// as with a plain image.
+    /// as with a plain image. Poster keeps a changed sky grid on the pixels when other
+    /// layers or a partial selection prevent changing the shared grid.
     ///
     /// Gradient Removal can use the enabled selection for measurement alone and correct the
     /// entire target. Otherwise an enabled selection mixes each result sample with the original
@@ -1575,14 +1581,16 @@ class Document {
 
     // --- Flattening -----------------------------------------------------------------------------
 
-    /// The composite of all layers (see the top of this file), without metadata.
+    /// The composite of all layers (see the top of this file). Only an override of the sky
+    /// grid can travel with the samples. Use metadata_for_pixels to get the full header.
     ///
     /// The result is shared and immutable. When the topmost visible layer is a pixel layer in the
     /// normal mode with opacity 1 and without mask, the result is that layer's samples
     /// themselves: no copy at all. In general the composite starts from the topmost such layer,
     /// and the layers below it are not computed, since they cannot show. The processes of
-    /// adjustment layers see the document's metadata with their input; what they change in it is
-    /// ignored.
+    /// adjustment layers see the document's metadata with the sky grid of their input.
+    /// A reframed poster moves that grid for subsequent layers. A mix of different grids
+    /// has no single astrometric solution. Other changes to metadata are ignored.
     ///
     /// Render cache: the composite up to each visible layer is kept, keyed by the identity of
     /// every layer that contributes to it (each change except a rename, showing or hiding a
@@ -1643,12 +1651,12 @@ class Document {
     /// composites completed before the failure stay in the cache, since they are valid.
     [[nodiscard]] std::shared_ptr<const Image> render(const ExecutionContext& context = {});
 
-    /// The composite as a plain image with the document's metadata: render, then one copy of the
+    /// The composite with the full header for the visible pixels: render, then one copy of the
     /// composite. Throws as render.
     [[nodiscard]] Image flattened_image(const ExecutionContext& context = {});
 
     /// What the process of an adjustment layer receives in the render (see "Flattening",
-    /// "Groups" and "Clipping" at the top of this file), without metadata: the composite of
+    /// "Groups" and "Clipping" at the top of this file), with any grid override: the composite of
     /// the layers below it, as the render hands it to the process, with the groups it is in
     /// passed through as the render passes through them; for a clipped layer, the content of
     /// its unit there: the samples of a pixel base for the lowest clipped layer, otherwise what

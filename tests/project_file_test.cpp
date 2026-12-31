@@ -20,6 +20,7 @@
 #include <starbench/preprocessing_journal.h>
 #include <starbench/project_file.h>
 #include <starbench/version.h>
+#include <starbench/world_coordinates.h>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -313,6 +314,54 @@ starbench::test::DocumentSnapshot expected_after_reading(const Document& documen
 }
 
 } // namespace
+
+TEST_CASE("Poster: a project separates the source grid from its public composite",
+          "[project][poster]") {
+    using namespace starbench;
+    const auto& process = *find_process("annotate");
+    auto parameters = process.default_parameters();
+    parameters.set("style", std::string("poster"));
+    parameters.set("objects", std::string("galaxy | NGC 1 | | | 150 | 20 | | | | |"));
+    parameters.set("poster_zoom", 200.0);
+    Image input(1000, 800, 1);
+    write_world_coordinates(input.metadata(),
+                            WorldCoordinates::from_pointing({150, 20}, 1000, 800, 3, 0, false));
+    Document doc(input);
+    SECTION("adjustment") {
+        doc.add_adjustment_layer(process, parameters, "Poster", doc.layer_count());
+    }
+    SECTION("duplicate") {
+        const auto copy = doc.duplicate_layer(doc.active_layer());
+        doc.set_active_layer(copy);
+        doc.apply(process, parameters);
+    }
+    const auto path = starbench::test::fresh_directory("project_poster") / "framed.xisf";
+    doc.add_snapshot("Framed", doc.render());
+    save_project(doc, doc.flattened_image(), path);
+    const auto check = [](const ImageMetadata& header, double expected) {
+        const auto reading = read_world_coordinates(header);
+        REQUIRE(reading.solution);
+        CHECK(std::abs(reading.solution->pixel_scale() - expected) < 1e-8);
+    };
+    check(load_image(path).metadata(), 1.5);
+    auto loaded = read_project(path);
+    REQUIRE(loaded.document);
+    check(loaded.document->metadata(), 3);
+    check(loaded.document->flattened_image().metadata(), 1.5);
+    check(loaded.document->archive().snapshots.at(0).composite->metadata(), 1.5);
+    auto lazy = read_project(path, HistoryStorage::shared(), {}, SnapshotLoading::on_demand);
+    REQUIRE(lazy.document);
+    const auto& saved = lazy.document->archive().snapshots.at(0);
+    check(saved.load_composite()->metadata(), 1.5);
+    check(saved.loaded().composite->metadata(), 1.5);
+    const auto again = path.parent_path() / "resaved.xisf";
+    save_project(*lazy.document, lazy.document->flattened_image(), again);
+    auto reread = read_project(again);
+    REQUIRE(reread.document);
+    check(reread.document->archive().snapshots.at(0).composite->metadata(), 1.5);
+    loaded.document->set_layer_visible(loaded.document->active_layer(), false);
+    check(loaded.document->flattened_image().metadata(), 3);
+}
 
 TEST_CASE("XXH64 gives the hash zstd checks its frames with", "[project]") {
     // A zstd frame with a checksum ends in the low 32 bits of the XXH64 of its content.

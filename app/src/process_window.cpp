@@ -27,6 +27,7 @@
 #include "multiscale_editor.h"
 #include "object_catalogue_panel.h"
 #include "parameter_form.h"
+#include "poster_panel.h"
 #include "process_catalogue.h"
 #include "process_help.h"
 #include "process_icon_handle.h"
@@ -1069,6 +1070,8 @@ ProcessWindow::ProcessWindow(const Process& process, ComputeDevices& devices, QW
         connect(geometry_panel_, &GeometryPanel::apply_requested, this, [this] { apply(); });
     }
     if (declaration.identifier == "annotate") {
+        poster_panel_ = new PosterPanel(*this);
+        layout->addWidget(poster_panel_);
         // Whether the catalogue of objects is stored, its download, and the further catalogues
         // ticked in the form.
         auto* objects = new ObjectCataloguePanel(this);
@@ -2575,6 +2578,9 @@ void ProcessWindow::update_target_image() {
 }
 
 void ProcessWindow::show_layer_input() {
+    if (poster_panel_) {
+        update_state();
+    }
     if (gradient_grid_ != nullptr) {
         gradient_grid_->update_state();
     }
@@ -2855,6 +2861,9 @@ void ProcessWindow::update_state() {
     }
     if (geometry_panel_ != nullptr) {
         geometry_panel_->update_state();
+    }
+    if (poster_panel_) {
+        poster_panel_->update_state(input_image(), list.isEmpty());
     }
     if (faint_star_panel_) {
         faint_star_panel_->update_state();

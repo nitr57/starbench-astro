@@ -195,6 +195,9 @@ TEST_CASE("process window defaults: Annotation opens with the settings it had la
     ParameterSet of_image = own;
     of_image.set("hide", std::string("M 43"));
     of_image.set("caption_title", std::string("The Bubble Nebula"));
+    of_image.set("poster_zoom", 220.0);
+    of_image.set("poster_x", 32.5);
+    of_image.set("poster_y", 71.2);
     first.form().set_parameters(of_image);
     fixture.close(first);
     CHECK(fixture.open_window("annotate").form().parameters() == own);

@@ -4,6 +4,7 @@
 // flattening the image (see "Merging layers" in starbench/document.h).
 
 #include "document/document_implementation.h"
+#include "document/pixel_metadata.h"
 #include "process/parallel.h"
 
 #include <starbench/document.h>
@@ -283,17 +284,25 @@ LayerId Document::Implementation::flatten(const FlattenPlan& plan, StepKind kind
         }
         const Image* mask = detail::shown_mask(adjustment);
         const auto start = std::chrono::steady_clock::now();
-        Image work = detail::compute_step(*into.pixels(), now.metadata.get(), mask, false, process,
+        auto input = now.metadata;
+        if (!into.pixels()->metadata().keywords.empty()) {
+            input = std::make_shared<const ImageMetadata>(
+                metadata_for_pixels(*into.pixels(), *now.metadata));
+        }
+        Image work = detail::compute_step(*into.pixels(), input.get(), mask, false, process,
                                           *adjustment.parameters(), on_cpu);
         const double seconds =
             std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-        work.metadata() = {};
+        work.metadata() = detail::mixed_grid(
+            into.pixels().get(),
+            detail::result_grid(process, *input, work.metadata(), into.pixels().get()), mask, false,
+            true);
         pixels = std::make_shared<const Image>(std::move(work));
         recipes.push_back(detail::PendingRecipe{.result = pixels.get(),
                                                 .input = into.pixels().get(),
                                                 .selection = mask,
                                                 .selection_inverted = false,
-                                                .metadata = now.metadata,
+                                                .metadata = input,
                                                 .process = adjustment.process(),
                                                 .parameters = *adjustment.parameters(),
                                                 .seconds = seconds});
@@ -311,6 +320,18 @@ LayerId Document::Implementation::flatten(const FlattenPlan& plan, StepKind kind
     }
 
     DocumentState state = now;
+    if (!pixels->metadata().keywords.empty() &&
+        std::ranges::count_if(
+            now.layers, [](const auto& entry) { return entry->kind() == LayerKind::pixel; }) == 1) {
+        state.metadata =
+            std::make_shared<const ImageMetadata>(metadata_for_pixels(*pixels, *now.metadata));
+        Image clean = *pixels;
+        clean.metadata() = {};
+        pixels = std::make_shared<const Image>(std::move(clean));
+        if (!recipes.empty()) {
+            recipes.front().result = pixels.get();
+        }
+    }
     // Alone, the layer keeps its properties: those of a layer that covers what lies below it,
     // or those it has in its unit.
     state.layers[plan.into] = alone ? with_only_pixels(changed_copy(into), std::move(pixels))
@@ -538,6 +559,17 @@ LayerId Document::merge_down(LayerId id, const ExecutionContext& context) {
                     }
                 }
             });
+        if (upper_opacity == 0.0) {
+            pixels.metadata() = lower.pixels()->metadata();
+        } else {
+            const bool lower_empty =
+                lower_opacity == 0.0 ||
+                (lower_shown &&
+                 std::ranges::all_of(lower_shown->samples(), [](float v) { return v == 0.F; }));
+            pixels.metadata() = detail::mixed_grid(lower_empty ? nullptr : lower.pixels().get(),
+                                                   upper.pixels()->metadata(), upper_shown, false,
+                                                   upper_opacity == 1.0);
+        }
         const double opacity = masked ? 1.0 : 1.0 - (1.0 - lower_opacity) * (1.0 - upper_opacity);
         merged = with_pixels(
             self.changed_copy(lower), std::make_shared<const Image>(std::move(pixels)),
@@ -565,7 +597,7 @@ LayerId Document::flatten_image(const ExecutionContext& context,
     // A single layer whose mask is switched off covers everything as well, but flattening drops
     // the mask, as it gives one layer without mask.
     if (now.layers.size() == 1 && covers_below(*now.layers.front()) &&
-        !now.layers.front()->mask()) {
+        now.layers.front()->pixels()->metadata().keywords.empty() && !now.layers.front()->mask()) {
         return now.layers.front()->id();
     }
     // A layer in a hidden group counts as hidden.
@@ -602,9 +634,16 @@ LayerId Document::flatten_image(const ExecutionContext& context,
                pixels->channels() != channels()) {
         throw DocumentError("The composite must have the dimensions of the document.");
     }
+    DocumentState state = now;
+    if (!pixels->metadata().keywords.empty()) {
+        state.metadata =
+            std::make_shared<const ImageMetadata>(metadata_for_pixels(*pixels, *now.metadata));
+        Image clean = *pixels;
+        clean.metadata() = {};
+        pixels = std::make_shared<const Image>(std::move(clean));
+    }
     const auto flat = with_pixels(self.changed_copy(*kept), std::move(pixels));
     DocumentAccess::set_parent(*flat, LayerId{});
-    DocumentState state = now;
     state.layers = {flat};
     state.active = id;
     state.mask_selected = false;

@@ -5,6 +5,7 @@
 
 #include "document/document_implementation.h"
 #include "document/mixing.h"
+#include "document/pixel_metadata.h"
 #include "image_with_metadata.h"
 #include "process/parallel.h"
 #include "processes/brightness.h"
@@ -410,10 +411,9 @@ Image detail::compute_step(const Image& original, const ImageMetadata* metadata,
         process_context.measurement_selection = selection;
         process_context.measurement_inverted = selection_inverted;
     }
-    Image work =
-        model != nullptr
-            ? process.result_keeping_model(input.image(), parameters, process_context, *model)
-            : process.result_for(input.image(), parameters, process_context);
+    Image work = model != nullptr ? process.result_keeping_model(input.image(), parameters,
+                                                                 process_context, *model)
+                                  : process.result_for(input.image(), parameters, process_context);
     if (mixing) {
         mix_images(original.samples().data(), work.samples().data(), work.samples().data(),
                    work.plane_size(), work.channels(),
@@ -1515,6 +1515,11 @@ HistoryStep Document::Implementation::apply_to_state(DocumentState& state, const
     // subtraction, whose weights were settled): it reads them in the step.
     std::optional<Settlement> settled;
     std::shared_ptr<const ImageMetadata> input_metadata = on_mask ? nullptr : state.metadata;
+    if (!on_mask && !original.metadata().keywords.empty()) {
+        input_metadata =
+            std::make_shared<const ImageMetadata>(metadata_for_pixels(original, *state.metadata));
+    }
+    const auto before_settling = input_metadata;
     ExecutionContext step_context = context;
     if (settles_first(process, parameters, context)) {
         Image asked = detail::copy_image(original, context);
@@ -1565,12 +1570,51 @@ HistoryStep Document::Implementation::apply_to_state(DocumentState& state, const
     }
 
     std::shared_ptr<const ImageMetadata> metadata = state.metadata;
+    ImageMetadata grid;
+    if (!on_mask) {
+        // A calibration process may solve the picture while settling its parameters.
+        // On a reframed layer that solution belongs to this layer alone.
+        if (!original.metadata().keywords.empty() &&
+            process.declaration().identifier != "annotate") {
+            grid = original.metadata();
+            if (work.metadata() != *before_settling) {
+                const auto changed = detail::pixel_grid(work.metadata());
+                if (changed != detail::pixel_grid(*before_settling)) {
+                    grid = changed;
+                }
+                detail::replace_grid(work.metadata(), detail::pixel_grid(*state.metadata));
+            } else {
+                work.metadata() = *state.metadata;
+            }
+        } else {
+            const auto computed =
+                detail::result_grid(process, *input_metadata, work.metadata(), &original);
+            grid = detail::mixed_grid(&original, computed, selection, inverted, true);
+            if (computed != original.metadata()) {
+                // Only a fully replaced, single photograph can move the shared sky grid.
+                const bool shared = std::ranges::any_of(state.layers, [&](const auto& other) {
+                    return other->kind() == LayerKind::pixel && other->id() != layer.id();
+                });
+                if (!shared && grid == computed) {
+                    grid = {};
+                } else {
+                    work.metadata() = *state.metadata;
+                    if (grid != original.metadata()) {
+                        (void)remove_stale_flux_scale(work.metadata(), process.declaration(), kept);
+                    }
+                }
+            } else if (!grid.keywords.empty()) {
+                work.metadata() = *state.metadata;
+                (void)remove_stale_flux_scale(work.metadata(), process.declaration(), kept);
+            }
+        }
+    }
     if (!on_mask && work.metadata() != *state.metadata) {
         metadata = std::make_shared<const ImageMetadata>(std::move(work.metadata()));
         // Process::apply took a flux calibration out that the process does not keep.
         report_flux_scale_removed(holds_flux_scale(*state.metadata), *metadata, label, context);
     }
-    work.metadata() = {};
+    work.metadata() = std::move(grid);
     auto result = std::make_shared<const Image>(std::move(work));
 
     // A step is exactly repeatable when a process of the process list ran on the CPU (see
@@ -1662,7 +1706,7 @@ HistoryStep Document::Implementation::apply_to_whole_image(
             throw DocumentError("The image has no pixel layer for " + label + " to act on.");
         }
         Image asked = detail::copy_image(*(*bottom)->pixels(), context);
-        asked.metadata() = *state.metadata;
+        asked.metadata() = metadata_for_pixels(*(*bottom)->pixels(), *state.metadata);
         settled_parameters =
             process.settle(asked, parameters, context.part(0.0, settle_share)).parameters;
         step_context = context.part(settle_share, 1.0);
@@ -1674,26 +1718,39 @@ HistoryStep Document::Implementation::apply_to_whole_image(
     // Every distinct image of the state once: the pixels of the pixel layers first (they decide
     // the new size), then the masks, then the selection. Layers that share an image (duplicates)
     // share the result too.
+    // A reprojection reads the solution to place the pixels. A mask uses its own
+    // layer's placement, including when a duplicate still shares the same mask.
+    const bool header_for_all = process.declaration().needs_solution;
     struct Job {
         const Image* original = nullptr;
         bool pixels = false;
         bool selection = false;
+        const Image* grid_source = nullptr;
         std::shared_ptr<const Image> result;
+        std::shared_ptr<const ImageMetadata> header{};
         double seconds = 0.0;
     };
     std::vector<Job> jobs;
-    const auto add = [&](const std::shared_ptr<const Image>& image, bool pixels, bool selection) {
+    const auto grid_for = [&](const Layer& layer) -> const Image* {
+        const auto& pixels = layer.pixels();
+        return header_for_all && pixels && !pixels->metadata().keywords.empty() ? pixels.get()
+                                                                                : nullptr;
+    };
+    const auto add = [&](const std::shared_ptr<const Image>& image, bool pixels, bool selection,
+                         const Image* grid_source = nullptr) {
         if (!image) {
             return;
         }
         for (const Job& job : jobs) {
-            if (job.original == image.get() && job.pixels == pixels) {
+            if (job.original == image.get() && job.pixels == pixels &&
+                job.grid_source == grid_source) {
                 return;
             }
         }
         jobs.push_back(Job{.original = image.get(),
                            .pixels = pixels,
                            .selection = selection,
+                           .grid_source = grid_source,
                            .result = nullptr,
                            .seconds = 0.0});
     };
@@ -1701,14 +1758,16 @@ HistoryStep Document::Implementation::apply_to_whole_image(
         add(layer->pixels(), true, false);
     }
     for (const auto& layer : state.layers) {
-        add(layer->mask(), false, false);
+        add(layer->mask(), false, false, grid_for(*layer));
     }
     if (state.selection) {
         add(state.selection->image(), false, true);
     }
-    const auto result_for = [&](const std::shared_ptr<const Image>& image, bool pixels) {
+    const auto result_for = [&](const std::shared_ptr<const Image>& image, bool pixels,
+                                const Image* grid_source = nullptr) {
         for (const Job& job : jobs) {
-            if (job.original == image.get() && job.pixels == pixels) {
+            if (job.original == image.get() && job.pixels == pixels &&
+                job.grid_source == grid_source) {
                 return job.result;
             }
         }
@@ -1731,9 +1790,13 @@ HistoryStep Document::Implementation::apply_to_whole_image(
     for (const auto& [identifier, value] : process.declaration().mask_parameters) {
         mask_parameters.set(identifier, value);
     }
-    // A process that needs the astrometric solution gets the document's header for the masks
-    // and the selection too, which lie where the pixels do.
-    const bool header_for_all = process.declaration().needs_solution;
+    // Prefer a layer on the shared grid for the new document header.
+    const auto shared_grid = std::ranges::find_if(jobs, [](const Job& job) {
+        return job.pixels && job.original->metadata().keywords.empty();
+    });
+    if (shared_grid != jobs.end()) {
+        std::iter_swap(jobs.begin(), shared_grid);
+    }
     for (Job& job : jobs) {
         const auto share = static_cast<double>(job.original->sample_count());
         ExecutionContext part = step_context.part(done / total, (done + share) / total);
@@ -1741,13 +1804,25 @@ HistoryStep Document::Implementation::apply_to_whole_image(
         done += share;
         // The run time decides between recomputing and storing, as for a step on a layer.
         const auto start = std::chrono::steady_clock::now();
-        Image work = detail::compute_step(
-            *job.original, job.pixels || header_for_all ? state.metadata.get() : nullptr, nullptr,
-            false, process, job.pixels ? settled_parameters : mask_parameters, part);
+        job.header = job.pixels || header_for_all ? state.metadata : nullptr;
+        const bool local = job.pixels && !job.original->metadata().keywords.empty();
+        if (local || job.grid_source) {
+            job.header = std::make_shared<const ImageMetadata>(
+                metadata_for_pixels(local ? *job.original : *job.grid_source, *state.metadata));
+        }
+        Image work = detail::compute_step(*job.original, job.header.get(), nullptr, false, process,
+                                          job.pixels ? settled_parameters : mask_parameters, part);
+        ImageMetadata grid;
+        if (local) {
+            grid = detail::pixel_grid(work.metadata());
+            if (grid.keywords.empty()) {
+                grid = job.original->metadata();
+            }
+        }
         job.seconds =
             std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
         if (!result_metadata) {
-            // The first job is the bottom pixel layer: a document always has one.
+            // The first job is always a pixel layer.
             width = work.width();
             height = work.height();
             channels = work.channels();
@@ -1774,7 +1849,7 @@ HistoryStep Document::Implementation::apply_to_whole_image(
                                     "clamped.");
             }
         }
-        work.metadata() = {};
+        work.metadata() = std::move(grid);
         job.result = std::make_shared<const Image>(std::move(work));
     }
 
@@ -1790,7 +1865,7 @@ HistoryStep Document::Implementation::apply_to_whole_image(
             DocumentAccess::set_pixels(*changed, result_for(layer->pixels(), true));
         }
         if (layer->mask()) {
-            DocumentAccess::set_mask(*changed, result_for(layer->mask(), false));
+            DocumentAccess::set_mask(*changed, result_for(layer->mask(), false, grid_for(*layer)));
         }
         layer = changed;
     }
@@ -1809,16 +1884,16 @@ HistoryStep Document::Implementation::apply_to_whole_image(
     std::vector<detail::PendingRecipe> pending;
     if (repeatable(process, step_context)) {
         for (const Job& job : jobs) {
-            pending.push_back(detail::PendingRecipe{
-                .result = job.result.get(),
-                .input = job.original,
-                .selection = nullptr,
-                .selection_inverted = false,
-                .metadata = job.pixels || header_for_all ? state.metadata : nullptr,
-                .process = &process,
-                .parameters = job.pixels ? settled_parameters : mask_parameters,
-                .seconds = job.seconds,
-                .mask = !job.pixels});
+            pending.push_back(detail::PendingRecipe{.result = job.result.get(),
+                                                    .input = job.original,
+                                                    .selection = nullptr,
+                                                    .selection_inverted = false,
+                                                    .metadata = job.header,
+                                                    .process = &process,
+                                                    .parameters = job.pixels ? settled_parameters
+                                                                             : mask_parameters,
+                                                    .seconds = job.seconds,
+                                                    .mask = !job.pixels});
         }
     }
     std::string description = label + " on the whole image";
@@ -1860,9 +1935,13 @@ HistoryStep Document::Implementation::select_in_state(
     const std::shared_ptr<const Image> composite =
         composite_of(state, context.part(0.0, render_share));
     auto start = std::chrono::steady_clock::now();
-    Image made_image =
-        detail::compute_step(*composite, state.metadata.get(), nullptr, false, process, parameters,
-                             context.part(render_share, made_share));
+    auto header = state.metadata;
+    if (!composite->metadata().keywords.empty()) {
+        header =
+            std::make_shared<const ImageMetadata>(metadata_for_pixels(*composite, *state.metadata));
+    }
+    Image made_image = detail::compute_step(*composite, header.get(), nullptr, false, process,
+                                            parameters, context.part(render_share, made_share));
     const double made_seconds = seconds_since(start);
     check_selection_result(made_image, state, label);
     made_image.metadata() = {};
@@ -1875,7 +1954,7 @@ HistoryStep Document::Implementation::select_in_state(
                                                 .input = composite.get(),
                                                 .selection = nullptr,
                                                 .selection_inverted = false,
-                                                .metadata = state.metadata,
+                                                .metadata = header,
                                                 .process = &process,
                                                 .parameters = parameters,
                                                 .seconds = made_seconds});
@@ -2552,7 +2631,7 @@ std::shared_ptr<const Image> Document::render(const ExecutionContext& context) {
 Image Document::flattened_image(const ExecutionContext& context) {
     const std::shared_ptr<const Image> composite = render(context);
     Image image = detail::copy_image(*composite, context);
-    image.metadata() = *implementation().current().metadata;
+    image.metadata() = metadata_for_pixels(*composite, metadata());
     return image;
 }
 

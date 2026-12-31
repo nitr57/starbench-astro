@@ -35,7 +35,8 @@ const std::map<std::string, std::string, std::less<>> decided = {
     {"adaptive_histogram_equalisation", "region region_size contrast_limit amount colour"},
     {"add_narrowband", "*source hue strength blend background saturation"},
     {"annotate",
-     "style labels text_size deep_sky stars name_rule messier_first star_limit *hide catalogues "
+     "style labels text_size *poster_zoom *poster_x *poster_y deep_sky stars name_rule "
+     "messier_first star_limit *hide catalogues "
      "other_designations *objects marker_size colour_by_type halo legend grid grid_spacing "
      "constellation_borders constellation_names constellation_lines *constellations *figures "
      "compass scale_bar caption *caption_title caption_centre caption_field caption_orientation "

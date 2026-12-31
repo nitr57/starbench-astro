@@ -210,6 +210,7 @@ class MatchPanel;
 class DualBandPanel;
 class FaintStarPanel;
 class GeometryPanel;
+class PosterPanel;
 class GradientGrid;
 class HaloPanel;
 class ComputeDevices;
@@ -649,6 +650,7 @@ class ProcessWindow : public QWidget {
     QComboBox* method_box_ = nullptr;
     ColourCalibrationPanel* colour_panel_ = nullptr;
     GeometryPanel* geometry_panel_ = nullptr;
+    PosterPanel* poster_panel_ = nullptr;
     HeaderEditor* header_editor_ = nullptr;
     /// Whether the header editor's edits are being set into the form.
     bool syncing_header_ = false;

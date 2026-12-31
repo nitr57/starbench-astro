@@ -5,6 +5,7 @@
 #include <starbench/flux_scale.h>
 
 #include "image_session.h"
+#include <starbench/pixel_metadata.h>
 
 #include "colour_calibration_panel.h"
 #include "colour_profiles.h"
@@ -653,13 +654,11 @@ QString layer_image_problem(const Document& document, LayerId layer) {
     return {};
 }
 
-ImageMetadata copied_metadata(const Document& document) { return document.metadata(); }
-
 Image layer_image(Document& document, LayerId layer, const ExecutionContext& context) {
     const Layer& found = document.layer(layer);
     if (found.kind() == LayerKind::pixel) {
         Image image = *found.pixels();
-        image.metadata() = copied_metadata(document);
+        image.metadata() = metadata_for_pixels(image, document.metadata());
         return image;
     }
     // A group on its own: every layer outside its block hidden, the groups it is in shown, so
@@ -680,7 +679,7 @@ Image layer_image(Document& document, LayerId layer, const ExecutionContext& con
     }
     const LayerId merged = document.merge_group(layer, context);
     Image image = *document.layer(merged).pixels();
-    image.metadata() = copied_metadata(document);
+    image.metadata() = metadata_for_pixels(image, document.metadata());
     return image;
 }
 
@@ -1498,6 +1497,14 @@ void show_layer_mask(ImageSession::Shown& shown, const Document& document,
 
 } // namespace
 
+const ImageMetadata& ImageSession::shown_sky_grid() const {
+    const auto& rendition = preview_owner_ && preview_.image ? preview_ : image_;
+    if (rendition.image && !rendition.image->metadata().keywords.empty()) {
+        return rendition.image->metadata();
+    }
+    return rendition.preview_header ? *rendition.preview_header : document_.metadata();
+}
+
 ImageSession::Shown ImageSession::shown() const {
     const bool layer = preview_request_ && preview_request_->adjustment.has_value();
     // A stretch previewed on the image itself is shown as it will leave it.
@@ -1953,6 +1960,10 @@ void ImageSession::start_preview(PreviewRequest request) {
             if (const auto* failure = std::get_if<Failure>(&outcome);
                 failure != nullptr && failure->kind == Failure::Kind::cancelled) {
                 exact_cancelled(identifier, all_layers, seconds_since(started));
+            }
+            if (auto* result = std::get_if<Rendition>(&outcome);
+                result && copy->metadata() != document_.metadata()) {
+                result->preview_header = std::make_shared<const ImageMetadata>(copy->metadata());
             }
             take_preview_composites(*copy);
             report_render_fallback(device_name, *fallback);
@@ -5280,7 +5291,7 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
             const auto start = Clock::now();
             // A retry after a GPU fallback could produce different samples.
             Image flattened = *shown;
-            flattened.metadata() = document->metadata();
+            flattened.metadata() = metadata_for_pixels(*shown, document->metadata());
             flattened.metadata().display_function = display_function;
             // Integer clipping is reported once below with the save result.
             ExecutionContext writing;
@@ -5473,7 +5484,7 @@ bool ImageSession::export_image(QObject* owner, const QString& file_path,
          cautions = StepNotes::collector(notes)](const std::function<void(double)>& /*progress*/) {
             const auto start = Clock::now();
             Image flattened = *shown;
-            flattened.metadata() = metadata;
+            flattened.metadata() = metadata_for_pixels(*shown, metadata);
             // The cautions of resampling. What the integers limited the message says, once: the
             // engine's caution of it is left out of the notes below.
             ExecutionContext context;

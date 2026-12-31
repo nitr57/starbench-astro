@@ -41,6 +41,7 @@
 #include "annotation/constellations.h"
 #include "annotation/text.h"
 #include "annotation/text_numbers.h"
+#include "processes/geometry_core.h"
 #include "text/number_text.h"
 
 #include <algorithm>
@@ -2653,21 +2654,23 @@ void paint_figure_lines(Image& image, const std::vector<std::vector<Point>>& lin
     paint(image, fill(path, image.width(), image.height()), figure_colour, opacity);
 }
 
-bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings& settings,
-                 std::vector<Shown> shown, const std::vector<std::vector<Point>>& border_lines,
-                 const std::vector<FigureRun>& figure_lines, Outcome& outcome) {
-    const std::size_t width = image.width();
-    const std::size_t height = image.height();
+// A null output measures the opening for the mouse tools without drawing or resampling.
+bool draw_poster(const Image& source, Image* output, WorldCoordinates solution,
+                 const Settings& settings, std::vector<Shown> shown,
+                 std::vector<std::vector<Point>> border_lines, std::vector<FigureRun> figure_lines,
+                 Outcome& outcome, const ExecutionContext& context) {
+    const std::size_t width = source.width();
+    const std::size_t height = source.height();
     const double w = static_cast<double>(width);
     const double h = static_cast<double>(height);
-    const std::array<std::size_t, 4> plain = plain_edges(image);
+    const std::array<std::size_t, 4> plain = plain_edges(source);
     const double em = poster_em_size(width - plain[0] - plain[2], height - plain[1] - plain[3],
                                      settings.text_size);
     const double line_width = std::max(1.0, 0.065 * em);
     const double halo_radius = std::max(0.75, 0.09 * em);
     const double halo_opacity = std::clamp(settings.halo, 0.0, 1.0);
-    const double scale = solution.pixel_scale();
-    const ImageMetadata& metadata = image.metadata();
+    double scale = solution.pixel_scale();
+    const ImageMetadata& metadata = source.metadata();
     const bool caption = settings.caption != CaptionPlace::off;
 
     // --- The margins -----------------------------------------------------------------------------
@@ -2730,12 +2733,24 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
     const double value_size = 0.88 * em;
     const double credit_size = 0.7 * em;
     const double compass_length = 2.0 * em;
+    const double photo_w = static_cast<double>(width - plain[0] - plain[2]);
+    const double photo_h = static_cast<double>(height - plain[1] - plain[3]);
+    const Box source_photo{static_cast<double>(plain[0]), static_cast<double>(plain[1]),
+                           w - static_cast<double>(plain[2]), h - static_cast<double>(plain[3])};
+    Box photo = source_photo;
     PosterCaption plan;
     // The columns of data; their sky values follow the frame, set below once it is known.
     const auto data_columns = [&](const Box& inner) {
         std::vector<std::pair<std::string, std::vector<std::string>>> columns;
-        const double fw = scale * inner.width() / 3600.0;
-        const double fh = scale * inner.height() / 3600.0;
+        // The mount is not sky. Count only the photograph visible through the opening.
+        const double fw =
+            scale *
+            std::max(0.0, std::min(inner.right, photo.right) - std::max(inner.left, photo.left)) /
+            3600.0;
+        const double fh =
+            scale *
+            std::max(0.0, std::min(inner.bottom, photo.bottom) - std::max(inner.top, photo.top)) /
+            3600.0;
         const SkyPosition centre = solution.pixel_to_sky(
             {(inner.left + inner.right) / 2.0, (inner.top + inner.bottom) / 2.0});
         if (settings.caption_centre) {
@@ -2874,6 +2889,47 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
     };
     plan_caption({frame.left, 0.0, frame.right, h});
     frame.bottom = h - side_edge(std::max(plan.height, top_margin), plain[3]);
+    const auto original = solution;
+    GeometryPlan placement;
+    PosterView& view = outcome.view;
+    view.top_left = {source_photo.left, source_photo.top};
+    view.bottom_right = {source_photo.right, source_photo.bottom};
+    // A changed scale or sky position can wrap a column onto another row.
+    // Grow the margin monotonically and measure again before resampling once.
+    for (;;) {
+        if (frame.width() < 12.0 * em || frame.height() < 8.0 * em) {
+            return false;
+        }
+        view.middle = {(frame.left + frame.right) / 2.0, (frame.top + frame.bottom) / 2.0};
+        view.width = frame.width();
+        view.height = frame.height();
+        if (settings.poster_zoom == 0.0) {
+            view.zoom = std::min(frame.width() / photo_w, frame.height() / photo_h);
+            view.centre = {source_photo.left + photo_w / 2.0, source_photo.top + photo_h / 2.0};
+        } else {
+            view.zoom = settings.poster_zoom / 100.0;
+            view.centre = {settings.poster_x < 0.0 ? view.middle.x : w * settings.poster_x / 100.0,
+                           settings.poster_y < 0.0 ? view.middle.y : h * settings.poster_y / 100.0};
+        }
+        placement.width = width;
+        placement.height = height;
+        placement.to_result.matrix = {view.zoom, 0.0, 0.0, view.zoom};
+        placement.to_result.offset = {view.middle.x - view.zoom * view.centre.x,
+                                      view.middle.y - view.zoom * view.centre.y};
+        placement.to_source = inverse(placement.to_result);
+        const auto first = placement.to_result({source_photo.left, source_photo.top});
+        const auto last = placement.to_result({source_photo.right, source_photo.bottom});
+        photo = {first.x, first.y, last.x, last.y};
+        solution =
+            with_pixels_moved(original, placement.to_result.matrix, placement.to_result.offset);
+        scale = solution.pixel_scale();
+        plan_caption(frame);
+        const double bottom = h - side_edge(std::max(plan.height, top_margin), plain[3]);
+        if (bottom >= frame.bottom) {
+            break;
+        }
+        frame.bottom = bottom;
+    }
     outcome.em = em;
     outcome.margins = {static_cast<std::size_t>(frame.left), static_cast<std::size_t>(frame.top),
                        static_cast<std::size_t>(w - frame.right),
@@ -2882,16 +2938,60 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
     for (std::size_t k = 0; k < 4; ++k) {
         outcome.covered[k] = outcome.margins[k] > plain[k] ? outcome.margins[k] - plain[k] : 0;
     }
-    if (frame.width() < 12.0 * em || frame.height() < 8.0 * em) {
-        return false;
-    }
-    plan_caption(frame);
     outcome.frame = {frame.left, frame.top, frame.right, frame.bottom};
+    if (!output) {
+        return true;
+    }
+    Image& image = *output;
+    if (view.zoom != 1.0 || view.centre != view.middle) {
+        // Keep the margins fixed. The same map moves the pixels, the WCS (including SIP)
+        // and all the geometry already projected from the original field.
+        for (std::size_t k = 0; k < placement.fill.size(); ++k) {
+            placement.fill[k] = static_cast<float>(mount_colour[k]);
+        }
+        finish_plan(placement, std::nullopt);
+        image = apply_geometry(source, placement, "Poster", context.part(0.0, 0.6));
+        const auto place = [&](Point& point) {
+            const auto mapped = placement.to_result({point.x, point.y});
+            point = {mapped.x, mapped.y};
+        };
+        for (auto& item : shown) {
+            place(item.centre);
+            for (auto& point : item.extent) {
+                place(point);
+            }
+        }
+        for (auto& line : border_lines) {
+            for (auto& point : line) {
+                place(point);
+            }
+        }
+        for (auto& line : figure_lines) {
+            for (auto& point : line.points) {
+                place(point);
+            }
+        }
+        // Report only source pixels that really fall outside the opening.
+        const auto first = placement.to_source({frame.left, frame.top});
+        const auto last = placement.to_source({frame.right, frame.bottom});
+        const std::array<double, 4> cuts{first.x, first.y, w - last.x, h - last.y};
+        for (std::size_t k = 0; k < cuts.size(); ++k) {
+            outcome.covered[k] = static_cast<std::size_t>(
+                std::max(0.0, std::round(cuts[k]) - static_cast<double>(plain[k])));
+        }
+    } else if (&image != &source) {
+        image = source;
+    }
 
+    // A coloured border supplied by Crop must not reappear inside the opening.
+    const Box visible{std::clamp(photo.left, frame.left, frame.right),
+                      std::clamp(photo.top, frame.top, frame.bottom),
+                      std::clamp(photo.right, frame.left, frame.right),
+                      std::clamp(photo.bottom, frame.top, frame.bottom)};
     // --- The objects in the frame ------------------------------------------------------------
     std::erase_if(shown, [&](const Shown& item) {
-        return item.centre.x < frame.left || item.centre.x >= frame.right ||
-               item.centre.y < frame.top || item.centre.y >= frame.bottom;
+        return item.centre.x < visible.left || item.centre.x >= visible.right ||
+               item.centre.y < visible.top || item.centre.y >= visible.bottom;
     });
     for (Shown& item : shown) {
         item.too_large = false;
@@ -3893,18 +3993,20 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
                              std::max(half_width, half_height)});
         }
         outcome.figure_lines =
-            finished_figure_lines(figure_lines, drawn, em, settings.marker_scale, frame);
+            finished_figure_lines(figure_lines, drawn, em, settings.marker_scale, visible);
         paint_figure_lines(image, outcome.figure_lines, std::max(0.8, 0.05 * em), 0.45);
     }
     Path mount;
-    mount.add(Contour{{0.0, 0.0}, {w, 0.0}, {w, frame.top}, {0.0, frame.top}});
-    mount.add(Contour{{0.0, frame.bottom}, {w, frame.bottom}, {w, h}, {0.0, h}});
-    mount.add(Contour{{0.0, frame.top},
-                      {frame.left, frame.top},
-                      {frame.left, frame.bottom},
-                      {0.0, frame.bottom}});
-    mount.add(Contour{
-        {frame.right, frame.top}, {w, frame.top}, {w, frame.bottom}, {frame.right, frame.bottom}});
+    mount.add(Contour{{0.0, 0.0}, {w, 0.0}, {w, visible.top}, {0.0, visible.top}});
+    mount.add(Contour{{0.0, visible.bottom}, {w, visible.bottom}, {w, h}, {0.0, h}});
+    mount.add(Contour{{0.0, visible.top},
+                      {visible.left, visible.top},
+                      {visible.left, visible.bottom},
+                      {0.0, visible.bottom}});
+    mount.add(Contour{{visible.right, visible.top},
+                      {w, visible.top},
+                      {w, visible.bottom},
+                      {visible.right, visible.bottom}});
     paint(image, fill(mount, width, height), mount_colour, 1.0);
     // A hairline around the picture.
     const double hairline = std::max(1.0, 0.05 * em);
@@ -3940,129 +4042,11 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
     return true;
 }
 
-} // namespace
-
-Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const SkyObject> objects,
-             const Settings& settings) {
-    Outcome outcome;
-    const std::size_t width = image.width();
-    const std::size_t height = image.height();
-    if (width == 0 || height == 0) {
-        return outcome;
-    }
-    const double w = static_cast<double>(width);
-    outcome.frame = {0.0, 0.0, w, static_cast<double>(height)};
-    const double h = static_cast<double>(height);
-    const bool chart = settings.style == Style::chart;
-    const double em = em_size(width, height, settings.text_size);
-    outcome.em = em;
-    // The figure lines: thin and calm in Quiet, a little firmer in Chart, as an atlas draws them.
-    const double figure_width = std::max(0.8, (chart ? 0.07 : 0.055) * em);
-    const double line_width = std::max(1.0, 0.075 * em);
-    const double halo_radius = std::max(0.75, 0.09 * em);
-    const double halo_opacity = std::clamp(settings.halo, 0.0, 1.0);
-    const double margin = 0.5 * em;
-    Ink ink(width, height, halo_radius);
-    Cells cells(image, std::max(2.0, em / 6.0));
-    const ImageMetadata& metadata = image.metadata();
-    const double scale = solution.pixel_scale();
-
-    // The directions of north and east at a pixel, as unit vectors in pixels.
-    const auto sky_directions = [&](Point at) -> std::optional<std::pair<Point, Point>> {
-        const SkyPosition position = solution.pixel_to_sky({at.x, at.y});
-        const auto p0 = solution.sky_to_pixel(position);
-        if (!p0) {
-            return std::nullopt;
-        }
-        const auto toward = [&](double angle) -> std::optional<Point> {
-            const auto p1 = solution.sky_to_pixel(
-                offset_position(position, angle, std::max(scale * 10.0 / 3600.0, 1e-5)));
-            if (!p1) {
-                return std::nullopt;
-            }
-            const double len = std::hypot(p1->x - p0->x, p1->y - p0->y);
-            if (len <= 0.0) {
-                return std::nullopt;
-            }
-            return Point{(p1->x - p0->x) / len, (p1->y - p0->y) / len};
-        };
-        const auto north = toward(0.0);
-        const auto east = toward(90.0);
-        if (!north || !east) {
-            return std::nullopt;
-        }
-        return std::pair{*north, *east};
-    };
-
-    // --- The caption's texts, to know the band's height ---------------------------------------
-    const double title_size = 1.15 * em;
-    const double data_size = 0.8 * em;
-    const double credit_size = 0.66 * em;
-    std::vector<std::string> data;
-    const SkyPosition centre = solution.field_centre(width, height);
-    const double field_w = scale * w / 3600.0;
-    const double field_h = scale * h / 3600.0;
-    if (settings.caption_centre) {
-        data.push_back("RA " + hours_text(centre.ra, 1.0) + "  Dec " +
-                       signed_degrees_text(centre.dec, 1.0));
-    }
-    if (settings.caption_field) {
-        outcome.field = "Field " + field_size_text(field_w, field_h) + ", " +
-                        fixed_text(scale, scale >= 10.0 ? 1 : 2) + "″/px";
-        data.push_back(outcome.field);
-    }
-    if (settings.caption_orientation) {
-        if (const auto at_centre = sky_directions({w / 2.0, h / 2.0})) {
-            // The position angle of the picture's up direction, east of north: north lies that
-            // far west of up (east for a negative angle).
-            const auto [north, east] = *at_centre;
-            const double up = std::atan2(-east.y, -north.y) / degree;
-            std::string text = std::abs(up) < 0.05 ? std::string("North up")
-                                                   : "North " + fixed_text(std::abs(up), 1) + "° " +
-                                                         (up > 0.0 ? "west" : "east") + " of up";
-            if (solution.mirrored()) {
-                text += ", mirrored";
-            }
-            outcome.orientation = text;
-            data.push_back(text);
-        }
-    }
-    if (settings.caption_date) {
-        if (const auto date = keyword_text(metadata, "DATE-OBS"); date && date->size() >= 10) {
-            data.push_back(date->substr(0, 10));
-        }
-    }
-    if (settings.caption_optics) {
-        std::string optics;
-        if (const auto telescope = keyword_text(metadata, "TELESCOP");
-            telescope && !telescope->empty()) {
-            optics = *telescope;
-        }
-        if (const auto focal = keyword_number(metadata, "FOCALLEN"); focal && *focal > 0.0) {
-            optics += (optics.empty() ? "" : ", ") + fixed_text(*focal, 0) + " mm";
-        }
-        if (const auto camera = keyword_text(metadata, "INSTRUME"); camera && !camera->empty()) {
-            optics += (optics.empty() ? "" : ", ") + *camera;
-        }
-        if (!optics.empty()) {
-            data.push_back(optics);
-        }
-    }
-    if (settings.caption_exposure) {
-        const auto [total, each, frames] = caption_exposure(metadata);
-        if (total) {
-            if (frames && each) {
-                data.push_back(duration_text(*total) + " (" + fixed_text(*frames, 0) + " × " +
-                               duration_text(*each) + ")");
-            } else {
-                data.push_back(duration_text(*total));
-            }
-        }
-    }
-    if (!settings.photographer.empty()) {
-        data.push_back("© " + settings.photographer);
-    }
-
+std::vector<Shown> shown_objects(const WorldCoordinates& solution,
+                                 std::span<const SkyObject> objects, const Settings& settings,
+                                 double w, double h) {
+    const double field_w = solution.pixel_scale() * w / 3600.0;
+    const double field_h = solution.pixel_scale() * h / 3600.0;
     // --- Objects of the picture ----------------------------------------------------------------
     std::set<std::string> hidden;
     for (const std::string& name : settings.hide) {
@@ -4224,6 +4208,180 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
             }
         }
     }
+    // Importance: Messier objects first (if wished), then objects with a common name, then by
+    // apparent size and brightness; stars by brightness and name.
+    const double shorter = std::min(w, h);
+    for (Shown& item : shown) {
+        const SkyObject& o = *item.object;
+        const auto messier = messier_of(o);
+        double priority = 0.0;
+        if (o.kind == SkyObjectKind::star) {
+            priority = (item.name.empty() ? 0.0 : 150.0) + (7.0 - magnitude_or(o, 7.0)) * 25.0;
+            item.notable = !item.name.empty();
+        } else {
+            priority += messier && settings.messier_first ? 1000.0 : 0.0;
+            priority += item.name.empty() ? 0.0 : 300.0;
+            priority += caldwell_of(o) ? 150.0 : 0.0;
+            double size = 0.0;
+            if (!item.extent.empty()) {
+                const Box box = bounds(item.extent);
+                size = std::max(box.width(), box.height()) / shorter;
+            }
+            priority += 200.0 * std::min(size, 1.0) + 40.0 * std::sqrt(std::min(size, 1.0));
+            priority += (16.0 - std::clamp(magnitude_or(o, 16.0), 0.0, 20.0)) * 8.0;
+            item.notable = messier || caldwell_of(o) || !item.name.empty();
+        }
+        item.priority = priority;
+        item.designation = settings.messier_first && messier && o.kind != SkyObjectKind::star
+                               ? *messier
+                               : o.designation;
+    }
+    std::stable_sort(shown.begin(), shown.end(),
+                     [](const Shown& a, const Shown& b) { return a.priority > b.priority; });
+    return shown;
+}
+
+} // namespace
+
+std::optional<PosterView> measure_poster(const Image& image, const WorldCoordinates& solution,
+                                         std::span<const SkyObject> objects,
+                                         const Settings& settings) {
+    // Only the single-column layout depends on the positions of the objects.
+    std::vector<Shown> shown;
+    if (image.width() <= image.height()) {
+        shown = shown_objects(solution, objects, settings, static_cast<double>(image.width()),
+                              static_cast<double>(image.height()));
+    }
+    Outcome outcome;
+    if (draw_poster(image, nullptr, solution, settings, std::move(shown), {}, {}, outcome, {})) {
+        return outcome.view;
+    }
+    return std::nullopt;
+}
+
+Outcome draw(const Image& source, Image& image, const WorldCoordinates& solution,
+             std::span<const SkyObject> objects, const Settings& settings,
+             const ExecutionContext& context) {
+    Outcome outcome;
+    const std::size_t width = source.width();
+    const std::size_t height = source.height();
+    if (width == 0 || height == 0) {
+        image = source;
+        return outcome;
+    }
+    const double w = static_cast<double>(width);
+    outcome.frame = {0.0, 0.0, w, static_cast<double>(height)};
+    const double h = static_cast<double>(height);
+    const bool chart = settings.style == Style::chart;
+    const double em = em_size(width, height, settings.text_size);
+    outcome.em = em;
+    // The figure lines: thin and calm in Quiet, a little firmer in Chart, as an atlas draws them.
+    const double figure_width = std::max(0.8, (chart ? 0.07 : 0.055) * em);
+    const double line_width = std::max(1.0, 0.075 * em);
+    const double halo_radius = std::max(0.75, 0.09 * em);
+    const double halo_opacity = std::clamp(settings.halo, 0.0, 1.0);
+    const double margin = 0.5 * em;
+    const ImageMetadata& metadata = source.metadata();
+    const double scale = solution.pixel_scale();
+
+    // The directions of north and east at a pixel, as unit vectors in pixels.
+    const auto sky_directions = [&](Point at) -> std::optional<std::pair<Point, Point>> {
+        const SkyPosition position = solution.pixel_to_sky({at.x, at.y});
+        const auto p0 = solution.sky_to_pixel(position);
+        if (!p0) {
+            return std::nullopt;
+        }
+        const auto toward = [&](double angle) -> std::optional<Point> {
+            const auto p1 = solution.sky_to_pixel(
+                offset_position(position, angle, std::max(scale * 10.0 / 3600.0, 1e-5)));
+            if (!p1) {
+                return std::nullopt;
+            }
+            const double len = std::hypot(p1->x - p0->x, p1->y - p0->y);
+            if (len <= 0.0) {
+                return std::nullopt;
+            }
+            return Point{(p1->x - p0->x) / len, (p1->y - p0->y) / len};
+        };
+        const auto north = toward(0.0);
+        const auto east = toward(90.0);
+        if (!north || !east) {
+            return std::nullopt;
+        }
+        return std::pair{*north, *east};
+    };
+
+    // --- The caption's texts, to know the band's height ---------------------------------------
+    const double title_size = 1.15 * em;
+    const double data_size = 0.8 * em;
+    const double credit_size = 0.66 * em;
+    std::vector<std::string> data;
+    const SkyPosition centre = solution.field_centre(width, height);
+    const double field_w = scale * w / 3600.0;
+    const double field_h = scale * h / 3600.0;
+    if (settings.caption_centre) {
+        data.push_back("RA " + hours_text(centre.ra, 1.0) + "  Dec " +
+                       signed_degrees_text(centre.dec, 1.0));
+    }
+    if (settings.caption_field) {
+        outcome.field = "Field " + field_size_text(field_w, field_h) + ", " +
+                        fixed_text(scale, scale >= 10.0 ? 1 : 2) + "″/px";
+        data.push_back(outcome.field);
+    }
+    if (settings.caption_orientation) {
+        if (const auto at_centre = sky_directions({w / 2.0, h / 2.0})) {
+            // The position angle of the picture's up direction, east of north: north lies that
+            // far west of up (east for a negative angle).
+            const auto [north, east] = *at_centre;
+            const double up = std::atan2(-east.y, -north.y) / degree;
+            std::string text = std::abs(up) < 0.05 ? std::string("North up")
+                                                   : "North " + fixed_text(std::abs(up), 1) + "° " +
+                                                         (up > 0.0 ? "west" : "east") + " of up";
+            if (solution.mirrored()) {
+                text += ", mirrored";
+            }
+            outcome.orientation = text;
+            data.push_back(text);
+        }
+    }
+    if (settings.caption_date) {
+        if (const auto date = keyword_text(metadata, "DATE-OBS"); date && date->size() >= 10) {
+            data.push_back(date->substr(0, 10));
+        }
+    }
+    if (settings.caption_optics) {
+        std::string optics;
+        if (const auto telescope = keyword_text(metadata, "TELESCOP");
+            telescope && !telescope->empty()) {
+            optics = *telescope;
+        }
+        if (const auto focal = keyword_number(metadata, "FOCALLEN"); focal && *focal > 0.0) {
+            optics += (optics.empty() ? "" : ", ") + fixed_text(*focal, 0) + " mm";
+        }
+        if (const auto camera = keyword_text(metadata, "INSTRUME"); camera && !camera->empty()) {
+            optics += (optics.empty() ? "" : ", ") + *camera;
+        }
+        if (!optics.empty()) {
+            data.push_back(optics);
+        }
+    }
+    if (settings.caption_exposure) {
+        const auto [total, each, frames] = caption_exposure(metadata);
+        if (total) {
+            if (frames && each) {
+                data.push_back(duration_text(*total) + " (" + fixed_text(*frames, 0) + " × " +
+                               duration_text(*each) + ")");
+            } else {
+                data.push_back(duration_text(*total));
+            }
+        }
+    }
+    if (!settings.photographer.empty()) {
+        data.push_back("© " + settings.photographer);
+    }
+
+    const double shorter_degrees = std::min(field_w, field_h);
+    std::vector<Shown> shown = shown_objects(solution, objects, settings, w, h);
     outcome.in_field = shown.size();
 
     // The borders of the constellations: each edge of their outlines, a circle or a parallel of
@@ -4267,44 +4425,20 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
             ? figure_runs(solution, objects, settings.figures, width, height)
             : std::vector<FigureRun>{};
 
-    // Importance: Messier objects first (if wished), then objects with a common name, then by
-    // apparent size and brightness; stars by brightness and name.
-    const double shorter = std::min(w, h);
-    for (Shown& item : shown) {
-        const SkyObject& o = *item.object;
-        const auto messier = messier_of(o);
-        double priority = 0.0;
-        if (o.kind == SkyObjectKind::star) {
-            priority = (item.name.empty() ? 0.0 : 150.0) + (7.0 - magnitude_or(o, 7.0)) * 25.0;
-            item.notable = !item.name.empty();
-        } else {
-            priority += messier && settings.messier_first ? 1000.0 : 0.0;
-            priority += item.name.empty() ? 0.0 : 300.0;
-            priority += caldwell_of(o) ? 150.0 : 0.0;
-            double size = 0.0;
-            if (!item.extent.empty()) {
-                const Box box = bounds(item.extent);
-                size = std::max(box.width(), box.height()) / shorter;
-            }
-            priority += 200.0 * std::min(size, 1.0) + 40.0 * std::sqrt(std::min(size, 1.0));
-            priority += (16.0 - std::clamp(magnitude_or(o, 16.0), 0.0, 20.0)) * 8.0;
-            item.notable = messier || caldwell_of(o) || !item.name.empty();
-        }
-        item.priority = priority;
-        item.designation = settings.messier_first && messier && o.kind != SkyObjectKind::star
-                               ? *messier
-                               : o.designation;
-    }
-    std::stable_sort(shown.begin(), shown.end(),
-                     [](const Shown& a, const Shown& b) { return a.priority > b.priority; });
     if (settings.style == Style::poster) {
         Outcome poster;
-        if (draw_poster(image, solution, settings, shown, border_lines, figure_lines, poster)) {
+        if (draw_poster(source, &image, solution, settings, shown, border_lines, figure_lines,
+                        poster, context)) {
             return poster;
         }
         // Too small for the margins: drawn quietly.
         outcome.fell_back = true;
     }
+    if (&image != &source) {
+        image = source;
+    }
+    Ink ink(width, height, halo_radius);
+    Cells cells(image, std::max(2.0, em / 6.0));
     const std::size_t count = label_count(settings.density);
     // Stars take at most a third of the labels when deep-sky objects are shown too.
     std::size_t stars_left = settings.deep_sky ? std::max<std::size_t>(count / 3, 2) : count;

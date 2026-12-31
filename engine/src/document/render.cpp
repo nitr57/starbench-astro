@@ -5,8 +5,11 @@
 #include "document/blending.h"
 #include "document/document_implementation.h"
 #include "document/mixing.h"
+#include "document/pixel_metadata.h"
 #include "gpu/tiled_kernel.h"
 #include "image_with_metadata.h"
+
+#include <starbench/world_coordinates.h>
 
 #include <algorithm>
 #include <any>
@@ -191,22 +194,23 @@ ExecutionContext adjustment_context(const Layer& layer, const ExecutionContext& 
 }
 
 /// What the process of an adjustment layer gives for below (null for black), which stays cached:
-/// the process reads its samples with the metadata of the document. The result keeps none.
+/// the process reads the sky grid of the pixels below, even for cached composites.
 Image adjusted(const Layer& layer, const std::shared_ptr<const Image>& below,
                const DocumentState& state, const ExecutionContext& context) {
     if (context.cancel_requested()) {
         throw ProcessCancelled();
     }
     Image work;
+    const auto metadata = below ? metadata_for_pixels(*below, *state.metadata) : *state.metadata;
     if (below) {
-        const detail::ImageWithMetadata input(*below, *state.metadata);
+        const detail::ImageWithMetadata input(*below, metadata);
         work = layer.process()->result_for(input.image(), *layer.parameters(), context);
     } else {
         work = Image(state.width, state.height, state.channels);
         work.metadata() = *state.metadata;
         layer.process()->apply(work, *layer.parameters(), context);
     }
-    work.metadata() = {};
+    work.metadata() = detail::result_grid(*layer.process(), metadata, work.metadata(), below.get());
     return work;
 }
 
@@ -229,6 +233,9 @@ Image layer_result(const Layer& layer, const std::shared_ptr<const Image>& below
                                  mixed.samples().data(), plane, state.channels, layer.blend_mode(),
                                  weights, part);
         }
+        mixed.metadata() = detail::mixed_grid(
+            below.get(), layer.pixels()->metadata(), detail::shown_mask(layer), false,
+            layer.opacity() == 1.0 && layer.blend_mode() == BlendMode::normal);
         return mixed;
     }
     const bool mixing = layer.blend_mode() != BlendMode::normal || layer.opacity() != 1.0 ||
@@ -237,6 +244,9 @@ Image layer_result(const Layer& layer, const std::shared_ptr<const Image>& below
     const ExecutionContext process_part = mixing ? part.part(0.0, process_share) : part;
     Image work = adjusted(layer, below, state, adjustment_context(layer, process_part, below));
     if (mixing) {
+        work.metadata() =
+            detail::mixed_grid(below.get(), work.metadata(), detail::shown_mask(layer), false,
+                               layer.opacity() == 1.0 && layer.blend_mode() == BlendMode::normal);
         // Blended with the composite below and mixed in one pass, in place.
         detail::blend_images(samples_or_black(below), work.samples().data(), work.samples().data(),
                              plane, state.channels, layer.blend_mode(), weights,
@@ -259,6 +269,9 @@ void mix_unit(const Layer& base, const std::shared_ptr<const Image>& below, Imag
     const std::size_t plane = state.width * state.height;
     const detail::MixWeights weights = weights_of(base);
     float* samples = content.samples().data();
+    content.metadata() =
+        detail::mixed_grid(below.get(), content.metadata(), detail::shown_mask(base), false,
+                           base.opacity() == 1.0 && base.blend_mode() == BlendMode::normal);
     if (base.kind() == LayerKind::pixel) {
         if (covers_below(base)) {
             // Mixing with the weight 1 gives the content, bit for bit.
@@ -541,6 +554,68 @@ std::size_t level_of(const Plan& plan, std::size_t position) {
 
 } // namespace
 
+void Document::set_rendered_solution(const Image& rendered, const ImageMetadata& solved,
+                                     std::string description) {
+    auto& self = implementation();
+    DocumentState state = self.current();
+    const auto solution = read_world_coordinates(solved).solution;
+    if (!solution) {
+        throw DocumentError("The solved picture has no usable astrometric solution.");
+    }
+    const auto& grid = rendered.metadata();
+    if (grid.keywords.empty()) {
+        auto header = *state.metadata;
+        write_world_coordinates(header, *solution);
+        set_metadata(std::move(header), std::move(description));
+        return;
+    }
+    // A chain of editable posters amounts to one scale and translation from
+    // the contributing photograph. Its reference pixel follows that same map.
+    const auto plan = plan_render(state.layers, state.metadata_revision, false);
+    const auto& base = plan.start_composite;
+    const bool local = base && !base->metadata().keywords.empty();
+    auto header = local ? base->metadata() : *state.metadata;
+    auto source = *solution;
+    if (!local || grid != header) {
+        const auto before = read_world_coordinates(header).solution;
+        const auto after = read_world_coordinates(grid).solution;
+        if (!before || !after) {
+            throw DocumentError("This picture combines different sky grids. Flatten it before "
+                                "solving the combined pixels.");
+        }
+        const double ratio = after->pixel_scale() / before->pixel_scale();
+        source = with_pixels_moved(*solution, {ratio, 0, 0, ratio},
+                                   {before->reference_pixel.x - ratio * after->reference_pixel.x,
+                                    before->reference_pixel.y - ratio * after->reference_pixel.y});
+    }
+    write_world_coordinates(header, source);
+    if (!local) {
+        set_metadata(std::move(header), std::move(description));
+        return;
+    }
+    // An opaque duplicate can share the original's samples. Change only the
+    // visible copy, and leave the grid of hidden siblings alone.
+    const auto passage = detail::group_passage(state.layers);
+    for (std::size_t i = state.layers.size(); i-- > 0;) {
+        const auto& layer = state.layers[i];
+        if (layer->pixels() == base && passage.clear[i] && detail::covers_below(*layer) &&
+            !layer->clipped()) {
+            auto changed = self.changed_copy(*layer);
+            auto copy = std::make_shared<Image>(*base);
+            copy->metadata() = detail::pixel_grid(header);
+            DocumentAccess::set_pixels(*changed, std::move(copy));
+            state.layers[i] = std::move(changed);
+            self.record(std::move(state), HistoryStep{.kind = StepKind::set_metadata,
+                                                      .description = std::move(description),
+                                                      .target = std::nullopt,
+                                                      .process = std::nullopt,
+                                                      .replayable = false});
+            return;
+        }
+    }
+    throw DocumentError("The solved photograph is no longer visible.");
+}
+
 bool detail::covers_below(const Layer& layer) {
     return layer.visible() && layer.kind() == LayerKind::pixel &&
            layer.blend_mode() == BlendMode::normal && layer.opacity() == 1.0 &&
@@ -814,7 +889,7 @@ Document::Implementation::render_state(const DocumentState& state, detail::Rende
                         if (context.cancel_requested()) {
                             throw ProcessCancelled();
                         }
-                        result.metadata() = {};
+                        result.metadata() = composite->metadata();
                         chained = std::make_shared<const Image>(std::move(result));
                         // Publish only the last composite. The ordinary loop records its
                         // cache key and propagates the device use to the caller.
@@ -868,6 +943,9 @@ Document::Implementation::render_state(const DocumentState& state, detail::Rende
                 detail::mix_images(samples_or_black(under()), composite->samples().data(),
                                    mixed.samples().data(), state.width * state.height,
                                    state.channels, weights_of(layer), part);
+                mixed.metadata() =
+                    detail::mixed_grid(under().get(), composite->metadata(),
+                                       detail::shown_mask(layer), false, layer.opacity() == 1.0);
                 next = std::make_shared<const Image>(std::move(mixed));
                 next_cpu = composite_cpu && under_cpu;
                 break;

@@ -111,6 +111,7 @@ class HistoryImage {
     std::size_t channels_;
     std::size_t bytes_;
     std::optional<Recipe> recipe_;
+    ImageMetadata grid_;
 
     // Guarded by the store's mutex.
     /// The image, while the history keeps it in memory.

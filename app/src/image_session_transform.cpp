@@ -7,6 +7,7 @@
 
 #include "file_io.h"
 #include "image_session.h"
+#include <starbench/pixel_metadata.h>
 
 #include "log.h"
 #include "source_texts.h"
@@ -130,22 +131,28 @@ QString transform_drops_solution_text(const QString& image) {
 }
 
 bool ImageSession::set_metadata(QObject* owner, ImageMetadata metadata, const QString& description,
-                                const QString& done) {
+                                const QString& done, bool rendered_solution) {
     const SourceTexts english(wants_source_texts(owner));
     const QString refused = tr("The header keywords of %1 were not changed.").arg(name());
     if (!may_start_step(owner, refused)) {
         return false;
     }
-    if (metadata == document_.metadata()) {
+    const auto picture = rendered_solution ? image() : nullptr;
+    if (metadata ==
+        (picture ? metadata_for_pixels(*picture, document_.metadata()) : document_.metadata())) {
         refuse(owner, refused + QLatin1Char(' ') + tr("They are as they were."));
         return false;
     }
-    return change_document(owner, refused, tr("Changing the header keywords of %1").arg(name()),
-                           done,
-                           [metadata = std::move(metadata), text = description.toStdString()](
-                               Document& document, const ExecutionContext& /*context*/) mutable {
-                               document.set_metadata(std::move(metadata), std::move(text));
-                           });
+    return change_document(
+        owner, refused, tr("Changing the header keywords of %1").arg(name()), done,
+        [picture, metadata = std::move(metadata), text = description.toStdString()](
+            Document& document, const ExecutionContext& /*context*/) mutable {
+            if (picture) {
+                document.set_rendered_solution(*picture, metadata, std::move(text));
+            } else {
+                document.set_metadata(std::move(metadata), std::move(text));
+            }
+        });
 }
 
 } // namespace starbench::app
