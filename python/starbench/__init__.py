@@ -339,6 +339,10 @@ fits the channel factors and applies them; the result says how many stars were u
     result = starbench.calibrate_colour(image, white_reference="galaxy_sb")
     print(result["factors"], result["stars_used"], result["scatter"])
 
+For a linear H-alpha and O III OSC image, calibrate_colour(image, duo_narrowband=True,
+colour_sensor=...) uses a line reference. With equal channel gains the independent process
+duo_narrowband_calibration(image, factors="response", colour_sensor=...) also works without stars.
+
 calibrate_flux(image, ...) measures, on the same stars, how much light one unit of the samples
 stands for in each channel (flux_calibration) and writes it into the header as AB zero points;
 read_flux_scale(image) reads them back. A later process that changes what a sample unit stands

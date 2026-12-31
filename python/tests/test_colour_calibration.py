@@ -223,3 +223,86 @@ def test_a_flux_calibration_that_goes_is_named(field):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         starbench.calibrate_colour(image, **catalogue(field))
+
+
+def test_duo_narrowband_keeps_rgb_and_can_run_without_stars(field):
+    image = starbench.load_image(field / "colour.fits")
+    before = image.samples.copy()
+    sensor = "spcc.sony_imx477"
+    starbench.duo_narrowband_calibration(image, factors="response", colour_sensor=sensor)
+    assert image.samples.shape == before.shape
+    ratios = image.samples / before
+    for channel in ratios:
+        np.testing.assert_allclose(channel, channel[0, 0], rtol=2e-6)
+    assert np.max(ratios) == pytest.approx(1.0)
+    assert np.min(ratios) < 1.0
+
+    with pytest.raises(starbench.ParameterError, match="starbench.duo_narrowband_calibration"):
+        starbench.calibrate_colour(image, duo_narrowband=True, factors="response",
+                                   colour_sensor=sensor, **catalogue(field))
+
+
+def test_duo_narrowband_gaia_replays_without_a_catalogue(tmp_path):
+    field = tmp_path / "duo"
+    subprocess.run([MAKE_FIELD, str(field), "duo"], check=True)
+    image = starbench.load_image(field / "colour.fits")
+    replay = image.copy()
+    result = starbench.calibrate_colour(image, duo_narrowband=True,
+                                        colour_sensor="spcc.sony_imx477", **catalogue(field))
+    assert max(result["factors"]) == pytest.approx(1.0)
+    assert result["parameters"]["factors"] == "given"
+    assert result["colour_index_stars_used"] == 0
+    starbench.duo_narrowband_calibration(replay, **result["parameters"])
+    np.testing.assert_array_equal(replay.samples, image.samples)
+
+
+def test_duo_narrowband_reports_the_physical_fallback():
+    image = starbench.Image(np.full((3, 90, 90), 0.1, dtype=np.float32))
+    with pytest.warns(UserWarning, match="Kept the physical balance") as caught:
+        starbench.duo_narrowband_calibration(
+            image, factors="response", mode="balanced", colour_sensor="spcc.sony_imx477")
+    assert len(caught) == 1
+
+
+@pytest.mark.parametrize("sigma, quantized", [(3.0, False), (3.0, True), (2.5, True), (2.2, True)])
+def test_duo_narrowband_does_not_balance_a_noise_only_red_channel(sigma, quantized):
+    rng = np.random.default_rng(42)
+    samples = np.full((3, 512, 512), 100, dtype=np.float32)
+    red = rng.normal(100, sigma, size=samples.shape[1:])
+    samples[0] = np.rint(red) if quantized else red
+    samples[1:, 256:] = 400
+    physical = starbench.Image(samples / 65535)
+    balanced = physical.copy()
+    camera = {"factors": "response", "colour_sensor": "spcc.sony_imx477"}
+    starbench.duo_narrowband_calibration(physical, **camera)
+    with pytest.warns(UserWarning, match="Kept the physical balance"):
+        starbench.duo_narrowband_calibration(balanced, mode="balanced", **camera)
+    np.testing.assert_array_equal(balanced.samples, physical.samples)
+
+
+def test_duo_narrowband_keeps_a_coherent_one_count_step():
+    # Independent structures in red and cyan, with very bright outliers in red.
+    samples = np.full((3, 512, 521), 100, dtype=np.float32)
+    samples[0, 256:] += 1
+    samples[0, 90:108, 90:108] = 60000
+    samples[1:, :, 170:] += 10
+    physical = starbench.Image(samples / 65535)
+    balanced = physical.copy()
+    turned = starbench.Image(np.rot90(samples, axes=(1, 2)).copy() / 65535)
+    camera = {"factors": "response", "colour_sensor": "spcc.sony_imx477"}
+    starbench.duo_narrowband_calibration(physical, **camera)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        starbench.duo_narrowband_calibration(balanced, mode="balanced", strength=1.0, **camera)
+        starbench.duo_narrowband_calibration(turned, mode="balanced", strength=1.0, **camera)
+    relative = balanced.samples[:, 0, 0] / physical.samples[:, 0, 0]
+    assert relative[0] / relative[1] == pytest.approx(4.0)
+    np.testing.assert_array_equal(turned.samples, np.rot90(balanced.samples, axes=(1, 2)))
+
+
+def test_duo_narrowband_needs_spectra_or_equal_gains(field_without_spectra):
+    image = starbench.load_image(field_without_spectra / "colour.fits")
+    with pytest.raises(starbench.ProcessError, match="Sensor and filter only") as refused:
+        starbench.calibrate_colour(image, duo_narrowband=True, colour_sensor="spcc.sony_imx477",
+                                   **catalogue(field_without_spectra))
+    assert "Fewest stars" not in str(refused.value)

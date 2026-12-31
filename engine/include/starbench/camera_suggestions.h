@@ -196,11 +196,11 @@ struct CameraSuggestions {
                                                std::string_view cfa_element = {});
 
 /// Takes the suggested settings (only the certain ones, if certain_only) into parameters of
-/// Spectrophotometric Colour Calibration, Flux Calibration or Dual-Band Separation, whose colour
-/// camera takes the kind and the colour sensor, and the filter in front as its filter curve
-/// (Mixing: Curves, filter as a curve); a setting the process does not have, or whose value it
-/// refuses, is left out. Returns the identifiers of the parameters set. Parameters of another
-/// process are left as they are.
+/// Spectrophotometric Colour Calibration, Flux Calibration, Duo Narrowband Calibration or
+/// Dual-Band Separation. Duo Narrowband takes only the colour sensor and filter in front.
+/// Dual-Band Separation takes the camera kind, colour sensor and front filter as its filter
+/// curve. Settings the process lacks or refuses are left out. Returns the identifiers set.
+/// Parameters of another process are left as they are.
 std::vector<std::string> take_camera_suggestions(ParameterSet& parameters,
                                                  const CameraSuggestions& suggestions,
                                                  bool certain_only = false);

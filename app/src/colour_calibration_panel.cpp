@@ -11,6 +11,7 @@
 
 #include "camera_suggestion_box.h"
 #include "catalogue_settings_panel.h"
+#include "dual_band_panel.h"
 #include "file_dialogs.h"
 #include "file_io.h"
 #include "form_layout.h"
@@ -48,6 +49,11 @@ namespace {
 
 QString fixed(double value, int decimals) { return QString::number(value, 'f', decimals); }
 
+QString factor_text(const std::array<double, 3>& factors) {
+    return ColourCalibrationPanel::tr("Factors: red %1, green %2, blue %3")
+        .arg(fixed(factors[0], 4), fixed(factors[1], 4), fixed(factors[2], 4));
+}
+
 void set_text_colour(QLabel& label, const QColor& colour) {
     QPalette colours = label.palette();
     colours.setColor(QPalette::WindowText, colour);
@@ -70,7 +76,13 @@ void retain_room(QWidget& part, bool retain) {
     part.setSizePolicy(policy);
 }
 
-QString no_preview_text(bool star_colour, bool flux) {
+QString no_preview_text(std::string_view process) {
+    if (process == duo_narrowband_identifier) {
+        return ColourCalibrationPanel::tr(
+            "Apply uses Gaia photometry or the sensor and filter alone. There is no live preview.");
+    }
+    const bool star_colour = process == broadband_star_colour_identifier;
+    const bool flux = process == flux_calibration_identifier;
     if (flux) {
         return ColourCalibrationPanel::tr("No live preview: Apply asks the star catalogue, "
                                           "measures the stars and records their zero points.");
@@ -173,7 +185,7 @@ void draw_mark(QPainter& painter, const QPointF& centre, qreal radius, ExpectedC
 } // namespace
 
 bool has_colour_calibration_panel(std::string_view identifier) {
-    return identifier == colour_calibration_identifier ||
+    return identifier == colour_calibration_identifier || identifier == duo_narrowband_identifier ||
            identifier == broadband_star_colour_identifier ||
            identifier == flux_calibration_identifier;
 }
@@ -376,8 +388,7 @@ QString colour_fit_summary(const CatalogueColourCalibration& fit) {
                                        [](const std::string& reason) { return !reason.empty(); }));
     const double scatter = std::max(result.lines[0].scatter, result.lines[1].scatter) * 100.0;
     QStringList lines;
-    lines << ColourCalibrationPanel::tr("Factors: red %1, green %2, blue %3")
-                 .arg(fixed(fit.factors[0], 4), fixed(fit.factors[1], 4), fixed(fit.factors[2], 4));
+    lines << factor_text(fit.factors);
     if (fit.colour_index_stars == 0) {
         lines << ColourCalibrationPanel::tr("Stars: %1 used, %2 rejected, %3 left out of %4 "
                                             "with a spectrum (G to %5)")
@@ -459,6 +470,16 @@ QString colour_fit_sentence(const std::any& findings) {
 }
 
 QJsonObject colour_fit_json(const std::any& findings) {
+    if (const auto* duo = std::any_cast<DuoNarrowbandFactors>(&findings)) {
+        const auto& f = duo->factors;
+        QJsonArray warnings;
+        if (duo->warning) {
+            warnings.append(to_qstring(*duo->warning));
+        }
+        return QJsonObject{{QStringLiteral("factors"), QJsonArray{f[0], f[1], f[2]}},
+                           {QStringLiteral("stars_used"), 0},
+                           {QStringLiteral("warnings"), warnings}};
+    }
     const auto* found = std::any_cast<std::shared_ptr<const CatalogueColourCalibration>>(&findings);
     if (found == nullptr || *found == nullptr || (*found)->refusal) {
         return {};
@@ -626,10 +647,14 @@ ColourCalibrationPanel::ColourCalibrationPanel(ParameterForm& form, QWidget* par
                     [this] { choose_file(CurveKind::filter, CurveResponse::filter); });
     menu->addAction(tr("Colour Sensor Channel..."), this,
                     [this] { choose_file(CurveKind::filter, CurveResponse::colour_sensor); });
-    menu->addAction(tr("Sensor Quantum Efficiency..."), this,
-                    [this] { choose_file(CurveKind::sensor); });
-    menu->addAction(tr("White Reference..."), this,
-                    [this] { choose_file(CurveKind::white_reference); });
+    if (form_.declaration().identifier == duo_narrowband_identifier) {
+        import_->setToolTip(tr("Import a filter or a colour sensor channel from a text file."));
+    } else {
+        menu->addAction(tr("Sensor Quantum Efficiency..."), this,
+                        [this] { choose_file(CurveKind::sensor); });
+        menu->addAction(tr("White Reference..."), this,
+                        [this] { choose_file(CurveKind::white_reference); });
+    }
     menu->addSeparator();
     menu->addAction(CatalogueSettingsPanel::spcc_download_text(), this, [this] {
         if (CatalogueSettingsPanel::download_spcc(this)) {
@@ -645,12 +670,17 @@ ColourCalibrationPanel::ColourCalibrationPanel(ParameterForm& form, QWidget* par
     note_->setTextFormat(Qt::PlainText);
     note_->setTextInteractionFlags(Qt::TextSelectableByMouse);
     note_->set_least_lines(2);
-    QStringList notes{no_preview_text(star_colour_, flux_)};
+    QStringList notes{no_preview_text(form_.declaration().identifier)};
     notes << infrared_notes(form_.declaration(), star_colour_ ? star_colour_channel_parameters()
                                                               : ColourCameraParameters{});
     note_->set_possible_texts(notes);
     row->addWidget(note_, 1);
     layout->addLayout(row);
+    if (form_.declaration().identifier == duo_narrowband_identifier) {
+        kept_row_ = new KeptCurvesRow(form_, this);
+        connect(kept_row_, &KeptCurvesRow::note, this, &ColourCalibrationPanel::show_note);
+        layout->addWidget(kept_row_);
+    }
     const QString left_out = left_out_curves_note();
     show_note(left_out, !left_out.isEmpty());
 
@@ -669,6 +699,13 @@ ColourCalibrationPanel::ColourCalibrationPanel(ParameterForm& form, QWidget* par
 
     connect(&form_, &ParameterForm::changed, this, &ColourCalibrationPanel::update_infrared_note);
     update_infrared_note();
+}
+
+void ColourCalibrationPanel::showEvent(QShowEvent* event) {
+    if (kept_row_) {
+        kept_row_->refresh();
+    }
+    QWidget::showEvent(event);
 }
 
 void ColourCalibrationPanel::set_target(ImageSession* target) {
@@ -742,11 +779,24 @@ QStringList infrared_notes(const ProcessDeclaration& declaration,
 
 void ColourCalibrationPanel::show_note(const QString& text, bool problem) {
     // Without news, the note says why there is no preview.
-    note_->setText(text.isEmpty() ? no_preview_text(star_colour_, flux_) : text);
+    note_->setText(text.isEmpty() ? no_preview_text(form_.declaration().identifier) : text);
     set_text_colour(*note_, problem ? problem_colour() : secondary_text_colour());
 }
 
 void ColourCalibrationPanel::show_findings(const std::any& findings) {
+    if (const auto* duo = std::any_cast<DuoNarrowbandFactors>(&findings)) {
+        for (QWidget* part : std::initializer_list<QWidget*>{summary_, warnings_, plot_}) {
+            retain_room(*part, false);
+        }
+        summary_->setText(factor_text(duo->factors));
+        summary_->show();
+        warnings_->setText(to_qstring(duo->warning.value_or("")));
+        warnings_->setVisible(duo->warning.has_value());
+        plot_->set_fit(nullptr);
+        plot_->hide();
+        emit size_changed();
+        return;
+    }
     if (const BroadbandStarColours* stars = star_colours_of(findings)) {
         for (QWidget* part : std::initializer_list<QWidget*>{summary_, warnings_, plot_}) {
             retain_room(*part, false);
@@ -945,6 +995,10 @@ bool ColourCalibrationPanel::import_curve(const QString& file, CurveKind kind,
             return false;
         }
         form_.refresh_choices();
+        if (kept_row_) {
+            kept_row_->refresh();
+            emit size_changed();
+        }
         show_note(tr("Imported \"%1\" (%2) from %3; it is among the choices now.")
                       .arg(to_qstring(curve->name()), to_qstring(curve->identifier()),
                            QFileInfo(file).fileName()),

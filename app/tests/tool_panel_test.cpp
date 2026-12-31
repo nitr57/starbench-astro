@@ -334,10 +334,10 @@ TEST_CASE("tool panel: every process in one group, the others under Other", "[ap
     // calibration with the spectra of the stars, the stars' broadband colours that take its
     // white, the flux scale measured with the same curves, the adjustments after it.
     CHECK(identifiers_of(groups[6].entries) ==
-          std::vector<std::string>{"convert_to_srgb", "linear_fit",
-                                   "spectrophotometric_colour_calibration", "broadband_star_colour",
-                                   "flux_calibration", "colour_balance", "green_cast_removal",
-                                   "saturation", "colour_ranges"});
+          std::vector<std::string>{
+              "convert_to_srgb", "linear_fit", "spectrophotometric_colour_calibration",
+              "duo_narrowband_calibration", "broadband_star_colour", "flux_calibration",
+              "colour_balance", "green_cast_removal", "saturation", "colour_ranges"});
     CHECK(identifiers_of(groups[7].entries) ==
           std::vector<std::string>{
               "display_stretch", "auto_stretch", "statistical_stretch", "balanced_stretch",

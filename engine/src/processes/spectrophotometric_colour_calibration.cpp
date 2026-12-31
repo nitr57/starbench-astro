@@ -374,7 +374,8 @@ const Process& listed(std::string_view identifier) {
 }
 
 void check_own(const ParameterSet& parameters) {
-    if (parameters.declaration().identifier != colour_calibration_identifier) {
+    if (parameters.declaration().identifier != colour_calibration_identifier &&
+        parameters.declaration().identifier != duo_narrowband_identifier) {
         throw ParameterError("the parameters belong to " + parameters.declaration().identifier +
                              ", not to " + std::string(colour_calibration_identifier));
     }
@@ -648,7 +649,24 @@ bool has_colour_index(const CatalogueSource& source) noexcept {
 
 CatalogueColourSettings colour_settings_of(const ParameterSet& parameters) {
     check_own(parameters);
-    CatalogueColourSettings settings;
+    const bool duo = parameters.declaration().identifier == duo_narrowband_identifier;
+    CatalogueColourSettings settings =
+        duo ? detail::duo_settings(parameters) : CatalogueColourSettings{};
+    SpectralColourOptions& options = settings.options;
+    options.photometry.search_radius = parameters.real("search_radius");
+    options.photometry.aperture = parameters.real("aperture");
+    options.photometry.annulus_inner =
+        std::max(options.photometry.annulus_inner, options.photometry.aperture);
+    options.photometry.annulus_outer =
+        std::max(options.photometry.annulus_outer, options.photometry.annulus_inner + 2.0);
+    options.photometry.saturation_level = parameters.real("saturation_level");
+    settings.automatic_limit = parameters.choice("star_limit") != "magnitude";
+    settings.magnitude_limit = settings.automatic_limit ? automatic_colour_magnitude_limit
+                                                        : parameters.real("magnitude_limit");
+    settings.solve_first = parameters.boolean("solve_first");
+    if (duo) {
+        return settings;
+    }
     settings.camera = detail::chosen_camera(parameters);
     // With the typical star neutral the white reference only fills the report (its colour is
     // shown); a chosen one that is gone does not stop the calibration then.
@@ -659,14 +677,6 @@ CatalogueColourSettings colour_settings_of(const ParameterSet& parameters) {
         settings.white_reference =
             curve_named(parameters, "white_reference", CurveKind::white_reference);
     }
-    SpectralColourOptions& options = settings.options;
-    options.photometry.search_radius = parameters.real("search_radius");
-    options.photometry.aperture = parameters.real("aperture");
-    options.photometry.annulus_inner =
-        std::max(options.photometry.annulus_inner, options.photometry.aperture);
-    options.photometry.annulus_outer =
-        std::max(options.photometry.annulus_outer, options.photometry.annulus_inner + 2.0);
-    options.photometry.saturation_level = parameters.real("saturation_level");
     options.fit.free_slope = parameters.boolean("free_slope");
     options.fit.rejection = parameters.real("rejection");
     options.fit.fewest_stars = static_cast<std::size_t>(parameters.integer("fewest_stars"));
@@ -678,11 +688,7 @@ CatalogueColourSettings colour_settings_of(const ParameterSet& parameters) {
     options.fit.white_point = typical ? WhitePoint::median_star : WhitePoint::reference;
     options.lowest_signal_to_noise = parameters.real("lowest_signal_to_noise");
     options.colour_index_stars = parameters.boolean("colour_index_stars");
-    settings.automatic_limit = parameters.choice("star_limit") != "magnitude";
-    settings.magnitude_limit = settings.automatic_limit ? automatic_colour_magnitude_limit
-                                                        : parameters.real("magnitude_limit");
     settings.most_stars = static_cast<std::size_t>(parameters.integer("most_stars"));
-    settings.solve_first = parameters.boolean("solve_first");
     settings.neutralise_background = parameters.boolean("neutralise_background");
     return settings;
 }
@@ -692,7 +698,8 @@ CatalogueColourCalibration fit_colour_to_catalogue(const Image& image,
                                                    const StarCatalogue& catalogue,
                                                    const ExecutionContext& context) {
     check_own(parameters);
-    const Process& process = listed(colour_calibration_identifier);
+    const Process& process = listed(parameters.declaration().identifier);
+    const bool duo = parameters.declaration().identifier == duo_narrowband_identifier;
     if (const auto problem = process.check(parameters)) {
         throw ParameterError(*problem);
     }
@@ -702,6 +709,9 @@ CatalogueColourCalibration fit_colour_to_catalogue(const Image& image,
         return result;
     };
     if (!fits(parameters)) {
+        if (duo) {
+            return refuse("Choose Gaia photometry to fit the channel gains.");
+        }
         return refuse("The factors are given (Factors: Given), so there is nothing to fit.");
     }
     if (const auto problem =
@@ -709,8 +719,14 @@ CatalogueColourCalibration fit_colour_to_catalogue(const Image& image,
         return refuse(*problem);
     }
     CatalogueColourSettings settings;
+    std::optional<ParameterSet> kept;
     try {
-        settings = colour_settings_of(parameters);
+        // A Gaia fit returns given factors. Capture imported Duo curves before
+        // the catalogue query so the fit and a later refit use the same data.
+        if (duo) {
+            kept = process.declaration().settle_files(parameters, image.metadata());
+        }
+        settings = colour_settings_of(kept ? *kept : parameters);
     } catch (const ProcessError& error) {
         return refuse(error.what());
     }
@@ -720,12 +736,17 @@ CatalogueColourCalibration fit_colour_to_catalogue(const Image& image,
 
     detail::CalibrationStars gathered = detail::gather_calibration_stars(
         image,
-        detail::StarRequest{.magnitude_limit = settings.magnitude_limit,
-                            .automatic_limit = settings.automatic_limit,
-                            .most_stars = settings.most_stars,
-                            .colour_index_stars = settings.options.colour_index_stars,
-                            .solve_first = settings.solve_first,
-                            .fewest_stars = settings.options.fit.fewest_stars},
+        detail::StarRequest{
+            .magnitude_limit = settings.magnitude_limit,
+            .automatic_limit = settings.automatic_limit,
+            .most_stars = settings.most_stars,
+            .colour_index_stars = settings.options.colour_index_stars,
+            .solve_first = settings.solve_first,
+            .fewest_stars = settings.options.fit.fewest_stars,
+            .too_few_spectra_hint =
+                duo ? "Use a catalogue with Gaia spectra or, for equal channel gains, "
+                      "choose Sensor and filter only."
+                    : ""},
         catalogue, context);
     result.warnings = std::move(gathered.warnings);
     result.solution = std::move(gathered.solution);
@@ -760,8 +781,10 @@ CatalogueColourCalibration fit_colour_to_catalogue(const Image& image,
             "as a black body of the temperature its colour index BP - RP gives. The factors are "
             "less exact than with spectra.");
     }
-    if (auto caution = channel_caution(parameters)) {
-        result.warnings.push_back(std::move(*caution));
+    if (!duo) {
+        if (auto caution = channel_caution(parameters)) {
+            result.warnings.push_back(std::move(*caution));
+        }
     }
     // A line far from slope 1 is what a stretched image gives: the brighter colour grows
     // slower than the light.
@@ -784,7 +807,13 @@ CatalogueColourCalibration fit_colour_to_catalogue(const Image& image,
         return refuse(ended.empty() ? *fit.refusal : *fit.refusal + " " + ended);
     }
     result.factors = fit.factors;
-    result.parameters = with_fitted_factors(parameters, fit.factors);
+    if (duo) {
+        if (auto warning = detail::balance_duo(image, parameters, result.factors, context)) {
+            context.report_caution(*warning);
+            result.warnings.push_back(std::move(*warning));
+        }
+    }
+    result.parameters = with_fitted_factors(kept ? *kept : parameters, result.factors);
     context.report_message(colour_calibration_summary(result));
     return result;
 }
@@ -802,7 +831,9 @@ ParameterSet with_fitted_factors(const ParameterSet& settings,
 
 void remember_calibration_settings(ImageMetadata& metadata, const ParameterSet& settings) {
     check_own(settings);
-    remember_calibration(metadata, remembered_settings(settings));
+    if (settings.declaration().identifier == colour_calibration_identifier) {
+        remember_calibration(metadata, remembered_settings(settings));
+    }
 }
 
 std::string colour_calibration_summary(const CatalogueColourCalibration& fit) {

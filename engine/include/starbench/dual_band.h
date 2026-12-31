@@ -171,7 +171,7 @@ enum class KeptCurveState {
     gone,
 };
 
-/// An imported curve that the parameters of dual_band_separation keep. A document keeps the
+/// An imported curve kept by dual_band_separation or duo_narrowband_calibration. A document keeps the
 /// imported curves a step or an adjustment layer of the process reads with its parameters, in
 /// the parameter kept_curves (ProcessDeclaration::settle_files), so that it gives the same
 /// result whatever the folder of imported curves comes to hold; a choice set to another curve
@@ -188,7 +188,7 @@ struct KeptDualBandCurve {
     KeptCurveState state = KeptCurveState::same;
 };
 
-/// The curves the parameters keep, in the order of the parameters, each with how it stands to
+/// The curves kept for the current choices, in parameter order, each with how it stands to
 /// the imported curve of its identifier now. Throws ParameterError for a set of another process
 /// or kept curves that cannot be read.
 [[nodiscard]] std::vector<KeptDualBandCurve> kept_dual_band_curves(const ParameterSet& parameters);

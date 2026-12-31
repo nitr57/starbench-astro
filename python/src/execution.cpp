@@ -7,6 +7,7 @@
 #include "binding.h"
 
 #include <starbench/background_model_check.h>
+#include <starbench/catalogue_colour_calibration.h>
 #include <starbench/convolution_kernel.h>
 #include <starbench/display.h>
 #include <starbench/document.h>
@@ -172,6 +173,9 @@ ExecutionContext execution_context(const CallOptions& options, const EngineCall&
 
 void collect_warnings(ExecutionContext& context, std::vector<std::string>& warnings) {
     context.findings = [&warnings](const std::any& found) {
+        if (const auto* duo = std::any_cast<DuoNarrowbandFactors>(&found); duo && duo->warning) {
+            warnings.push_back(*duo->warning);
+        }
         if (const auto* model =
                 std::any_cast<std::shared_ptr<const GradientRemovalFindings>>(&found);
             model != nullptr && *model != nullptr) {

@@ -13,6 +13,7 @@
 #include "processes/curve_choices.h"
 #include "processes/kept_curves.h"
 
+#include <starbench/catalogue_colour_calibration.h>
 #include <starbench/process.h>
 #include <starbench/result_metadata.h>
 #include <starbench/spectral_curves.h>
@@ -74,6 +75,20 @@ void check_own(const ParameterSet& parameters) {
         throw ParameterError("the parameters belong to " + parameters.declaration().identifier +
                              ", not to " + std::string(dual_band_identifier));
     }
+}
+
+// Both dual-band processes can reopen a step and opt into newly imported curves.
+std::vector<detail::KeptCurve> kept_for_choices(const ParameterSet& parameters) {
+    if (parameters.declaration().identifier != duo_narrowband_identifier) {
+        check_own(parameters);
+    }
+    auto kept = detail::kept_curves_of(parameters);
+    std::erase_if(kept, [&](const detail::KeptCurve& curve) {
+        const auto* declared = parameters.declaration().find_parameter(curve.parameter);
+        return !declared || declared->type() != ParameterType::choice ||
+               parameters.choice(curve.parameter) != curve.value;
+    });
+    return kept;
 }
 
 /// The curves the parameters of a matrix from curves choose, kept or available now.
@@ -540,10 +555,9 @@ DualBandMatrix dual_band_matrix_of(const ParameterSet& parameters) {
 }
 
 std::vector<KeptDualBandCurve> kept_dual_band_curves(const ParameterSet& parameters) {
-    check_own(parameters);
     constexpr std::array<const char*, 3> channels{"red", "green", "blue"};
     std::vector<KeptDualBandCurve> curves;
-    for (const detail::KeptCurve& kept : detail::kept_curves_of(parameters)) {
+    for (const detail::KeptCurve& kept : kept_for_choices(parameters)) {
         KeptDualBandCurve curve{.parameter = kept.parameter,
                                 .identifier = kept.curve.identifier(),
                                 .name = kept.curve.name(),
@@ -561,25 +575,33 @@ std::vector<KeptDualBandCurve> kept_dual_band_curves(const ParameterSet& paramet
 }
 
 ParameterSet with_imported_curves(const ParameterSet& parameters) {
-    check_own(parameters);
-    std::vector<detail::KeptCurve> kept = detail::kept_curves_of(parameters);
+    std::vector<detail::KeptCurve> kept = kept_for_choices(parameters);
     const std::vector<KeptDualBandCurve> states = kept_dual_band_curves(parameters);
-    // A parameter with a curve that is gone keeps all its curves (the three of a colour sensor
-    // go together); of the others, those that differ make way for the imported ones.
-    const auto has_gone = [&](const std::string& parameter) {
-        return std::any_of(states.begin(), states.end(), [&](const KeptDualBandCurve& state) {
-            return state.parameter == parameter && state.state == KeptCurveState::gone;
-        });
-    };
-    std::vector<detail::KeptCurve> staying;
-    for (std::size_t i = 0; i < kept.size(); ++i) {
-        if (states[i].state != KeptCurveState::differs || has_gone(states[i].parameter)) {
-            staying.push_back(std::move(kept[i]));
+    // CurveLookup reads a colour sensor as a unit. Replace all three channels
+    // when any differs, or keep all three when any is missing.
+    const auto replace = [&](const detail::KeptCurve& curve) {
+        bool differs = false;
+        for (const auto& state : states) {
+            if (state.parameter != curve.parameter) {
+                continue;
+            }
+            if (state.state == KeptCurveState::gone) {
+                return false;
+            }
+            differs = differs || state.state == KeptCurveState::differs;
         }
+        return differs;
+    };
+    if (std::erase_if(kept, replace) == 0) {
+        return parameters;
     }
     ParameterSet result = parameters;
+    if (parameters.declaration().identifier == duo_narrowband_identifier) {
+        // The new curves have the same identifiers but a different physical response.
+        result.set("kept_response", std::string{});
+    }
     result.set(detail::kept_curves_identifier,
-               detail::kept_curves_text(std::move(staying), parameters.declaration()));
+               detail::kept_curves_text(std::move(kept), parameters.declaration()));
     return result;
 }
 

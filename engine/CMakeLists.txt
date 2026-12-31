@@ -367,6 +367,7 @@ target_sources(starbench_engine PRIVATE
     src/processes/detail_preserving_stretch.cpp
     src/processes/detail_preserving_stretch.h
     src/processes/dual_band_separation.cpp
+    src/processes/duo_narrowband_calibration.cpp
     src/processes/dynamic_range_compression.cpp
     src/processes/dynamic_range_compression_device.h
     src/processes/faint_stars.cpp
