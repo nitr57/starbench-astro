@@ -452,6 +452,11 @@ class DuoNarrowbandCalibration final : public Process {
             return std::nullopt;
         }
         if (p.choice("colour_sensor") == detail::ideal_colour_sensor) {
+            // Report an unavailable curve by name even while the sensor is still unset.
+            constexpr std::array<std::string_view, 2> filters{"glass", "front_filter"};
+            if (auto missing = detail::missing_curve(p, filters, {})) {
+                return missing;
+            }
             return "Choose the colour sensor. Ideal RGB bands cannot describe a dual-band OSC "
                    "exposure.";
         }

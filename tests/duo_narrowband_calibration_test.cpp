@@ -87,6 +87,18 @@ struct Instrument {
 
 } // namespace
 
+TEST_CASE("duo narrowband: missing curves are identified before choosing the sensor",
+          "[duo_narrowband]") {
+    for (const char* name : {"glass", "front_filter"}) {
+        auto p = duo().default_parameters();
+        p.set(name, std::string("missing_duo_curve"));
+        const auto problem = duo().check(p);
+        REQUIRE(problem);
+        CHECK(problem->find(name) != std::string::npos);
+        CHECK(problem->find("missing_duo_curve") != std::string::npos);
+    }
+}
+
 TEST_CASE("duo narrowband: the line reference preserves each channel and its range",
           "[duo_narrowband]") {
     const Instrument camera("duo-reference");
