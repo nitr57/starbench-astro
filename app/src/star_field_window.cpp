@@ -7,6 +7,7 @@
 #include "image_session.h"
 #include "numbers.h"
 #include "small_widgets.h"
+#include "steady_text.h"
 #include "style.h"
 
 #include <starbench/document.h>
@@ -134,10 +135,11 @@ StarFieldWindow::StarFieldWindow(std::function<std::vector<ImageSession*>()> ope
     form_layout::set_row(*bottom_);
     busy_ = new BusyIndicator(this);
     busy_->setObjectName(name_ + QStringLiteral("_busy"));
-    status_ = new ElidedLabel(this);
+    // One line; a click opens a longer problem whole (steady_text.h).
+    status_ = new SteadyText(this);
     status_->setObjectName(name_ + QStringLiteral("_status"));
     status_->setMinimumWidth(0);
-    status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     bottom_->addWidget(busy_);
     bottom_->addWidget(status_, 1);
 

@@ -10,6 +10,7 @@
 #include "icons.h"
 
 #include <QColor>
+#include <QCursor>
 #include <QLabel>
 #include <QStringList>
 #include <QWidget>
@@ -49,7 +50,8 @@ struct TextReserve {
 /// that fits, with an ellipsis, and is whole in the tooltip. "Show All" stands after the ellipsis,
 /// and a click anywhere on the cut text opens it whole in front of the window (text_popup.h), to
 /// read and copy: a window of a fixed size cannot be made larger for it. A text that fits stays
-/// selectable where its owner made it so.
+/// selectable where its owner made it so. The text is plain text, shown with its markup, unless
+/// the owner sets another format.
 class SteadyText : public QLabel {
     Q_OBJECT
 
@@ -83,12 +85,18 @@ class SteadyText : public QLabel {
     /// and at most 16 pixels, and the room after it.
     [[nodiscard]] static int symbol_room_width(const QFont& font);
 
-    /// Whether the text shown is cut, so that it is whole only in the tooltip.
+    /// Whether a click on a cut text opens it whole, the default. Not where a click on the text
+    /// has a meaning of its own, which leads to the whole text: the place then offers no
+    /// "Show All" and leaves the click and the pointer to its owner.
+    void set_opens_whole(bool opens);
+    [[nodiscard]] bool opens_whole() const noexcept { return opens_whole_; }
+
+    /// Whether the text shown is cut, so that the place does not show it whole.
     [[nodiscard]] bool cut() const;
-    /// Where "Show All" stands at the end of a cut text; empty for a text that fits, and where
-    /// the line is too short for the words beside it (a click opens the text all the same).
+    /// Where "Show All" stands at the end of a cut text; empty for a text a click does not open,
+    /// and where the line is too short for the words beside it (a click opens it all the same).
     [[nodiscard]] QRect show_all_rect() const;
-    /// Opens the whole text in front of the window, where the place cuts it; else nothing.
+    /// Opens the whole text in front of the window, where a click does; else nothing.
     TextPopup* show_all();
     /// The text as plain text, also where it is rich text.
     [[nodiscard]] QString plain_text() const;
@@ -117,7 +125,9 @@ class SteadyText : public QLabel {
 
   private:
     void remeasure();
-    /// The hand of a link over a cut text, the pointer the place had before over one that fits.
+    /// Whether a click opens the text now: it is cut, and the place enabled.
+    [[nodiscard]] bool click_opens() const;
+    /// The hand of a link over a text a click opens, else the pointer the place had before.
     void update_pointer();
     /// Whether QLabel draws the text whole in the place (else this widget draws it).
     [[nodiscard]] bool label_draws() const;
@@ -133,8 +143,11 @@ class SteadyText : public QLabel {
     int kept_ = -1;
     std::optional<Icon> symbol_;
     QColor symbol_colour_;
-    /// Whether the pointer shows the hand, and whether the left button went down on a cut text.
+    bool opens_whole_ = true;
+    /// Whether the pointer shows the hand, and the owner's pointer it stands for, if any.
     bool hand_ = false;
+    std::optional<QCursor> owners_pointer_;
+    /// Whether the left button went down on a text a click opens.
     bool pressed_ = false;
 };
 

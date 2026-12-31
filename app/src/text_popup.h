@@ -24,7 +24,7 @@ class TextPopup : public QFrame {
     /// Opens the text over `place`, whose window it belongs to; deleted when it closes.
     static TextPopup* open(const QString& text, QWidget& place);
 
-    [[nodiscard]] QString text() const;
+    [[nodiscard]] const QString& text() const noexcept { return text_; }
     [[nodiscard]] QPlainTextEdit* view() const noexcept { return view_; }
     [[nodiscard]] QPushButton* copy_button() const noexcept { return copy_; }
 
@@ -34,6 +34,8 @@ class TextPopup : public QFrame {
     /// Its size for the text and its place, on the screen of `place`.
     void place_over(const QWidget& place);
 
+    /// The text as given: the view would turn its no-break spaces into spaces.
+    QString text_;
     QPlainTextEdit* view_;
     QPushButton* copy_;
 };

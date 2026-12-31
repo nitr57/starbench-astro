@@ -210,6 +210,8 @@ PipelineWindow::PipelineWindow(QThreadPool& pool, Log& log, QSettings* store, QW
     problem_line_ = new SteadyText(this);
     problem_line_->setObjectName(QStringLiteral("problem"));
     problem_line_->set_least_lines(2);
+    // A click opens Check, which shows every finding whole.
+    problem_line_->set_opens_whole(false);
     problem_line_->setCursor(Qt::PointingHandCursor);
     problem_line_->installEventFilter(this);
     message_line_ = new SteadyText(this);

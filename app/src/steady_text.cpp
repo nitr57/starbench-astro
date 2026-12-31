@@ -53,6 +53,13 @@ QString for_layout(QString text) {
     return text;
 }
 
+/// What the last line shows of a text that needs more lines: all from its start, in one line.
+QString rest_of(const QString& shown, const QTextLine& last) {
+    QString rest = shown.mid(last.textStart());
+    rest.replace(QChar::LineSeparator, QLatin1Char(' '));
+    return rest.simplified();
+}
+
 QSize least_size(const QFontMetrics& metrics, int lines, int frame_width, int frame_height) {
     return {metrics.averageCharWidth() * least_characters + frame_width,
             std::max(1, lines) * metrics.lineSpacing() + frame_height};
@@ -88,6 +95,8 @@ SteadyText::SteadyText(QWidget* parent) : SteadyText(QString(), parent) {}
 
 SteadyText::SteadyText(const QString& text, QWidget* parent) : QLabel(text, parent) {
     setWordWrap(true);
+    // A message can name a file or quote a program: nothing in it is markup.
+    setTextFormat(Qt::PlainText);
     setAlignment(Qt::AlignLeft | Qt::AlignTop);
     // As wide as the layout makes it, as high as it keeps: never higher, never lower.
     QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Fixed);
@@ -185,17 +194,31 @@ QString SteadyText::plain_text() const {
     return text();
 }
 
+void SteadyText::set_opens_whole(bool opens) {
+    opens_whole_ = opens;
+    update();
+}
+
 bool SteadyText::cut() const {
     const QRect area = contentsRect();
     if (text().isEmpty() || area.width() <= 0) {
         return false;
     }
-    const int fit = std::max(1, area.height() / std::max(1, fontMetrics().lineSpacing()));
-    return wrapped_line_count(plain_text(), font(), area.width()) > fit;
+    const QFontMetrics metrics = fontMetrics();
+    const int spacing = std::max(1, metrics.lineSpacing());
+    const int fit = std::max(1, area.height() / spacing);
+    const QString shown = for_layout(plain_text());
+    QTextLayout layout(shown, font());
+    lay_out(layout, area.width(), spacing);
+    // Short lines that the last line shows one after the other are all in sight.
+    return layout.lineCount() > fit &&
+           metrics.horizontalAdvance(rest_of(shown, layout.lineAt(fit - 1))) > area.width();
 }
 
+bool SteadyText::click_opens() const { return opens_whole_ && isEnabled() && cut(); }
+
 QRect SteadyText::show_all_rect() const {
-    if (!cut()) {
+    if (!click_opens()) {
         return {};
     }
     const QRect area = contentsRect();
@@ -209,7 +232,9 @@ QRect SteadyText::show_all_rect() const {
     return {area.right() + 1 - width, area.top() + last * spacing, width, spacing};
 }
 
-TextPopup* SteadyText::show_all() { return cut() ? TextPopup::open(plain_text(), *this) : nullptr; }
+TextPopup* SteadyText::show_all() {
+    return click_opens() ? TextPopup::open(plain_text(), *this) : nullptr;
+}
 
 bool SteadyText::label_draws() const {
     if (text().isEmpty()) {
@@ -256,35 +281,50 @@ void SteadyText::changeEvent(QEvent* event) {
         apply_symbol_room();
         remeasure();
     }
+    if (event->type() == QEvent::EnabledChange) {
+        pressed_ = false;
+    }
 }
 
 bool SteadyText::event(QEvent* event) {
     if (event->type() == QEvent::ToolTip && cut()) {
-        // The whole text, where the place cuts it.
-        QToolTip::showText(static_cast<QHelpEvent*>(event)->globalPos(), plain_text(), this);
+        // The whole text, where the place cuts it; a tooltip would take markup in it as such.
+        const QString whole = plain_text();
+        QToolTip::showText(static_cast<QHelpEvent*>(event)->globalPos(),
+                           Qt::mightBeRichText(whole) ? Qt::convertFromPlainText(whole) : whole,
+                           this);
         return true;
     }
     if (event->type() == QEvent::HoverEnter || event->type() == QEvent::HoverMove) {
         update_pointer();
     }
+    if (event->type() == QEvent::Hide) {
+        // No release comes for a button that went down before.
+        pressed_ = false;
+    }
     return QLabel::event(event);
 }
 
 void SteadyText::update_pointer() {
-    const bool hand = cut();
+    const bool hand = click_opens();
     if (hand == hand_) {
         return;
     }
     hand_ = hand;
     if (hand) {
+        owners_pointer_ =
+            testAttribute(Qt::WA_SetCursor) ? std::optional<QCursor>(cursor()) : std::nullopt;
         setCursor(Qt::PointingHandCursor);
+    } else if (owners_pointer_) {
+        setCursor(*owners_pointer_);
     } else {
         unsetCursor();
     }
 }
 
 void SteadyText::mousePressEvent(QMouseEvent* event) {
-    if (event->button() != Qt::LeftButton || !cut()) {
+    pressed_ = false;
+    if (event->button() != Qt::LeftButton || !click_opens()) {
         QLabel::mousePressEvent(event);
         return;
     }
@@ -313,12 +353,16 @@ void SteadyText::mouseReleaseEvent(QMouseEvent* event) {
 }
 
 void SteadyText::mouseDoubleClickEvent(QMouseEvent* event) {
-    if (event->button() != Qt::LeftButton || !cut()) {
+    if (event->button() != Qt::LeftButton || !click_opens()) {
         QLabel::mouseDoubleClickEvent(event);
     }
 }
 
 void SteadyText::paintEvent(QPaintEvent* event) {
+    if (underMouse()) {
+        // The text can change under a pointer that rests.
+        update_pointer();
+    }
     if (label_draws()) {
         QLabel::paintEvent(event);
         if (symbol_) {
@@ -348,11 +392,9 @@ void SteadyText::paintEvent(QPaintEvent* event) {
     for (int i = 0; i < lines; ++i) {
         const QTextLine line = layout.lineAt(i);
         if (i == lines - 1 && lines < count) {
-            QString rest = shown.mid(line.textStart());
-            rest.replace(QChar::LineSeparator, QLatin1Char(' '));
             painter.drawText(QRect(area.left(), area.top() + i * spacing, last_width, spacing),
                              static_cast<int>(Qt::AlignLeft | Qt::AlignTop) | Qt::TextSingleLine,
-                             metrics.elidedText(rest.simplified(), Qt::ElideRight, last_width));
+                             metrics.elidedText(rest_of(shown, line), Qt::ElideRight, last_width));
         } else {
             line.draw(&painter, QPointF(area.topLeft()));
         }

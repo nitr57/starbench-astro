@@ -270,8 +270,10 @@ off.
 whose size does not depend on its text. It keeps the room of a stated number of lines or of its
 longest possible text (`set_possible_texts`) and cuts a longer one with an ellipsis, whole in the
 tooltip. A click on a cut text opens a `TextPopup` with the whole text to read and copy
-(`SteadyText::show_all`). `SteadyTextPlace` gives several texts that come and go one such place. So no window moves
-its buttons when a message appears.
+(`SteadyText::show_all`), except where a click on the place has a meaning of its own
+(`set_opens_whole`): the problem line of Preprocessing opens Check. `SteadyTextPlace` gives
+several texts that come and go one such place. So no window moves its buttons when a message
+appears.
 
 **Explanations.** `HelpTip` answers the tooltips of a window. It shows the widget's own tooltip
 first and the explanation of the control below it. During a drag there is no tooltip, and over the
@@ -631,7 +633,8 @@ mask image, or LRGB Combination and Pixel Math. For a new image the window asks
   for defaults stands in the help view, in the About window and in the other interfaces only.
   The line is a `SteadyText` in the secondary text colour, one line per credit ("Method: Star Stretch of Seti Astro Suite Pro,
   Franklin Marek"), at most two lines each and cut with an ellipsis beyond them, so that it asks
-  no width; selectable with the mouse and, once Tab reaches it, with the keyboard. It stands at
+  no width; selectable with the mouse where it is whole (a click on a cut one opens it whole)
+  and, once Tab reaches it, with the keyboard. It stands at
   the top of the settings' scroll area (`ParameterForm::set_leading_line`, below a plot where
   there is one), so that on a small screen it scrolls away with the settings and the window's
   least height does not grow. Its explanation adds the licence and the address. A process

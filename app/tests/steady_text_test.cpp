@@ -44,6 +44,7 @@
 #include <QDialog>
 #include <QEnterEvent>
 #include <QHelpEvent>
+#include <QHoverEvent>
 #include <QImage>
 #include <QLabel>
 #include <QListWidget>
@@ -62,6 +63,7 @@
 #include <QTranslator>
 #include <QVBoxLayout>
 
+#include <array>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -472,7 +474,13 @@ TEST_CASE("steady text: a text longer than its room is cut, whole in its tooltip
         settle();
         CHECK(text.cut());
         CHECK(tooltip_of(text) == overlong_text());
-        // Rich text is cut as its plain text.
+        // Markup in a message is part of it; rich text, where an owner asks for it, is cut as
+        // its plain text.
+        const QString marked = QStringLiteral("/data/<b>M 31</b>/1.fits: ") + overlong_text();
+        text.setText(marked);
+        CHECK(text.cut());
+        CHECK(QTextDocumentFragment::fromHtml(tooltip_of(text)).toPlainText() == marked);
+        text.setTextFormat(Qt::RichText);
         text.setText(QStringLiteral("<b>Bold</b> ") + overlong_text());
         CHECK(text.cut());
         CHECK(tooltip_of(text) == QStringLiteral("Bold ") + overlong_text());
@@ -507,6 +515,26 @@ TEST_CASE("steady text: a click on a cut text opens it whole, to read and copy",
         CHECK(text.contentsRect().contains(link));
         CHECK(link.right() == text.contentsRect().right());
         CHECK(link.top() == text.contentsRect().top() + text.fontMetrics().lineSpacing());
+        // The words are drawn there in the colour of links, clear of the text before them.
+        const QImage shown = text.grab().toImage();
+        const auto inked = [&](const QRect& area, const QColor& ink) {
+            for (int y = area.top(); y <= area.bottom(); ++y) {
+                for (int x = area.left(); x <= area.right(); ++x) {
+                    if (shown.pixelColor(x, y).rgb() == ink.rgb()) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        CHECK(inked(link, text.underMouse() ? starbench::app::accent_hover_colour()
+                                            : starbench::app::accent_colour()));
+        const QRect gap(link.left() - 3, link.top(), 2, link.height());
+        const QColor ground = shown.pixelColor(gap.left(), link.bottom());
+        for (int y = gap.top(); y <= gap.bottom(); ++y) {
+            CHECK(shown.pixelColor(gap.left(), y) == ground);
+            CHECK(shown.pixelColor(gap.right(), y) == ground);
+        }
         const QRect before = holder.window.geometry();
         const QRect place = text.geometry();
         QTest::mouseClick(&text, Qt::RightButton);
@@ -537,7 +565,15 @@ TEST_CASE("steady text: a click on a cut text opens it whole, to read and copy",
         QTest::mouseRelease(&text, Qt::LeftButton, Qt::NoModifier, QPoint(2, -20));
         CHECK(popup_of(text) == nullptr);
 
-        // Rich text opens as plain text, as its tooltip.
+        // Markup in a message is part of it, and rich text opens as plain text.
+        const QString marked = QStringLiteral("/data/<b>M 31</b>/1.fits: ") + overlong_text();
+        text.setText(marked);
+        settle();
+        TextPopup* message = text.show_all();
+        REQUIRE(message != nullptr);
+        CHECK(message->text() == marked);
+        message->close();
+        text.setTextFormat(Qt::RichText);
         text.setText(QStringLiteral("<b>Bold</b> ") + overlong_text());
         settle();
         TextPopup* rich = text.show_all();
@@ -545,6 +581,108 @@ TEST_CASE("steady text: a click on a cut text opens it whole, to read and copy",
         CHECK(rich->text() == QStringLiteral("Bold ") + overlong_text());
         rich->close();
     }
+}
+
+TEST_CASE("steady text: the opened text shows its last line in every font", "[app][steady_text]") {
+    // Room for every text, so that neither a scroll bar nor the edge of the screen has a part.
+    const ScreenRoom screen(QRect(0, 0, 4000, 4000));
+    // Lines higher than the font's line spacing: rounded sizes, and characters of another font.
+    const QString mixed =
+        QStringLiteral("/home/astro/\u661f\u4e91/\u592a\u967d \U0001F52D/M31.fits: ");
+    const std::array<QString, 4> texts{overlong_text(), mixed.repeated(12),
+                                       QStringLiteral("One\nTwo\n\nFour\n").repeated(8),
+                                       QString(200, QLatin1Char('/'))};
+    for (const double points : {9.0, 10.0, 11.0, 12.5, 13.0, 17.0}) {
+        for (std::size_t i = 0; i < texts.size(); ++i) {
+            CAPTURE(points, i);
+            Holder holder(300);
+            holder.window.move(100, 100);
+            QFont font = holder.text->font();
+            font.setPointSizeF(points);
+            holder.text->setFont(font);
+            holder.text->setText(texts.at(i));
+            settle();
+            REQUIRE(holder.text->cut());
+            TextPopup* popup = holder.text->show_all();
+            REQUIRE(popup != nullptr);
+            settle();
+            CHECK(popup->view()->verticalScrollBar()->maximum() == 0);
+            // The text lies over the text it completes, also where it is short.
+            const QPoint off =
+                popup->view()->mapToGlobal(QPoint(0, 0)) - holder.text->mapToGlobal(QPoint(0, 0));
+            CHECK(off.x() == 0);
+            CHECK(off.y() == 0);
+            popup->close();
+        }
+    }
+}
+
+TEST_CASE("steady text: what a click does to the pointer and the selection", "[app][steady_text]") {
+    Holder holder(300);
+    SteadyText& text = *holder.text;
+    const auto hover = [&] {
+        QHoverEvent event(QEvent::HoverMove, QPointF(5, 5), QPointF(5, 5), QPointF(4, 4));
+        QCoreApplication::sendEvent(&text, &event);
+    };
+    // The hand over a cut text, then the owner's pointer again, or none.
+    text.setText(overlong_text());
+    settle();
+    hover();
+    CHECK(text.cursor().shape() == Qt::PointingHandCursor);
+    text.setText(QStringLiteral("Fits."));
+    hover();
+    CHECK_FALSE(text.testAttribute(Qt::WA_SetCursor));
+    text.setCursor(Qt::WhatsThisCursor);
+    text.setText(overlong_text());
+    hover();
+    CHECK(text.cursor().shape() == Qt::PointingHandCursor);
+    text.setText(QStringLiteral("Fits."));
+    hover();
+    CHECK(text.cursor().shape() == Qt::WhatsThisCursor);
+
+    // Hidden between the press and the release: the next text can be selected at once.
+    text.setTextInteractionFlags(Qt::TextSelectableByMouse);
+    text.setText(overlong_text());
+    settle();
+    QTest::mousePress(&text, Qt::LeftButton, Qt::NoModifier, QPoint(2, 2));
+    text.hide();
+    text.setText(QStringLiteral("Fits here."));
+    text.show();
+    settle();
+    QTest::mousePress(&text, Qt::LeftButton, Qt::NoModifier, QPoint(1, 5));
+    QTest::mouseMove(&text, QPoint(text.width() - 2, 5));
+    QTest::mouseRelease(&text, Qt::LeftButton, Qt::NoModifier, QPoint(text.width() - 2, 5));
+    CHECK(text.selectedText() == QStringLiteral("Fits here."));
+
+    // Neither a disabled place nor one whose click belongs to its owner offers the text.
+    text.setText(overlong_text());
+    settle();
+    text.setEnabled(false);
+    CHECK(text.show_all_rect().isEmpty());
+    CHECK(text.show_all() == nullptr);
+    text.setEnabled(true);
+    CHECK_FALSE(text.show_all_rect().isEmpty());
+    text.set_opens_whole(false);
+    CHECK(text.cut());
+    CHECK(text.show_all_rect().isEmpty());
+    CHECK(text.show_all() == nullptr);
+    text.set_opens_whole(true);
+
+    // Short lines that one line shows one after the other are not cut.
+    text.setText(QStringLiteral("One.\nTwo."));
+    settle();
+    CHECK_FALSE(text.cut());
+    CHECK(text.show_all_rect().isEmpty());
+
+    // Copied as it is, with its no-break spaces.
+    const QString spaced = QStringLiteral("M\u00a031 ") + overlong_text();
+    text.setText(spaced);
+    settle();
+    TextPopup* popup = text.show_all();
+    REQUIRE(popup != nullptr);
+    popup->copy_button()->click();
+    CHECK(QGuiApplication::clipboard()->text() == spaced);
+    popup->close();
 }
 
 TEST_CASE("steady text: a text longer than half the screen opens with a scroll bar",

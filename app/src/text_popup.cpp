@@ -4,7 +4,6 @@
 
 #include "floating_process_window.h"
 #include "spacing.h"
-#include "steady_text.h"
 #include "style.h"
 
 #include <QClipboard>
@@ -16,10 +15,12 @@
 #include <QPushButton>
 #include <QScrollBar>
 #include <QTextDocument>
+#include <QTextLayout>
 #include <QTextOption>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 namespace starbench::app {
 
@@ -28,6 +29,26 @@ namespace {
 /// The width of a line that reads well, in average characters: what the text gets at least, also
 /// where its place in the window is narrower.
 constexpr int readable_characters = 60;
+
+/// The height of a text wrapped to a width as the view lays it out. Not the font's line spacing
+/// for each line: a line with characters of another font can be higher, and each is rounded.
+int height_in_view(const QString& text, const QPlainTextEdit& view, int width) {
+    QTextOption option;
+    option.setWrapMode(view.wordWrapMode());
+    double height = 0.0;
+    for (const QString& paragraph : text.split(QLatin1Char('\n'))) {
+        QTextLayout layout(paragraph, view.font(), view.viewport());
+        layout.setTextOption(option);
+        layout.beginLayout();
+        for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+            line.setLeadingIncluded(true);
+            line.setLineWidth(width);
+            height += line.height();
+        }
+        layout.endLayout();
+    }
+    return static_cast<int>(std::ceil(height));
+}
 
 } // namespace
 
@@ -39,7 +60,7 @@ TextPopup* TextPopup::open(const QString& text, QWidget& place) {
     return popup;
 }
 
-TextPopup::TextPopup(const QString& text, QWidget& place) : QFrame(&place, Qt::Popup) {
+TextPopup::TextPopup(const QString& text, QWidget& place) : QFrame(&place, Qt::Popup), text_(text) {
     setObjectName(QStringLiteral("text_popup"));
     setAttribute(Qt::WA_DeleteOnClose);
     // The frame and the ground of a tooltip, which shows the same text.
@@ -65,23 +86,23 @@ TextPopup::TextPopup(const QString& text, QWidget& place) : QFrame(&place, Qt::P
     view_->setPalette(colours);
     view_->setFont(place.font());
     view_->setPlainText(text);
+    // As high as place_over makes it: a window that can grow in height opens at least 100 high.
+    view_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
     copy_ = new QPushButton(tr("Copy"), this);
     copy_->setObjectName(QStringLiteral("text_popup_copy"));
     connect(copy_, &QPushButton::clicked, this,
-            [this] { QGuiApplication::clipboard()->setText(this->text()); });
+            [this] { QGuiApplication::clipboard()->setText(text_); });
 
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(spacing::step_2, spacing::step_2, spacing::step_2, spacing::step_2);
     layout->setSpacing(spacing::step_2);
-    layout->addWidget(view_, 1);
+    layout->addWidget(view_);
     auto* row = new QHBoxLayout;
     row->addStretch(1);
     row->addWidget(copy_);
     layout->addLayout(row);
 }
-
-QString TextPopup::text() const { return view_->toPlainText(); }
 
 void TextPopup::place_over(const QWidget& place) {
     const QRect covered(place.mapToGlobal(QPoint(0, 0)), place.size());
@@ -95,12 +116,12 @@ void TextPopup::place_over(const QWidget& place) {
                  room.width() - around);
     // Down: the lines of the text, and beyond half the screen a scroll bar beside them.
     const int line_height = metrics.lineSpacing();
-    const int most = std::max(3, room.height() / 2 / line_height);
-    const int lines = wrapped_line_count(text(), view_->font(), line);
-    const int bar = lines > most ? view_->verticalScrollBar()->sizeHint().width() : 0;
+    const int most = std::max(3, room.height() / 2 / line_height) * line_height;
+    const int height = height_in_view(text_, *view_, line);
+    const int bar = height > most ? view_->verticalScrollBar()->sizeHint().width() : 0;
     const int width = std::min(line + bar + around, room.width());
     // A pixel more than the lines, so that rounding does not bring the scroll bar.
-    view_->setFixedHeight(std::clamp(lines, 1, most) * line_height + 1);
+    view_->setFixedHeight(std::min(height, most) + 1);
     setFixedWidth(width);
     adjustSize();
 
