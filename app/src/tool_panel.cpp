@@ -79,6 +79,15 @@ CatalogueEntry entry_of_identifier(const QVariant& identifier) {
     return find_entry(std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())));
 }
 
+/// The entries of the list without those left out.
+std::vector<CatalogueEntry> without(std::vector<CatalogueEntry> list,
+                                    const std::vector<CatalogueEntry>& left_out) {
+    std::erase_if(list, [&](const CatalogueEntry& entry) {
+        return std::find(left_out.begin(), left_out.end(), entry) != left_out.end();
+    });
+    return list;
+}
+
 /// The height of a row in the font: a row of every list (list_rows.h).
 int line_height(const QFont& font) { return list_row_height_for(font); }
 
@@ -840,7 +849,7 @@ class ToolPanelTree final : public QTreeWidget {
 // --- The panel -------------------------------------------------------------------------------
 
 ToolPanel::ToolPanel(QSettings& store, QWidget* parent)
-    : QWidget(parent), store_(store), recent_(store), favourites_(store),
+    : QWidget(parent), store_(store), recent_(store), favourites_(store), hidden_(store),
       groups_(catalogue_groups(listed_processes(), catalogue_commands())),
       folded_(store.value(folded_setting).toStringList()) {
     setObjectName(QStringLiteral("tool_panel"));
@@ -865,7 +874,7 @@ ToolPanel::ToolPanel(QSettings& store, QWidget* parent)
     QAction* clear = search_->addAction(line_icon(Icon::close), QLineEdit::TrailingPosition);
     clear->setObjectName(QStringLiteral("tool_panel_search_clear"));
     clear->setText(tr("Clear Search"));
-    clear->setToolTip(tr("Clears the search, so that every process is listed again (Esc)."));
+    clear->setToolTip(tr("Clears the search and lists the groups again (Esc)."));
     clear->setVisible(false);
     connect(clear, &QAction::triggered, search_, &QLineEdit::clear);
     connect(search_, &QLineEdit::textChanged, clear,
@@ -940,6 +949,16 @@ ToolPanel::ToolPanel(QSettings& store, QWidget* parent)
     no_match_layout->addWidget(how);
     no_match_layout->addStretch(1);
     no_match_->hide();
+    all_hidden_ = new QLabel(
+        tr("All processes are hidden. Edit › Settings › Tool Panel lists them again."), content_);
+    all_hidden_->setObjectName(QStringLiteral("tool_panel_all_hidden"));
+    all_hidden_->setAlignment(Qt::AlignCenter);
+    all_hidden_->setWordWrap(true);
+    all_hidden_->setMargin(spacing::panel_padding);
+    QPalette quiet = all_hidden_->palette();
+    quiet.setColor(QPalette::WindowText, muted_text_colour());
+    all_hidden_->setPalette(quiet);
+    all_hidden_->hide();
 
     auto* content_layout = new QVBoxLayout(content_);
     content_layout->setContentsMargins(0, 0, 0, 0);
@@ -952,6 +971,7 @@ ToolPanel::ToolPanel(QSettings& store, QWidget* parent)
     content_layout->addLayout(search_row);
     content_layout->addWidget(tree_, 1);
     content_layout->addWidget(no_match_, 1);
+    content_layout->addWidget(all_hidden_, 1);
 
     auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -1033,22 +1053,33 @@ void ToolPanel::rebuild() {
         // While searching, every group with a match is open; otherwise as the user left it.
         group->setExpanded(searching_now || !folded_.contains(key));
     };
+    std::vector<CatalogueGroup> shown = filter_groups(groups_, search);
     if (!searching_now) {
-        const std::vector<CatalogueEntry> favourites = favourites_.entries();
+        // The hidden entries are left out; a search finds them too.
+        const std::vector<CatalogueEntry> hidden = hidden_.entries();
+        for (CatalogueGroup& group : shown) {
+            group.entries = without(group.entries, hidden);
+        }
+        std::erase_if(shown, [](const CatalogueGroup& group) { return group.entries.empty(); });
+        const std::vector<CatalogueEntry> favourites = this->favourites();
         if (!favourites.empty()) {
             add_group(tr("Favourites"), favourites_key, favourites);
         }
-        const std::vector<CatalogueEntry> recent = recent_.entries(favourites);
+        std::vector<CatalogueEntry> left_out = favourites;
+        left_out.insert(left_out.end(), hidden.begin(), hidden.end());
+        const std::vector<CatalogueEntry> recent = recent_.entries(left_out);
         if (!recent.empty()) {
             add_group(tr("Recently used"), recent_group_key, recent);
         }
     }
-    const std::vector<CatalogueGroup> shown = filter_groups(groups_, search);
     for (const CatalogueGroup& group : shown) {
         add_group(group.title, group.key, group.entries);
     }
     rebuilding_ = false;
     show_no_match(shown.empty() ? search : QString());
+    // Without a search, nothing is listed only where all of it is hidden.
+    all_hidden_->setVisible(shown.empty() && !searching_now);
+    tree_->setVisible(!shown.empty());
     if (searching_now && !shown.empty()) {
         // While searching, the first match is the one Enter opens.
         for (int i = 0; i < tree_->topLevelItemCount(); ++i) {
@@ -1073,7 +1104,6 @@ void ToolPanel::show_no_match(const QString& search) {
         suggestion_->setVisible(!suggested.isEmpty());
     }
     no_match_->setVisible(none);
-    tree_->setVisible(!none);
 }
 
 QString ToolPanel::suggestion_for(const QString& search) {
@@ -1271,7 +1301,7 @@ std::unique_ptr<QMenu> ToolPanel::context_menu(const CatalogueEntry& entry) {
                               "what each setting does."));
         connect(help, &QAction::triggered, this, [this, entry] { emit help_requested(entry); });
     }
-    const std::vector<CatalogueEntry> favourites = favourites_.entries();
+    const std::vector<CatalogueEntry> favourites = this->favourites();
     const auto place = std::find(favourites.begin(), favourites.end(), entry);
     if (place == favourites.end()) {
         QAction* add = menu->addAction(tr("Add to Favourites"));
@@ -1309,8 +1339,32 @@ std::unique_ptr<QMenu> ToolPanel::context_menu(const CatalogueEntry& entry) {
     return menu;
 }
 
+std::vector<CatalogueEntry> ToolPanel::favourites() const {
+    return without(favourites_.entries(), hidden_.entries());
+}
+
 void ToolPanel::add_favourite(const CatalogueEntry& entry, int place) {
-    favourites_.add(entry, place);
+    const std::vector<CatalogueEntry> moved{listed_entry(entry)};
+    const std::vector<CatalogueEntry> stored = favourites_.entries();
+    const auto kept = std::find(stored.begin(), stored.end(), moved.front());
+    // A hidden favourite made one again is back in the place it kept.
+    const bool back = place < 0 && kept != stored.end() && hidden_.contains(entry);
+    hidden_.set_hidden(entry, false);
+    if (!back) {
+        // The place counts the listed favourites. Between the two listed around it, hidden ones
+        // may lie: the entry passes no more of them than it has to.
+        const std::vector<CatalogueEntry> listed = without(favourites(), moved);
+        const std::vector<CatalogueEntry> all = without(stored, moved);
+        const auto among_all = [&all](const CatalogueEntry& other) {
+            return std::find(all.begin(), all.end(), other) - all.begin();
+        };
+        const std::size_t at =
+            place < 0 ? listed.size() : std::min(static_cast<std::size_t>(place), listed.size());
+        const auto first = at == 0 ? std::ptrdiff_t{0} : among_all(listed[at - 1]) + 1;
+        const auto last =
+            at == listed.size() ? static_cast<std::ptrdiff_t>(all.size()) : among_all(listed[at]);
+        favourites_.add(entry, static_cast<int>(std::clamp(kept - stored.begin(), first, last)));
+    }
     const CatalogueEntry current = this->current();
     rebuild();
     if (current) {

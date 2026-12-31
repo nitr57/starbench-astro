@@ -6,6 +6,7 @@
 #include "file_dialogs.h"
 #include "numbers.h"
 #include "spacing.h"
+#include "tool_panel_settings.h"
 
 #include <starbench/document.h>
 
@@ -247,6 +248,14 @@ SettingsDialog::SettingsDialog(Settings& settings, QWidget* parent)
     workspace_layout->setSpacing(spacing::sections);
     workspace_layout->addWidget(icons);
     add_part(tr("Workspace"), workspace);
+
+    // What the tool panel lists. The list takes the height that the other tabs give the dialog.
+    auto* tool_panel = new ToolPanelSettings(settings_.store(), this);
+    connect(this, &QDialog::accepted, tool_panel, &ToolPanelSettings::store);
+    auto* tool_panel_page = new QWidget(tabs_);
+    auto* tool_panel_layout = new QVBoxLayout(tool_panel_page);
+    tool_panel_layout->addWidget(tool_panel);
+    add_page(tr("Tool Panel"), tool_panel_page);
 
     // The accent colour, which applies as it is chosen: OK keeps it, Cancel puts the stored one
     // back.

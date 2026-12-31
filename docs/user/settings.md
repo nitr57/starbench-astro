@@ -7,10 +7,11 @@ elsewhere: the processor or graphics card in the **Device** menu.
 
 ## The Settings window
 
-The window has the tabs **History**, **Files**, **Workspace**, **Appearance**, **Updates**,
-**Assistants**, **Star Catalogue** and **External Tools**. **OK** keeps what you chose, **Cancel**
-drops it. **Restore Defaults** puts back the history settings, the memory of the layer composites,
-the scaling of data numbers and the update choices; it leaves the other settings as they are.
+The window has the tabs **History**, **Files**, **Workspace**, **Tool Panel**, **Appearance**,
+**Updates**, **Assistants**, **Star Catalogue** and **External Tools**. **OK** keeps what you
+chose, **Cancel** drops it. **Restore Defaults** puts back the history settings, the memory of the
+layer composites, the scaling of data numbers and the update choices; it leaves the other settings
+as they are.
 
 ## History
 
@@ -48,6 +49,19 @@ keeps the icons the workspace holds then, in place of those kept before; with an
 those kept before stay until the first icon is made. The file with those kept before is copied first,
 and the console names the copy. Switched off, the program starts with an empty
 workspace; **File › Save Process Icons...** and **Load Process Icons...** keep and bring back icons.
+
+## Tool Panel
+
+The tab lists every process in the groups of the [tool panel](workspace.md#find-a-process). The
+panel shows those with a tick, at first all of them.
+
+- Remove the tick of a process to hide it. The box of a group's title switches the whole group, and
+  a group without a process left is not shown.
+- A hidden process is also left out of Favourites and Recently used. A hidden favourite keeps its
+  place for when you show it again.
+- The search of the tool panel still finds a hidden process, and the Process menu, or for a script
+  the Scripts menu, lists it as before. Adding a hidden process to the Favourites shows it again.
+- **Show All** ticks every process.
 
 ## Appearance
 

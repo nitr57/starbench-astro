@@ -67,6 +67,8 @@ Favourites and the last five used at the top.
 - Press Enter or double-click a row to open it. Press F1 for its help.
 - Right-click a row for Open, Help, Add to Favourites (or Remove from Favourites, Move Up, Move
   Down) and Keep as Icon.
+- To hide processes you do not use, remove their ticks in
+  [Edit › Settings › Tool Panel](settings.md#tool-panel). The search still finds them.
 - Drag a process onto the workspace to make a [process icon](process-windows.md) with its
   defaults. Drag it onto an image to open it for that image; a process without settings, such as
   Invert, is applied to the image at once. Plate Solve and the measuring windows open for that

@@ -447,7 +447,8 @@ SettingsDialog* MainWindow::open_settings() {
         settings_dialog_->add_part(tr("External Tools"), external_tools);
         connect(settings_dialog_, &QDialog::accepted, external_tools, &ExternalToolsPanel::store);
         connect(settings_dialog_, &QDialog::rejected, external_tools, &ExternalToolsPanel::restore);
-        // The tool panel says which bridges' programs are not found.
+        // The tool panel says which bridges' programs are not found, and leaves out the processes
+        // hidden now.
         connect(settings_dialog_, &QDialog::finished, tool_panel_,
                 &ToolPanel::refresh_availability);
         settings_dialog_->open();

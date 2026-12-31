@@ -14,6 +14,9 @@ Help › What's New.
 - Duo Narrowband Calibration in the Colour group balances linear OSC images of H-alpha and O III
   using the sensor and filter curves, optionally with Gaia photometry. Keep a physical reference
   or balance the red and cyan contrasts of the nebula while retaining all three RGB channels.
+- Edit › Settings › Tool Panel chooses which processes the tool panel at the left lists. Remove
+  the tick of a process, or of a whole group, to hide it there. The search of the panel and the
+  menus still have it.
 
 ## [0.2.8] - 2026-12-28
 

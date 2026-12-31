@@ -1377,7 +1377,8 @@ told by its size and ring, so the accent is kept there.
 
 ### The process list
 
-The tool panel lists every process and the commands looked for among them, in groups.
+The tool panel lists every process that the user has not hidden, and the commands looked for among
+them, in groups.
 
 - The tool panel's list is quiet and its groups are set apart by room, not by lines or boxes: a
   group's title is a section title (see Look) with its count at the right; the rows are the rows
@@ -1392,6 +1393,10 @@ The tool panel lists every process and the commands looked for among them, in gr
   context menu (also by the menu key or Shift+F10), which also removes it and moves it up and
   down. Both lists are kept for the next start. While searching, entries are found in their
   groups only.
+- Processes the user does not need can be hidden in the settings, singly or by the group. They
+  leave the groups, the favourites and the entries used last; a search and the menus still have
+  them, so that hiding never puts a process out of reach. With everything hidden the panel says
+  where the processes are shown again.
 - A process that runs a program Starbench does not find is still listed and opens (its window
   says what is missing and where to set it), but its name is grey and its row says "not found"
   where the width allows, a warning sign where it does not, and why in its tooltip and the status
