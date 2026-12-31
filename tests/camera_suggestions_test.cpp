@@ -346,6 +346,12 @@ TEST_CASE("Camera suggestions: the settings go into the calibration and Dual-Ban
     CHECK(all.choice("colour_sensor") == "spcc.sony_imx571");
     CHECK(all.choice("front_filter") == "spcc.zwo_duo-band_cleaned");
 
+    auto duo = starbench::find_process(starbench::duo_narrowband_identifier)->default_parameters();
+    CHECK(starbench::take_camera_suggestions(duo, found) ==
+          std::vector<std::string>{"colour_sensor", "front_filter"});
+    CHECK(duo.choice("colour_sensor") == "spcc.sony_imx571");
+    CHECK(duo.choice("front_filter") == "spcc.zwo_duo-band_cleaned");
+
     ParameterSet dual(starbench::find_process(starbench::dual_band_identifier)->declaration());
     starbench::take_camera_suggestions(dual, found);
     CHECK(dual.choice("camera") == "colour");

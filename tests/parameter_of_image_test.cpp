@@ -99,6 +99,10 @@ const std::map<std::string, std::string, std::less<>> decided = {
      "ha_width oiii_centre oiii_width filter_curve red_ha green_ha blue_ha red_oiii green_oiii "
      "blue_oiii *red_factor *green_factor *blue_factor balmer_decrement pedestal ceiling "
      "kept_curves"},
+    {"duo_narrowband_calibration",
+     "?factors mode strength colour_sensor glass front_filter ha_width oiii_width solve_first "
+     "star_limit magnitude_limit saturation_level search_radius aperture *red_factor *green_factor "
+     "*blue_factor kept_curves kept_response"},
     {"dynamic_range_compression",
      "layers smoothing iterations inverted_iterations overdrive lightness_mask midtones "
      "midtones_balance fine_ringing broad_ringing amount colour preserve_hue"},

@@ -5406,6 +5406,10 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
         <translation>Keine Live-Vorschau: Anwenden fragt den Sternkatalog ab, vermisst die Sterne und vermerkt ihre Nullpunkte.</translation>
     </message>
     <message>
+        <source>Apply uses Gaia photometry or the sensor and filter alone. There is no live preview.</source>
+        <translation>Anwenden nutzt die Gaia-Photometrie oder nur Sensor und Filter. Es gibt keine Live-Vorschau.</translation>
+    </message>
+    <message>
         <source>The curves of %1 end at %2 nm, so the calibration counts no light beyond, as behind a UV/IR cut. Behind clear glass, red stars can look redder than it expects.</source>
         <translation>Die Kurven von %1 enden bei %2 nm, daher zählt die Kalibrierung dahinter kein Licht, wie hinter einem UV/IR-Sperrfilter. Hinter klarem Glas können rote Sterne röter aussehen, als sie erwartet.</translation>
     </message>
@@ -5546,6 +5550,10 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
     <message>
         <source>Colour Sensor Channel...</source>
         <translation>Kanal eines Farbsensors...</translation>
+    </message>
+    <message>
+        <source>Import a filter or a colour sensor channel from a text file.</source>
+        <translation>Filterkurve oder Kanal eines Farbsensors aus einer Textdatei importieren.</translation>
     </message>
     <message>
         <source>Sensor Quantum Efficiency...</source>
@@ -7317,38 +7325,6 @@ Optionen:
     <message>
         <source>Use Curves of Its Calibration</source>
         <translation>Kurven seiner Kalibrierung verwenden</translation>
-    </message>
-    <message>
-        <source>Take Imported Curves</source>
-        <translation>Importierte Kurven übernehmen</translation>
-    </message>
-    <message>
-        <source>Takes the curves as they are imported now in place of the kept ones that differ from them; the settings compute with those from then on.</source>
-        <translation>Übernimmt die Kurven, wie sie jetzt importiert sind, anstelle der behaltenen, die von ihnen abweichen; die Einstellungen rechnen von da an mit diesen.</translation>
-    </message>
-    <message>
-        <source>%1 &quot;%2&quot;</source>
-        <translation>%1 „%2“</translation>
-    </message>
-    <message>
-        <source>Kept with these settings as they were imported: %1.</source>
-        <translation>Mit diesen Einstellungen so behalten, wie sie importiert wurden: %1.</translation>
-    </message>
-    <message>
-        <source>Imported again since with other values: %1.</source>
-        <translation>Seitdem mit anderen Werten erneut importiert: %1.</translation>
-    </message>
-    <message>
-        <source>No longer among the imported curves: %1.</source>
-        <translation>Nicht mehr unter den importierten Kurven: %1.</translation>
-    </message>
-    <message>
-        <source>The imported curves cannot be taken: %1</source>
-        <translation>Die importierten Kurven können nicht übernommen werden: %1</translation>
-    </message>
-    <message>
-        <source>Took the imported curves in place of the kept ones that differed.</source>
-        <translation>Die importierten Kurven wurden anstelle der abweichenden behaltenen übernommen.</translation>
     </message>
     <message>
         <source>%1 has no Spectrophotometric Colour Calibration by the curves of its channels in its history or its header keywords.</source>
@@ -13881,6 +13857,41 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Choose an existing output folder for Integration.fits.</source>
         <translation>Einen vorhandenen Ausgabeordner für Integration.fits auswählen.</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::KeptCurvesRow</name>
+    <message>
+        <source>Take Imported Curves</source>
+        <translation>Importierte Kurven übernehmen</translation>
+    </message>
+    <message>
+        <source>Takes the curves as they are imported now in place of the kept ones that differ from them; the settings compute with those from then on.</source>
+        <translation>Übernimmt die Kurven, wie sie jetzt importiert sind, anstelle der behaltenen, die von ihnen abweichen; die Einstellungen rechnen von da an mit diesen.</translation>
+    </message>
+    <message>
+        <source>%1 &quot;%2&quot;</source>
+        <translation>%1 „%2“</translation>
+    </message>
+    <message>
+        <source>Kept with these settings as they were imported: %1.</source>
+        <translation>Mit diesen Einstellungen so behalten, wie sie importiert wurden: %1.</translation>
+    </message>
+    <message>
+        <source>Imported again since with other values: %1.</source>
+        <translation>Seitdem mit anderen Werten erneut importiert: %1.</translation>
+    </message>
+    <message>
+        <source>No longer among the imported curves: %1.</source>
+        <translation>Nicht mehr unter den importierten Kurven: %1.</translation>
+    </message>
+    <message>
+        <source>The imported curves cannot be taken: %1</source>
+        <translation>Die importierten Kurven können nicht übernommen werden: %1</translation>
+    </message>
+    <message>
+        <source>Took the imported curves in place of the kept ones that differed.</source>
+        <translation>Die importierten Kurven wurden anstelle der abweichenden behaltenen übernommen.</translation>
     </message>
 </context>
 <context>
@@ -33401,6 +33412,257 @@ Koeffizienten gibt die sechs Empfindlichkeiten direkt an. Ihre Standardwerte neh
     <message>
         <source>Samples brighter than this never count as background. Leave it at 1 unless the nebula fills most of the frame; then set it just above the brightness of the sky between the stars.</source>
         <translation>Werte, die heller sind, zählen nie als Hintergrund. Lassen Sie sie bei 1, außer der Nebel füllt den Großteil der Aufnahme; setzen Sie sie dann knapp über die Helligkeit des Himmels zwischen den Sternen.</translation>
+    </message>
+    <message>
+        <source>Kept curves</source>
+        <translation>Festgehaltene Kurven</translation>
+    </message>
+    <message>
+        <source>The imported curves these settings use, as they were when a step or an adjustment layer was made with them, so that it gives the same result whatever the folder of imported curves comes to hold. The program fills it in; empty, the curves are read from the folder.</source>
+        <translation>Die importierten Kurven, die diese Einstellungen verwenden, so, wie sie waren, als ein Schritt oder eine Einstellungsebene mit ihnen erstellt wurde, sodass dieser oder diese dasselbe Ergebnis liefert, was auch immer der Ordner der importierten Kurven künftig enthält. Das Programm füllt es aus; leer, werden die Kurven aus dem Ordner gelesen.</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::processes::duo_narrowband_calibration</name>
+    <message>
+        <source>Duo Narrowband Calibration</source>
+        <translation>Duo-Narrowband-Kalibrierung</translation>
+    </message>
+    <message>
+        <source>Calibrates H-alpha and O III nebulae directly in linear OSC colour images (DuoNarrowband), keeping red, green and blue separate.</source>
+        <translation>Kalibriert H-Alpha- und O-III-Nebel direkt im linearen OSC-Farbbild (DuoNarrowband). Rot, Grün und Blau bleiben getrennt.</translation>
+    </message>
+    <message>
+        <source>Use a linear, debayered colour image through an H-alpha and O III filter, after gradient removal and before a stretch. Select the colour sensor, protective glass and filter. If the filter curve is missing, enter both bandwidths. This assumes rectangular bands with equal peak transmission.
+
+Physical uses the response to equal energy flux in H-alpha and O III at 500.68 nm as neutral. It also accounts for the weaker O III line and any H-beta passed by the filter. Each RGB channel keeps its own data. Overlap remains, so the result gives relative colours, not separate line fluxes. Aesthetically balanced also brings out the weaker colour in extended nebulosity.
+
+Gaia measures the relative channel gains on stars through the same curves. It needs a plate solution and catalogue access. Narrow stellar absorption lines are blurred in Gaia spectra. For data with equal channel gains, including starless images, choose Sensor and filter only. Each channel is multiplied by one positive factor. The largest is 1. No background is subtracted and no samples are clipped.</source>
+        <translation>Verwenden Sie ein lineares, debayertes Farbbild aus einer Aufnahme mit einem H-Alpha- und O-III-Filter. Entfernen Sie zuerst Gradienten und strecken Sie das Bild erst nach der Kalibrierung. Wählen Sie Farbsensor, Schutzglas und Filter. Wenn die Filterkurve fehlt, geben Sie beide Bandbreiten ein. Dann gelten rechteckige Durchlassbereiche mit gleicher maximaler Transmission.
+
+„Physikalisch“ setzt gleiche Energieflüsse in H-Alpha und O III bei 500,68 nm als neutral an. Die schwächere O-III-Linie und H-Beta zählen mit, soweit der Filter sie durchlässt. Jeder RGB-Kanal behält seine eigenen Daten. Die Kanäle überlappen sich weiterhin. Das Ergebnis zeigt relative Farben. Getrennte Linienflüsse lassen sich daraus nicht ablesen. „Ästhetisch ausgewogen“ hebt zusätzlich die schwächere Farbe in flächigen Nebelstrukturen hervor.
+
+Die Gaia-Photometrie bestimmt die relativen Kanalverstärkungen anhand von Sternen mit denselben Kurven. Sie benötigt eine astrometrische Lösung und Zugriff auf den Katalog. Schmale Absorptionslinien der Sterne sind in Gaia-Spektren verwaschen. Bei gleichen Kanalverstärkungen können Sie auch für sternlose Bilder „Nur Sensor und Filter“ wählen. Jeder Kanal wird mit einem positiven Faktor multipliziert. Der größte Faktor ist 1. Es wird kein Hintergrund abgezogen und kein Wert beschnitten.</translation>
+    </message>
+    <message>
+        <source>Gaia steps keep the final factors. Sensor-only steps keep the physical response and measure the balance again.</source>
+        <translation>Bei Gaia speichert der Verlauf die endgültigen Faktoren. Bei „Nur Sensor und Filter“ speichert er die physikalische Antwort und bestimmt den Farbausgleich für jedes Bild neu.</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Modus</translation>
+    </message>
+    <message>
+        <source>Choose a physical line reference or also balance the nebula&apos;s colours.</source>
+        <translation>Eine physikalische Linienreferenz verwenden oder zusätzlich die Farben des Nebels ausgleichen.</translation>
+    </message>
+    <message>
+        <source>Physical</source>
+        <translation>Physikalisch</translation>
+    </message>
+    <message>
+        <source>Equal H-alpha and O III 500.68 nm energy flux gives grey.</source>
+        <translation>Gleiche Energieflüsse in H-Alpha und O III bei 500,68 nm ergeben Grau.</translation>
+    </message>
+    <message>
+        <source>Aesthetically balanced</source>
+        <translation>Ästhetisch ausgewogen</translation>
+    </message>
+    <message>
+        <source>Also bring the red and cyan contrasts closer together.</source>
+        <translation>Zusätzlich die Kontraste von Rot und Cyan einander annähern.</translation>
+    </message>
+    <message>
+        <source>Balance strength</source>
+        <translation>Stärke des Ausgleichs</translation>
+    </message>
+    <message>
+        <source>At 0 keep the physical result. At 1 match the contrasts of extended red and cyan structures, with at most a fourfold relative change.</source>
+        <translation>Bei 0 bleibt das physikalische Ergebnis erhalten. Bei 1 werden die Kontraste flächiger roter und cyanfarbener Strukturen angeglichen. Ihr Verhältnis ändert sich höchstens um den Faktor vier.</translation>
+    </message>
+    <message>
+        <source>Calibration</source>
+        <translation>Kalibrierung</translation>
+    </message>
+    <message>
+        <source>Gaia photometry</source>
+        <translation>Gaia-Photometrie</translation>
+    </message>
+    <message>
+        <source>Fit the channel gains on catalogue stars.</source>
+        <translation>Die Kanalverstärkungen anhand von Katalogsternen bestimmen.</translation>
+    </message>
+    <message>
+        <source>Sensor and filter only</source>
+        <translation>Nur Sensor und Filter</translation>
+    </message>
+    <message>
+        <source>Assume equal gains. Works without stars or a plate solution.</source>
+        <translation>Gleiche Kanalverstärkungen annehmen. Funktioniert auch ohne Sterne oder astrometrische Lösung.</translation>
+    </message>
+    <message>
+        <source>Given factors</source>
+        <translation>Vorgegebene Faktoren</translation>
+    </message>
+    <message>
+        <source>Apply final factors directly, including any balance.</source>
+        <translation>Die endgültigen Faktoren samt Ausgleich direkt anwenden.</translation>
+    </message>
+    <message>
+        <source>Colour sensor</source>
+        <translation>Farbsensor</translation>
+    </message>
+    <message>
+        <source>Select the OSC sensor with its three response curves. Import missing curves or download the optional database under Import Curve.</source>
+        <translation>Wählen Sie den OSC-Sensor mit seinen drei Empfindlichkeitskurven. Unter „Kurve importieren“ können Sie fehlende Kurven importieren oder die optionale Datenbank herunterladen.</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>Kamera</translation>
+    </message>
+    <message>
+        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
+    </message>
+    <message>
+        <source>Protective glass</source>
+        <translation>Schutzglas</translation>
+    </message>
+    <message>
+        <source>The window or built-in filter in front of the sensor.</source>
+        <translation>Das Fenster oder der eingebaute Filter vor dem Sensor.</translation>
+    </message>
+    <message>
+        <source>The curve may have been removed or imported on another computer: import it again (Import Curve in the window, &apos;starbench-cli curves --import&apos; or starbench.import_spectral_curve), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurve wurde womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie sie erneut (Kurve importieren im Fenster, &apos;starbench-cli curves --import&apos; oder starbench.import_spectral_curve), oder wählen Sie eine andere. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
+    </message>
+    <message>
+        <source>Filter curve</source>
+        <translation>Filterkurve</translation>
+    </message>
+    <message>
+        <source>Choose the dual-band transmission curve. None uses the two widths below.</source>
+        <translation>Die Transmissionskurve des Dualbandfilters wählen. Ohne Kurve gelten die beiden Bandbreiten unten.</translation>
+    </message>
+    <message>
+        <source>H-alpha width</source>
+        <translation>H-alpha: Breite</translation>
+    </message>
+    <message>
+        <source>Full width of the band centred at 656.28 nm.</source>
+        <translation>Gesamte Breite des Durchlassbereichs um 656,28 nm.</translation>
+    </message>
+    <message>
+        <source>nm</source>
+        <translation>nm</translation>
+    </message>
+    <message>
+        <source>O III width</source>
+        <translation>O III: Breite</translation>
+    </message>
+    <message>
+        <source>Full width of the band centred at 500.68 nm.</source>
+        <translation>Gesamte Breite des Durchlassbereichs um 500,68 nm.</translation>
+    </message>
+    <message>
+        <source>Solve first if the image has no solution</source>
+        <translation>Zuerst lösen, wenn das Bild keine Lösung hat</translation>
+    </message>
+    <message>
+        <source>On: an image without an astrometric solution is plate solved first, from the position and scale in its header, and the solution is written into its header keywords. Off: such an image is refused.</source>
+        <translation>Ein: Ein Bild ohne astrometrische Lösung wird zuerst per Plate Solving gelöst, aus Position und Maßstab in seinem Header, und die Lösung wird in seine Header-Schlüsselwörter geschrieben. Aus: Ein solches Bild wird abgelehnt.</translation>
+    </message>
+    <message>
+        <source>Stars</source>
+        <translation>Sterne</translation>
+    </message>
+    <message>
+        <source>Catalogue stars</source>
+        <translation>Katalogsterne</translation>
+    </message>
+    <message>
+        <source>Which stars of the field are asked for: automatically the brightest down to G = 15, where the catalogue&apos;s spectra end, or down to a brighter magnitude limit. Automatically, a catalogue that ends sooner, such as a local catalogue offline, gives the stars it holds, and a warning says how deep they go.</source>
+        <translation>Welche Sterne des Feldes abgefragt werden: automatisch die hellsten bis G = 15, wo die Spektren des Katalogs enden, oder bis zu einer helleren Helligkeitsgrenze. Bei Automatisch liefert ein Katalog, der früher endet, etwa ein lokaler Katalog offline, die Sterne, die er enthält, und eine Warnung sagt, wie tief sie reichen.</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>Use up to 600 stars with spectra down to G = 15 or as deep as the catalogue goes.</source>
+        <translation>Bis zu 600 Sterne mit Spektren bis G = 15 oder bis zur Grenze des Katalogs verwenden.</translation>
+    </message>
+    <message>
+        <source>Use up to 600 stars with spectra down to the chosen magnitude limit.</source>
+        <translation>Bis zu 600 Sterne mit Spektren bis zur gewählten Helligkeitsgrenze verwenden.</translation>
+    </message>
+    <message>
+        <source>Kept sensor response</source>
+        <translation>Gespeicherte Sensorantwort</translation>
+    </message>
+    <message>
+        <source>Physical factors saved for this sensor, glass and filter. A step can use them without the optional curve database.</source>
+        <translation>Für diesen Sensor, dieses Schutzglas und diesen Filter gespeicherte physikalische Faktoren. Der Schritt lässt sich damit auch ohne die optionale Kurvendatenbank wiederholen.</translation>
+    </message>
+    <message>
+        <source>Magnitude limit</source>
+        <translation>Helligkeitsgrenze</translation>
+    </message>
+    <message>
+        <source>The faintest stars asked for, in Gaia&apos;s G magnitude. A brighter limit asks for fewer stars and spectra. Used with Catalogue stars: Magnitude limit.</source>
+        <translation>Die schwächsten abgefragten Sterne, in Gaias G-Helligkeit. Eine hellere Grenze fragt nach weniger Sternen und Spektren. Wird bei Katalogsterne: Helligkeitsgrenze verwendet.</translation>
+    </message>
+    <message>
+        <source>mag</source>
+        <translation>mag</translation>
+    </message>
+    <message>
+        <source>Saturation level</source>
+        <translation>Sättigungsniveau</translation>
+    </message>
+    <message>
+        <source>A star with a sample at or above this level in its aperture counts as saturated and is left out. 0 recognises saturated stars by their flat top alone.</source>
+        <translation>Ein Stern mit einem Wert bei oder über diesem Niveau in seiner Apertur gilt als gesättigt und wird ausgelassen. 0 erkennt gesättigte Sterne allein an ihrer flachen Spitze.</translation>
+    </message>
+    <message>
+        <source>Search radius</source>
+        <translation>Suchradius</translation>
+    </message>
+    <message>
+        <source>How far from where the solution puts a catalogue star the star found in the image may lie.</source>
+        <translation>Wie weit von dort, wo die Lösung einen Katalogstern hinlegt, der im Bild gefundene Stern liegen darf.</translation>
+    </message>
+    <message>
+        <source>px</source>
+        <translation>px</translation>
+    </message>
+    <message>
+        <source>Aperture</source>
+        <translation>Apertur</translation>
+    </message>
+    <message>
+        <source>The radius of the circle in which a star&apos;s light is summed, in FWHMs of the stars. 2 holds nearly all of it.</source>
+        <translation>Der Radius des Kreises, in dem das Licht eines Sterns summiert wird, in FWHM der Sterne. 2 enthält fast alles davon.</translation>
+    </message>
+    <message>
+        <source>FWHM</source>
+        <translation>FWHM</translation>
+    </message>
+    <message>
+        <source>Red factor</source>
+        <translation>Faktor Rot</translation>
+    </message>
+    <message>
+        <source>Final multiplier of this channel.</source>
+        <translation>Endgültiger Multiplikator dieses Kanals.</translation>
+    </message>
+    <message>
+        <source>Green factor</source>
+        <translation>Faktor Grün</translation>
+    </message>
+    <message>
+        <source>Blue factor</source>
+        <translation>Faktor Blau</translation>
     </message>
     <message>
         <source>Kept curves</source>

@@ -11,11 +11,12 @@
 // With without-spectra the catalogue has the same stars with their magnitudes but no spectrum
 // (the stars are calibrated through their colour index BP - RP).
 //
-// Usage: make_colour_field <folder> [without-spectra]
+// Usage: make_colour_field <folder> [without-spectra|duo]
 
 #include "catalogue_test_support.h"
 #include "plate_test_support.h"
 
+#include <starbench/catalogue_colour_calibration.h>
 #include <starbench/image_io.h>
 #include <starbench/world_coordinates.h>
 
@@ -23,18 +24,28 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <memory>
+#include <string>
 #include <string_view>
 
 int main(int argc, char* argv[]) {
     const bool without_spectra = argc == 3 && std::string_view(argv[2]) == "without-spectra";
-    if (argc != 2 && !without_spectra) {
-        std::cerr << "usage: make_colour_field <folder> [without-spectra]\n";
+    const bool duo = argc == 3 && std::string_view(argv[2]) == "duo";
+    if (argc != 2 && !without_spectra && !duo) {
+        std::cerr << "usage: make_colour_field <folder> [without-spectra|duo]\n";
         return EXIT_FAILURE;
     }
     try {
         const std::filesystem::path folder(argv[1]);
         std::filesystem::create_directories(folder);
         starbench::test::ColourFieldSpec spec;
+        if (duo) {
+            auto parameters =
+                starbench::find_process(starbench::duo_narrowband_identifier)->default_parameters();
+            parameters.set("colour_sensor", std::string("spcc.sony_imx477"));
+            spec.camera = std::make_shared<starbench::CameraResponse>(
+                starbench::colour_settings_of(parameters).camera);
+        }
         if (without_spectra) {
             spec.spectrum_share = 0.0;
         }

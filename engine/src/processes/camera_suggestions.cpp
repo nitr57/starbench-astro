@@ -957,7 +957,8 @@ std::vector<std::string> take_camera_suggestions(ParameterSet& parameters,
         process == colour_calibration_identifier || process == flux_calibration_identifier;
     const bool dual_band = process == dual_band_identifier;
     std::vector<std::string> taken;
-    if (!calibration && !dual_band) {
+    const bool duo = process == duo_narrowband_identifier;
+    if (!calibration && !dual_band && !duo) {
         return taken;
     }
     const auto set = [&](const std::string& identifier, const ParameterValue& value) {
@@ -978,6 +979,14 @@ std::vector<std::string> take_camera_suggestions(ParameterSet& parameters,
     };
     for (const CameraSuggestion& finding : suggestions.findings) {
         if (finding.settings.empty() || (certain_only && !finding.certain)) {
+            continue;
+        }
+        if (duo) {
+            for (const auto& [identifier, value] : finding.settings) {
+                if (identifier == "colour_sensor" || identifier == "front_filter") {
+                    set(identifier, value);
+                }
+            }
             continue;
         }
         if (dual_band) {

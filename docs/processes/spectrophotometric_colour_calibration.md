@@ -484,6 +484,7 @@ method pages.
 
 ## See also
 
+- [Duo Narrowband Calibration](duo_narrowband_calibration.md), to balance a dual-band OSC image in RGB
 - [Broadband Star Colour](broadband_star_colour.md), which gives the stars of a narrowband image
   natural colours
 - [Flux Calibration](flux_calibration.md), which measures the brightness with the same stars

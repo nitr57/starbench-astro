@@ -81,9 +81,10 @@ void check_condition(const ProcessDeclaration& declaration,
         const auto* choice = std::get_if<starbench::ChoiceParameter>(&governing->kind);
         REQUIRE(choice != nullptr);
         REQUIRE_FALSE(condition.options.empty());
+        const auto options = starbench::choice_options(*choice);
         for (const std::string& option : condition.options) {
             CAPTURE(option);
-            CHECK(std::any_of(choice->options.begin(), choice->options.end(),
+            CHECK(std::any_of(options.begin(), options.end(),
                               [&](const auto& o) { return o.identifier == option; }));
         }
     }
@@ -660,9 +661,12 @@ TEST_CASE("the groups of every process declaration are consistent", "[process]")
 }
 
 /// The defaults, with what a process asks the user for before it runs given: Halo Removal has no
-/// default position (Star x and Star y are -1, not set), and gets (1.5, 1.5).
+/// default position and gets (1.5, 1.5). Duo Narrowband needs a colour sensor.
 ParameterSet defaults_given(const Process& process) {
     ParameterSet parameters = process.default_parameters();
+    if (process.declaration().identifier == "duo_narrowband_calibration") {
+        parameters.set("colour_sensor", std::string("spcc.sony_imx477"));
+    }
     if (process.declaration().identifier == "halo_removal") {
         parameters.set("x", 1.5);
         parameters.set("y", 1.5);
@@ -750,6 +754,7 @@ TEST_CASE("processes say whether a linear image stays linear", "[process]") {
         {"curves", false},
         {"dark_structure_enhancement", false},
         {"detail_preserving_stretch", false},
+        {"duo_narrowband_calibration", true},
         {"dynamic_range_compression", false},
         {"faint_stars", true},
         {"generalised_hyperbolic_stretch", false},

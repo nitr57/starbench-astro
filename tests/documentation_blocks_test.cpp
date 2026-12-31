@@ -154,12 +154,12 @@ std::vector<std::string> values_of(const ParameterDeclaration& parameter) {
         return {"false", "true"};
     }
     const auto& choice = std::get<ChoiceParameter>(parameter.kind);
-    // The options of a list found at run time depend on the computer.
-    REQUIRE_FALSE(choice.current_options);
     std::vector<std::string> values;
-    for (const ChoiceOption& option : choice.options) {
+    // A condition can also depend on a list populated at run time, such as filter curves.
+    for (const ChoiceOption& option : choice_options(choice)) {
         values.push_back(option.identifier);
     }
+    REQUIRE_FALSE(values.empty());
     return values;
 }
 

@@ -181,7 +181,8 @@ SpectralColourReport calibrate_colour_from_spectra(const Image& image, const Spe
     check_range("largest_uncovered_share", options.largest_uncovered_share, 0.0, 1.0);
     check_range("black_body_uncertainty", options.black_body_uncertainty, 0.0, 1.0);
     check_range("least_colour_uncertainty", options.least_colour_uncertainty, 0.0, 1.0);
-    if (white_reference.empty() && options.fit.white_point == WhitePoint::reference) {
+    if (!options.line_reference && white_reference.empty() &&
+        options.fit.white_point == WhitePoint::reference) {
         throw CurveError("the colour calibration needs a white reference");
     }
 
@@ -193,7 +194,9 @@ SpectralColourReport calibrate_colour_from_spectra(const Image& image, const Spe
         report.uncovered_share[c] = photometry.uncovered_share(c);
     }
     report.white_expected = {nan, nan, nan};
-    if (!white_reference.empty()) {
+    if (options.line_reference) {
+        report.white_expected = *options.line_reference;
+    } else if (!white_reference.empty()) {
         for (std::size_t c = 0; c < 3; ++c) {
             report.white_expected[c] =
                 synthetic_signal(white_reference, camera.channels[c], camera.sensor,

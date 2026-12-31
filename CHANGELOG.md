@@ -11,6 +11,9 @@ Help › What's New.
 
 - In Annotation, the Poster style lets you centre a catalogue object, drag the photograph and
   zoom with the wheel, or fit the whole photograph between the margins.
+- Duo Narrowband Calibration in the Colour group balances linear OSC images of H-alpha and O III
+  using the sensor and filter curves, optionally with Gaia photometry. Keep a physical reference
+  or balance the red and cyan contrasts of the nebula while retaining all three RGB channels.
 
 ## [0.2.8] - 2026-12-28
 

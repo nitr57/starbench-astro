@@ -1139,3 +1139,150 @@ TEST_CASE("colour calibration: the lines say what is ambiguous and unknown",
     CHECK(lines[2].contains(QStringLiteral("one filter, Ha, for three channels")));
     CHECK(starbench::app::camera_suggestion_lines({}).isEmpty());
 }
+
+TEST_CASE("colour calibration: Duo Narrowband works without a solution or catalogue",
+          "[app][colour_calibration][duo_narrowband]") {
+    Fixture fixture("duo", false);
+    const auto& process = *starbench::find_process(starbench::duo_narrowband_identifier);
+    ProcessWindow* window = fixture.window.open_process_window(process);
+    REQUIRE(window);
+    REQUIRE(window->colour_panel());
+    CHECK(window->preview_box()->isHidden());
+    auto parameters = process.default_parameters();
+    parameters.set("colour_sensor", std::string("spcc.sony_imx477"));
+    parameters.set("factors", std::string("response"));
+    parameters.set("mode", std::string("balanced"));
+    window->form().set_parameters(parameters);
+    const auto steps = fixture.document().history().size();
+    fixture.apply(*window);
+    INFO(window->message_label()->text().toStdString());
+    REQUIRE(fixture.document().history().size() == steps + 1);
+    const auto& step = fixture.document().history().back();
+    REQUIRE(step.process);
+    CHECK(step.process->parameter_set(process).choice("mode") == "balanced");
+    CHECK(window->colour_panel()->summary()->text().contains(QStringLiteral("Factors")));
+    CHECK(window->colour_panel()->warnings()->text().contains(QStringLiteral("physical")));
+    CHECK(window->colour_panel()->plot()->isHidden());
+}
+
+TEST_CASE("colour calibration: Duo Narrowband shows replaced curves and takes them explicitly",
+          "[app][colour_calibration][duo_narrowband]") {
+    Fixture fixture("duo_reimport");
+    const auto& process = *starbench::find_process(starbench::duo_narrowband_identifier);
+    ProcessWindow* window = fixture.window.open_process_window(process);
+    REQUIRE(window);
+    auto& panel = *window->colour_panel();
+    auto* row = panel.findChild<starbench::app::KeptCurvesRow*>();
+    REQUIRE(row);
+    const auto file = fixture.directory / "duofilter.csv";
+    const auto write_filter = [&](double red) {
+        std::ofstream(file) << "wavelength_nm,value\n490,0\n498,0.9\n504,0.9\n510,0\n650,0\n"
+                            << "653," << red << "\n660," << red << "\n665,0\n";
+    };
+    write_filter(0.7);
+    REQUIRE(panel.import_curve(text_of(file), starbench::CurveKind::filter));
+    auto fresh = process.default_parameters();
+    fresh.set("colour_sensor", std::string("spcc.sony_imx477"));
+    fresh.set("factors", std::string("response"));
+    fresh.set("front_filter", std::string("duofilter"));
+    window->form().set_parameters(fresh);
+    fixture.apply(*window);
+    REQUIRE_FALSE(fixture.document().history().empty());
+    const auto& step = fixture.document().history().back();
+    REQUIRE(step.process);
+    const auto kept = step.process->parameter_set(process);
+    window->form().set_parameters(kept);
+    CHECK_FALSE(row->isHidden());
+    CHECK_FALSE(row->take_button()->isEnabled());
+
+    write_filter(0.4);
+    {
+        starbench::app::test::QuestionAnswerer replace(QStringLiteral("Replace"));
+        REQUIRE(panel.import_curve(text_of(file), starbench::CurveKind::filter));
+    }
+    REQUIRE(row->take_button()->isEnabled());
+    CHECK(row->kept_line()->text().contains(QStringLiteral("Imported again")));
+    CHECK(window->form().parameters() == kept);
+    const auto before = process.result_for(fixture.original, kept);
+    const auto expected = process.result_for(fixture.original, fresh);
+    CHECK_FALSE(std::ranges::equal(before.samples(), expected.samples()));
+    row->take_button()->click();
+    CHECK_FALSE(row->take_button()->isEnabled());
+    const auto taken = window->form().parameters();
+    CHECK(taken.text("kept_response") != kept.text("kept_response"));
+    const auto current = process.result_for(fixture.original, taken);
+    CHECK(std::ranges::equal(current.samples(), expected.samples()));
+    CHECK(step.process->parameter_set(process) == kept);
+
+    // Reopening the same history step and switching to Gaia must also allow
+    // choosing today's filter instead of silently fitting with the old one.
+    auto for_fit = kept;
+    for_fit.set("factors", std::string("fit"));
+    window->form().set_parameters(for_fit);
+    REQUIRE(row->take_button()->isEnabled());
+    row->take_button()->click();
+    const auto fit = window->form().parameters();
+    CHECK(fit.text("kept_curves") == taken.text("kept_curves"));
+    CHECK(fit.text("kept_response").empty());
+    CHECK_FALSE(row->take_button()->isEnabled());
+}
+
+TEST_CASE("colour calibration: Duo Narrowband takes an imported sensor as one unit for Gaia",
+          "[app][colour_calibration][duo_narrowband]") {
+    Fixture fixture("duo_sensor");
+    const auto& process = *starbench::find_process(starbench::duo_narrowband_identifier);
+    auto* window = fixture.window.open_process_window(process);
+    REQUIRE(window);
+    REQUIRE(window->colour_panel());
+    auto& panel = *window->colour_panel();
+    auto* row = panel.findChild<starbench::app::KeptCurvesRow*>();
+    REQUIRE(row);
+    const auto channel = [&](const char* name, double ha, double oxygen) {
+        const auto file = fixture.directory / (std::string("osc_") + name + ".csv");
+        std::ofstream(file) << "wavelength_nm,value\n490,0\n498," << oxygen << "\n504," << oxygen
+                            << "\n510,0\n650,0\n653," << ha << "\n660," << ha << "\n665,0\n";
+        REQUIRE(panel.import_curve(text_of(file), starbench::CurveKind::filter,
+                                   starbench::CurveResponse::colour_sensor));
+    };
+    channel("red", 0.8, 0.05);
+    channel("green", 0.1, 0.7);
+    channel("blue", 0.05, 0.4);
+    auto p = process.default_parameters();
+    p.set("colour_sensor", std::string("osc"));
+    p.set("factors", std::string("response"));
+    window->form().set_parameters(p);
+    fixture.apply(*window);
+    const auto& history = fixture.document().history();
+    REQUIRE_FALSE(history.empty());
+    REQUIRE(history.back().process);
+    auto kept = history.back().process->parameter_set(process);
+    kept.set("factors", std::string("fit"));
+    window->form().set_parameters(kept);
+    const auto reference = [](const ParameterSet& settings) {
+        return starbench::colour_settings_of(settings).options.line_reference.value();
+    };
+    const auto original = reference(kept);
+    {
+        starbench::app::test::QuestionAnswerer replace(QStringLiteral("Replace"));
+        channel("red", 0.7, 0.05);
+    }
+    REQUIRE(row->take_button()->isEnabled());
+    CHECK(starbench::kept_dual_band_curves(starbench::with_imported_curves(kept)).empty());
+    row->take_button()->click();
+    const auto taken = window->form().parameters();
+    CHECK(starbench::kept_dual_band_curves(taken).size() == 3);
+    CHECK_FALSE(row->take_button()->isEnabled());
+    const auto accepted = reference(taken);
+    CHECK(accepted != original);
+    {
+        starbench::app::test::QuestionAnswerer replace(QStringLiteral("Replace"));
+        channel("red", 0.5, 0.05);
+    }
+    CHECK(row->take_button()->isEnabled());
+    CHECK(reference(window->form().parameters()) == accepted);
+    REQUIRE(starbench::remove_imported_curve("osc_green"));
+    row->refresh();
+    CHECK_FALSE(row->take_button()->isEnabled());
+    CHECK(starbench::with_imported_curves(taken) == taken);
+    CHECK(reference(window->form().parameters()) == accepted);
+}

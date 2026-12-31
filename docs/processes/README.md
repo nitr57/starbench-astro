@@ -70,6 +70,7 @@ Gradient Removal.
 | [Convert to sRGB](convert_to_srgb.md) | Converts an image with another colour profile, such as Display P3, so that its colours are shown as they were meant |
 | [Linear Fit](linear_fit.md) | Brings an image to the levels of another image of the same field, or its channels to the levels of one of them |
 | [Spectrophotometric Colour Calibration](spectrophotometric_colour_calibration.md) | Gives a colour image its true colours, measured on stars whose spectra are known |
+| [Duo Narrowband Calibration](duo_narrowband_calibration.md) | Balances an OSC image of H-alpha and O III while keeping all three channels |
 | [Broadband Star Colour](broadband_star_colour.md) | Gives the stars of a narrowband colour image the colours they have through broadband filters |
 | [Flux Calibration](flux_calibration.md) | Measures on the stars how much light a sample value stands for, and writes it into the header |
 | [Colour Balance](colour_balance.md) | Makes an image warmer, cooler or less green with one factor for each channel |

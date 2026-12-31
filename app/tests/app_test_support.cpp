@@ -442,6 +442,11 @@ std::optional<ParameterValue> other_value(const ParameterDeclaration& parameter)
                 return ParameterValue(PointList(std::move(points)));
             } else {
                 static_assert(std::is_same_v<Kind, TextParameter>);
+                // Only a step holds the curves it read. They have no editor and icons
+                // deliberately leave them out (process_icons.cpp, without_settled).
+                if (kind.settled) {
+                    return std::nullopt;
+                }
                 return ParameterValue(kind.default_value.empty() ? std::string("1")
                                                                  : "(" + kind.default_value + ")");
             }

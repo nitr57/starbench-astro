@@ -56,6 +56,10 @@ std::optional<CalibrationCurves> calibration_curves(const ImageSession& session)
     const auto history = document.history().first(document.history_position());
     const Process& calibration = *find_process(colour_calibration_identifier);
     for (auto step = history.rbegin(); step != history.rend(); ++step) {
+        if (step->process && step->process->process == duo_narrowband_identifier) {
+            // The factors of an earlier broadband calibration no longer describe the image.
+            return std::nullopt;
+        }
         if (!step->process || step->process->process != colour_calibration_identifier) {
             continue;
         }
@@ -193,27 +197,8 @@ DualBandPanel::DualBandPanel(ParameterForm& form, QWidget* parent) : QWidget(par
     row->addStretch(1);
     layout->addLayout(row);
 
-    // The kept curves, where the settings keep any: a line that names them, and the button that
-    // takes the imported ones in place of those that differ.
-    kept_row_ = new QWidget(this);
-    kept_row_->setObjectName(QStringLiteral("kept_curves_row"));
-    auto* kept_layout = new QHBoxLayout(kept_row_);
-    kept_layout->setContentsMargins(0, 0, 0, 0);
-    form_layout::set_row(*kept_layout);
-    kept_ = new SteadyText(kept_row_);
-    kept_->setObjectName(QStringLiteral("kept_curves_line"));
-    kept_->setTextFormat(Qt::PlainText);
-    kept_->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    kept_->set_least_lines(2);
-    set_text_colour(*kept_, secondary_text_colour());
-    kept_layout->addWidget(kept_, 1);
-    take_ = new QPushButton(tr("Take Imported Curves"), kept_row_);
-    take_->setObjectName(QStringLiteral("take_imported_curves"));
-    take_->setToolTip(tr("Takes the curves as they are imported now in place of the kept ones "
-                         "that differ from them; the settings compute with those from then "
-                         "on."));
-    connect(take_, &QPushButton::clicked, this, [this] { take_imported_curves(); });
-    kept_layout->addWidget(take_, 0, Qt::AlignTop);
+    kept_row_ = new KeptCurvesRow(form_, this);
+    connect(kept_row_, &KeptCurvesRow::note, this, &DualBandPanel::show_note);
     layout->addWidget(kept_row_);
 
     // The note keeps the room of its longest known text, so that the settings and buttons do not
@@ -231,22 +216,50 @@ DualBandPanel::DualBandPanel(ParameterForm& form, QWidget* parent) : QWidget(par
     show_note(left_out, !left_out.isEmpty());
 
     connect(&form_, &ParameterForm::changed, this, &DualBandPanel::update_infrared_note);
-    connect(&form_, &ParameterForm::changed, this, &DualBandPanel::update_kept);
-    connect(&form_, &ParameterForm::parameters_set, this, &DualBandPanel::update_kept);
     update_infrared_note();
     update_calibration();
-    update_kept();
 }
 
-void DualBandPanel::update_kept() {
+void DualBandPanel::update_kept() { kept_row_->refresh(); }
+
+bool DualBandPanel::take_imported_curves() { return kept_row_->take_imported_curves(); }
+
+KeptCurvesRow::KeptCurvesRow(ParameterForm& form, QWidget* parent) : QWidget(parent), form_(form) {
+    setObjectName(QStringLiteral("kept_curves_row"));
+    auto* kept_layout = new QHBoxLayout(this);
+    kept_layout->setContentsMargins(0, 0, 0, 0);
+    form_layout::set_row(*kept_layout);
+    kept_ = new SteadyText(this);
+    kept_->setObjectName(QStringLiteral("kept_curves_line"));
+    kept_->setTextFormat(Qt::PlainText);
+    kept_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    kept_->set_least_lines(2);
+    set_text_colour(*kept_, secondary_text_colour());
+    kept_layout->addWidget(kept_, 1);
+    take_ = new QPushButton(tr("Take Imported Curves"), this);
+    take_->setObjectName(QStringLiteral("take_imported_curves"));
+    take_->setToolTip(tr("Takes the curves as they are imported now in place of the kept ones "
+                         "that differ from them; the settings compute with those from then "
+                         "on."));
+    connect(take_, &QPushButton::clicked, this, [this] { take_imported_curves(); });
+    kept_layout->addWidget(take_, 0, Qt::AlignTop);
+    connect(&form_, &ParameterForm::changed, this, &KeptCurvesRow::refresh);
+    connect(&form_, &ParameterForm::parameters_set, this, &KeptCurvesRow::refresh);
+    refresh();
+}
+
+void KeptCurvesRow::refresh() {
     const ParameterSet parameters = form_.parameters();
     std::vector<KeptDualBandCurve> curves;
     try {
-        curves = kept_dual_band_curves(parameters);
+        if (parameters.declaration().identifier != duo_narrowband_identifier ||
+            parameters.choice("factors") != "given") {
+            curves = kept_dual_band_curves(parameters);
+        }
     } catch (const ParameterError&) {
         // Kept curves that cannot be read: the problem line of the window says so.
     }
-    kept_row_->setVisible(!curves.empty());
+    setVisible(!curves.empty());
     if (curves.empty()) {
         take_->setEnabled(false);
         return;
@@ -299,7 +312,7 @@ void DualBandPanel::showEvent(QShowEvent* event) {
     QWidget::showEvent(event);
 }
 
-bool DualBandPanel::take_imported_curves() {
+bool KeptCurvesRow::take_imported_curves() {
     const ParameterSet parameters = form_.parameters();
     try {
         ParameterSet taken = with_imported_curves(parameters);
@@ -308,15 +321,15 @@ bool DualBandPanel::take_imported_curves() {
         }
         // Settled at once, as a document keeps them, so that the line names them as kept.
         if (const auto& settle = parameters.declaration().settle_files) {
-            taken = settle(taken, target_ ? target_->document().metadata() : ImageMetadata{});
+            taken = settle(taken, ImageMetadata{});
         }
         form_.set_parameters(taken);
     } catch (const std::exception& error) {
-        show_note(tr("The imported curves cannot be taken: %1").arg(to_qstring(error.what())),
+        emit note(tr("The imported curves cannot be taken: %1").arg(to_qstring(error.what())),
                   true);
         return false;
     }
-    show_note(tr("Took the imported curves in place of the kept ones that differed."), false);
+    emit note(tr("Took the imported curves in place of the kept ones that differed."), false);
     return true;
 }
 
@@ -434,6 +447,7 @@ bool DualBandPanel::import_curve(const QString& file, CurveKind kind,
             return false;
         }
         form_.refresh_choices();
+        update_kept();
         show_note(tr("Imported \"%1\" (%2) from %3; it is among the choices now.")
                       .arg(to_qstring(curve->name()), to_qstring(curve->identifier()),
                            QFileInfo(file).fileName()),

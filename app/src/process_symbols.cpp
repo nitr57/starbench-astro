@@ -320,6 +320,15 @@ void spectrophotometric_colour_calibration(Pen& p) {
     }
 }
 
+/// The two emission lines above three independent colour channels.
+void duo_narrowband_calibration(Pen& p) {
+    p.polyline({p.at(2, 9.5), p.at(4, 9.5), p.at(5, 3.5), p.at(6, 9.5), p.at(10, 9.5), p.at(11, 2),
+                p.at(12, 9.5), p.at(14, 9.5)});
+    for (const double left : {2.0, 6.5, 11.0}) {
+        p.solid_rectangle(p.solid_box(left, 12, left + 3, 14));
+    }
+}
+
 /// Broadband Star Colour: a star above the three bands of the broadband channels, a narrow
 /// line in the first of them standing for the narrowband filter it is seen through.
 void broadband_star_colour(Pen& p) {
@@ -1044,6 +1053,7 @@ constexpr std::array symbols{
     Symbol{"field_join", field_join, false},
     Symbol{"convert_to_srgb", convert_to_srgb, false},
     Symbol{"linear_fit", linear_fit, false},
+    Symbol{"duo_narrowband_calibration", duo_narrowband_calibration, false},
     Symbol{"spectrophotometric_colour_calibration", spectrophotometric_colour_calibration, false},
     Symbol{"broadband_star_colour", broadband_star_colour, false},
     Symbol{"flux_calibration", flux_calibration, false},
