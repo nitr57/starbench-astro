@@ -132,12 +132,20 @@ class MarkText : public QWidget {
         hide();
     }
 
-    /// Puts it over a cut text; away for an empty one.
+    /// Puts it over a cut text, in front of what the tools lay over the view; away for an empty
+    /// one. While a button that went on to the view is down it stays, without a text: Qt would
+    /// drop the release of a button whose widget is hidden, and the view would go on dragging.
     void place(const QRect& rect, const QString& text) {
         text_ = text;
-        setGeometry(rect);
-        setVisible(!text.isEmpty());
-        raise();
+        rect_ = rect;
+        if (passed_) {
+            return;
+        }
+        if (!text_.isEmpty()) {
+            setGeometry(rect_);
+            raise();
+        }
+        setVisible(!text_.isEmpty());
     }
 
   protected:
@@ -152,14 +160,28 @@ class MarkText : public QWidget {
     }
 
     void mousePressEvent(QMouseEvent* event) override {
-        pressed_ = event->button() == Qt::LeftButton;
+        pressed_ = event->button() == Qt::LeftButton && !passed_;
+        if (!pressed_) {
+            // The view's from here to the release, with its pointer.
+            passed_ = true;
+            unsetCursor();
+        }
         event->setAccepted(pressed_);
     }
 
-    void mouseMoveEvent(QMouseEvent* event) override { event->setAccepted(pressed_); }
+    void mouseMoveEvent(QMouseEvent* event) override {
+        if (passed_ && event->buttons() == Qt::NoButton) {
+            // The release went elsewhere.
+            take_back();
+        }
+        event->setAccepted(pressed_);
+    }
 
     void mouseReleaseEvent(QMouseEvent* event) override {
         if (!pressed_ || event->button() != Qt::LeftButton) {
+            if (event->buttons() == Qt::NoButton) {
+                take_back();
+            }
             event->ignore();
             return;
         }
@@ -179,8 +201,23 @@ class MarkText : public QWidget {
     }
 
   private:
+    /// Takes the clicks again, or goes away with its text, once the view has had the event.
+    void take_back() {
+        QMetaObject::invokeMethod(
+            this,
+            [this] {
+                passed_ = false;
+                setCursor(Qt::PointingHandCursor);
+                place(rect_, text_);
+            },
+            Qt::QueuedConnection);
+    }
+
+    QRect rect_;
     QString text_;
+    /// The left button went down on the text; a button went down that is the view's.
     bool pressed_ = false;
+    bool passed_ = false;
 };
 
 ImageView::ImageView(ImageSession& session, QWidget* parent) : QWidget(parent), session_(session) {
@@ -1048,7 +1085,7 @@ void ImageView::paintEvent(QPaintEvent* /*event*/) {
     cut_marks_ = {};
     const auto place = qScopeGuard([this] {
         // Not while the view paints: the places are widgets on it.
-        if (cut_marks_ != placed_marks_) {
+        if (cut_marks_ != placed_marks_ || mark_texts_covered()) {
             QMetaObject::invokeMethod(this, &ImageView::place_mark_texts, Qt::QueuedConnection);
         }
     });
@@ -1105,6 +1142,24 @@ void ImageView::paint_mark_text(QPainter& painter, const CutText& shown, const Q
     if (shown.cut()) {
         cut_marks_.at(which) = {QRect(at, shown.size()), text};
     }
+}
+
+bool ImageView::mark_texts_covered() const {
+    // Tools raise what they lay over the view whenever it changes, and the view paints then.
+    bool shown = false;
+    for (const QObject* child : children()) {
+        const auto* widget = qobject_cast<const QWidget*>(child);
+        if (widget == nullptr || widget->isHidden()) {
+            continue;
+        }
+        if (std::find(mark_texts_.begin(), mark_texts_.end(), widget) != mark_texts_.end()) {
+            shown = true;
+        } else if (shown && !widget->isWindow() &&
+                   !widget->testAttribute(Qt::WA_TransparentForMouseEvents)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void ImageView::place_mark_texts() {

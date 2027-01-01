@@ -38,6 +38,7 @@
 #include <QThreadPool>
 #include <QToolButton>
 #include <QWheelEvent>
+#include <QWindow>
 
 #include <chrono>
 #include <filesystem>
@@ -330,6 +331,74 @@ TEST_CASE("step feedback: a message too long for its mark opens whole with a cli
     QSpontaneKeyEvent::setSpontaneous(&wheel);
     QApplication::instance()->notify(message, &wheel);
     CHECK(view.step_mark().state() == StepMark::State::hidden);
+}
+
+TEST_CASE("step feedback: dragging the image from a message that is cut", "[app][step_feedback]") {
+    SessionEnvironment environment;
+    auto window = std::make_unique<ImageWindow>(
+        environment.session(starbench::app::test::linear_image(400, 300, 3)).release());
+    window->resize(420, 340);
+    window->show();
+    REQUIRE(QTest::qWaitForWindowExposed(window.get()));
+    starbench::app::ImageView& view = window->view();
+    view.step_mark().set_timings(quick_timings());
+    view.zoom_by(8.0, QPointF(view.rect().center()));
+    QObject owner;
+    const auto settle = [&] {
+        for (int i = 0; i < 3; ++i) {
+            view.grab();
+            QApplication::processEvents();
+        }
+    };
+    const QString text = QStringLiteral("The program ended with exit code 1. ").repeated(12);
+    const auto fail = [&] {
+        emit window->session().step_started(&owner, QStringLiteral("Denoise is running on CPU"));
+        emit window->session().step_finished(&owner, result(StepResult::Kind::failed, text));
+        settle();
+    };
+    auto* message = view.findChild<QWidget*>(QStringLiteral("step_message"));
+    REQUIRE(message != nullptr);
+    // Through the window, as the system sends them: Qt then finds the widget a button went down
+    // on, and forgets it when that widget is hidden.
+    QWindow* host = window->window()->windowHandle();
+    REQUIRE(host != nullptr);
+    const auto at = [&](QPoint in_view) { return view.mapTo(window->window(), in_view); };
+
+    fail();
+    REQUIRE(message->isVisible());
+    const QPoint start = message->geometry().center();
+    QPointF before = view.origin();
+    QTest::mousePress(host, Qt::MiddleButton, Qt::NoModifier, at(start));
+    settle();
+    CHECK(view.step_mark().state() == StepMark::State::hidden);
+    QTest::mouseMove(host, at(start - QPoint(30, 20)));
+    settle();
+    CHECK(view.origin() != before);
+    QTest::mouseRelease(host, Qt::MiddleButton, Qt::NoModifier, at(start - QPoint(30, 20)));
+    settle();
+    // The drag has ended: nothing stays in front of the image, and moving on moves nothing.
+    CHECK(message->isHidden());
+    CHECK(view.cursor().shape() != Qt::ClosedHandCursor);
+    before = view.origin();
+    QTest::mouseMove(host, at(start + QPoint(40, 30)));
+    settle();
+    CHECK(view.origin() == before);
+
+    // The next message takes clicks again, also below something a tool lays over the view later.
+    fail();
+    REQUIRE(message->isVisible());
+    CHECK(message->cursor().shape() == Qt::PointingHandCursor);
+    QWidget overlay(&view);
+    overlay.setGeometry(view.rect());
+    overlay.show();
+    overlay.raise();
+    settle();
+    CHECK(view.childAt(message->geometry().center()) == message);
+    QTest::mouseClick(host, Qt::LeftButton, Qt::NoModifier, at(message->geometry().center()));
+    auto* popup = message->findChild<TextPopup*>();
+    REQUIRE(popup != nullptr);
+    CHECK(popup->text() == text);
+    popup->close();
 }
 
 TEST_CASE("step feedback: a message over the image opens while a selection tool is active",

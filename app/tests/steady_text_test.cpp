@@ -674,6 +674,18 @@ TEST_CASE("steady text: what a click does to the pointer and the selection", "[a
     CHECK_FALSE(text.cut());
     CHECK(text.show_all_rect().isEmpty());
 
+    // Where a fraction of a pixel is missing there is an ellipsis, and so the whole to open.
+    for (int letters = 1; letters <= 60; ++letters) {
+        const QString tail(letters, QLatin1Char('t'));
+        const QString line = QStringLiteral("An illustration ") + tail;
+        const int width = QFontMetrics(text.font()).horizontalAdvance(line);
+        const starbench::app::CutText shown(QStringLiteral("An illustration\n") + tail, text.font(),
+                                            width, 1);
+        CAPTURE(letters, width);
+        CHECK(shown.cut() ==
+              (QFontMetrics(text.font()).elidedText(line, Qt::ElideRight, width) != line));
+    }
+
     // Copied as it is, with its no-break spaces.
     const QString spaced = QStringLiteral("M\u00a031 ") + overlong_text();
     text.setText(spaced);

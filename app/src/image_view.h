@@ -377,6 +377,8 @@ class ImageView : public QWidget {
                          const QColor& ink, const QString& text, std::size_t which);
     /// Puts the places of clicks where the texts were painted last.
     void place_mark_texts();
+    /// Whether something that takes the mouse lies above a place of clicks that is shown.
+    [[nodiscard]] bool mark_texts_covered() const;
     /// Repaints what the step's mark changed.
     void step_mark_changed();
     void set_scale(double scale, QPointF device_anchor);
