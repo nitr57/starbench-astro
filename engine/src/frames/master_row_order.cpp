@@ -49,6 +49,7 @@ struct Plane {
     /// The sample less the median of its neighbours; NaN without enough finite ones.
     [[nodiscard]] double residual(std::size_t x, std::size_t y) const {
         const double centre = samples[y * width + x];
+        // In rising order.
         std::array<double, 8> values{};
         std::size_t count = 0;
         for (std::ptrdiff_t dy = -step; dy <= step; dy += step) {
@@ -63,14 +64,17 @@ struct Plane {
                 const double value =
                     samples[static_cast<std::size_t>(ny) * width + static_cast<std::size_t>(nx)];
                 if (std::isfinite(value)) {
-                    values[count++] = value;
+                    std::size_t place = count++;
+                    for (; place > 0 && values[place - 1] > value; --place) {
+                        values[place] = values[place - 1];
+                    }
+                    values[place] = value;
                 }
             }
         }
         if (!std::isfinite(centre) || count < fewest_neighbours) {
             return std::numeric_limits<double>::quiet_NaN();
         }
-        std::sort(values.begin(), values.begin() + static_cast<std::ptrdiff_t>(count));
         return centre - 0.5 * (values[(count - 1) / 2] + values[count / 2]);
     }
 };
