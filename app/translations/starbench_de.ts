@@ -16568,6 +16568,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Zeigt die Liste der Prozesse oder blendet sie aus.</translation>
     </message>
     <message>
+        <source>P&amp;rocess Icons</source>
+        <translation>P&amp;rozess-Symbole</translation>
+    </message>
+    <message>
+        <source>Shows the process icons of the workspace as a list, or hides it. The list can float on a second screen.</source>
+        <translation>Zeigt die Prozess-Symbole der Arbeitsfläche als Liste oder blendet sie aus. Die Liste kann auf einem zweiten Bildschirm schweben.</translation>
+    </message>
+    <message>
         <source>&amp;Find Process...</source>
         <translation>Prozess s&amp;uchen...</translation>
     </message>
@@ -17175,6 +17183,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Shows the messages.</source>
         <translation>Zeigt die Meldungen.</translation>
+    </message>
+    <message>
+        <source>Process Icons</source>
+        <translation>Prozess-Symbole</translation>
+    </message>
+    <message>
+        <source>Shows the process icons of the workspace as a list.</source>
+        <translation>Zeigt die Prozess-Symbole der Arbeitsfläche als Liste.</translation>
     </message>
     <message>
         <source>Kept the step as the process icon &quot;%1&quot; on the workspace.</source>
@@ -19252,8 +19268,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>S&amp;tandardanordnung</translation>
     </message>
     <message>
-        <source>Puts the panels and the tool bars back where they are at the first start, shown and unfolded.</source>
-        <translation>Setzt die Bereiche und Werkzeugleisten dorthin zurück, wo sie beim ersten Start sind, sichtbar und aufgeklappt.</translation>
+        <source>Puts the panels and the tool bars back as they are at the first start.</source>
+        <translation>Bringt die Bereiche und Werkzeugleisten in den Zustand des ersten Starts zurück.</translation>
     </message>
     <message>
         <source>Loc&amp;k Arrangement</source>
@@ -22474,6 +22490,37 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Double-click opens it; dragging it onto an image applies it.</source>
         <translation>Doppelklick öffnet es; auf ein Bild gezogen wird es angewendet.</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::ProcessIconPanel</name>
+    <message>
+        <source>Process icons</source>
+        <translation>Prozess-Symbole</translation>
+    </message>
+    <message>
+        <source>Process Icons</source>
+        <translation>Prozess-Symbole</translation>
+    </message>
+    <message>
+        <source>Folds the process icons away.</source>
+        <translation>Klappt die Prozess-Symbole zusammen.</translation>
+    </message>
+    <message>
+        <source>Drag a process here</source>
+        <translation>Prozess hierher ziehen</translation>
+    </message>
+    <message>
+        <source>Drop to add it to the process icons.</source>
+        <translation>Loslassen, um es zu den Prozess-Symbolen hinzuzufügen.</translation>
+    </message>
+    <message>
+        <source>Drop on an image to apply the process icon, on a window of the process to load its settings, or on the workspace to move it there.</source>
+        <translation>Auf einem Bild loslassen, um das Prozess-Symbol anzuwenden, auf einem Fenster des Prozesses, um die Einstellungen zu laden, oder auf der Arbeitsfläche, um es dorthin zu verschieben.</translation>
+    </message>
+    <message>
+        <source>Drop on an image to apply the %1 process icons in their order, or on the workspace to move them there.</source>
+        <translation>Auf einem Bild loslassen, um die %1 Prozess-Symbole in ihrer Reihenfolge anzuwenden, oder auf der Arbeitsfläche, um sie dorthin zu verschieben.</translation>
     </message>
 </context>
 <context>

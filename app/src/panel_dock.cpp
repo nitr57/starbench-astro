@@ -669,8 +669,7 @@ PanelArrangement::PanelArrangement(QMainWindow& window, QSettings& store)
 
     default_action_ = new QAction(tr("&Default Arrangement"), this);
     default_action_->setObjectName(QStringLiteral("default_arrangement"));
-    default_tip_ = tr("Puts the panels and the tool bars back where they are at the first start, "
-                      "shown and unfolded.");
+    default_tip_ = tr("Puts the panels and the tool bars back as they are at the first start.");
     default_action_->setStatusTip(default_tip_);
     connect(default_action_, &QAction::triggered, this, &PanelArrangement::restore_default);
 
@@ -755,9 +754,9 @@ bool PanelArrangement::on_separator(QPoint point) const {
 }
 
 void PanelArrangement::add(PanelDock& dock, Qt::DockWidgetArea area, QSize size,
-                           PanelDock* below_of) {
+                           PanelDock* below_of, bool hidden) {
     docks_.push_back(&dock);
-    defaults_.push_back({&dock, area, size, below_of});
+    defaults_.push_back({&dock, area, size, below_of, hidden});
     dock.set_home(area);
     if (below_of != nullptr) {
         window_.addDockWidget(area, &dock);
@@ -772,16 +771,50 @@ void PanelArrangement::add(PanelDock& dock, Qt::DockWidgetArea area, QSize size,
     if (locked_) {
         dock.setFeatures(QDockWidget::DockWidgetClosable);
     }
+    if (hidden) {
+        dock.hide();
+    }
+}
+
+bool PanelArrangement::below_by_default(const PanelDock& dock, const PanelDock& other) const {
+    const PanelDock* at = &dock;
+    while (at != nullptr && at != &other) {
+        const auto entry = std::find_if(defaults_.begin(), defaults_.end(),
+                                        [&](const Default& each) { return each.dock == at; });
+        at = entry != defaults_.end() ? entry->below_of : nullptr;
+    }
+    return at == &other && &dock != &other;
 }
 
 void PanelArrangement::add_above(PanelDock& dock, PanelDock& below, QSize size) {
     const auto area = below.home();
-    const auto column = docked_at(area);
+    // The panels that are still where they are by default, below the original one, do not make
+    // the column one the user arranged; a hidden one shows nowhere.
+    std::vector<PanelDock*> under;
+    for (const Default& entry : defaults_) {
+        PanelDock* each = entry.dock;
+        if (below_by_default(*each, below) && !each->isFloating() &&
+            window_.dockWidgetArea(each) == area && window_.tabifiedDockWidgets(each).empty() &&
+            (each->isHidden() || each->y() > below.y())) {
+            under.push_back(each);
+        }
+    }
+    auto column = docked_at(area);
+    std::erase_if(column, [&under](PanelDock* each) {
+        return std::find(under.begin(), under.end(), each) != under.end();
+    });
     add(dock, area, size);
     // A user may already have moved, hidden or tabbed the original panel.
     if (column.size() == 1 && column.front() == &below &&
         window_.tabifiedDockWidgets(&below).empty()) {
+        // This takes the original panel out of the column and puts it directly below the new
+        // one, so those below it go below it again.
         window_.splitDockWidget(&dock, &below, Qt::Vertical);
+        PanelDock* above = &below;
+        for (PanelDock* each : under) {
+            window_.splitDockWidget(above, each, Qt::Vertical);
+            above = each;
+        }
     }
 
     // Default Arrangement places the head first and splits the column below it.
@@ -864,6 +897,31 @@ void PanelArrangement::show_panel(PanelDock& dock, bool shown) {
     dock.show();
     dock.raise();
     dock.set_folded(false);
+    // Its edge may have been folded while the panel was hidden: it unfolds too. Otherwise the
+    // panels there keep the sizes they have.
+    const Qt::DockWidgetArea area = window_.dockWidgetArea(&dock);
+    const std::vector<PanelDock*> together = docked_at(area);
+    const auto folded = std::find_if(together.begin(), together.end(),
+                                     [](const PanelDock* each) { return each->folded(); });
+    if (dock.isFloating() || folded == together.end()) {
+        return;
+    }
+    // The edge gets back the width the folded panels had, not the one of this panel, which was
+    // not there when the user set it.
+    const QSize had = (*folded)->unfolded_size();
+    const QSize own = dock.unfolded_size();
+    const bool side = area == Qt::LeftDockWidgetArea || area == Qt::RightDockWidgetArea;
+    dock.set_unfolded_size(side ? QSize(had.width(), own.height())
+                                : QSize(own.width(), had.height()));
+    fold_with(dock);
+}
+
+void PanelArrangement::hide_hidden_by_default() {
+    for (const Default& entry : defaults_) {
+        if (entry.hidden) {
+            entry.dock->hide();
+        }
+    }
 }
 
 std::vector<PanelDock*> PanelArrangement::docked_at(Qt::DockWidgetArea area) const {
@@ -939,7 +997,10 @@ void PanelArrangement::restore_default() {
         if (entry.below_of != nullptr) {
             window_.splitDockWidget(entry.below_of, entry.dock, Qt::Vertical);
         }
-        entry.dock->show();
+        // Taken out of the window, a panel is hidden.
+        if (!entry.hidden) {
+            entry.dock->show();
+        }
     }
     folding_ = was_folding;
     // The default sizes: the widths at the sides, the heights at the top and bottom.
@@ -1136,6 +1197,9 @@ void PanelArrangement::place_new(PanelDock& dock) {
         window_.splitDockWidget(above, &dock, Qt::Vertical);
     }
     dock.set_unfolded_size(entry->size);
+    if (entry->hidden) {
+        return;
+    }
     dock.show();
     // The panels of an edge fold together: as the others there are.
     const std::vector<PanelDock*> together = docked_at(entry->area);

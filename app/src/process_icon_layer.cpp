@@ -63,6 +63,18 @@ QString hint_suffix(const ProcessIcon& icon) {
 
 } // namespace
 
+QString process_icon_tip(const ProcessIcon& icon) {
+    // As plain text: an expression may hold "<", which a tooltip would take for markup.
+    return QStringLiteral("<p style='white-space:pre'>") +
+           (process_icon_description(icon) + QLatin1Char('\n') + hint_suffix(icon))
+               .toHtmlEscaped() +
+           QStringLiteral("</p>");
+}
+
+QString process_icon_explanation(const ProcessIcon& icon) {
+    return process_icon_summary(icon) + QLatin1Char(' ') + hint_suffix(icon);
+}
+
 ProcessIconLayer::ProcessIconLayer(ProcessIcons& icons, QWidget& workspace)
     : QWidget(&workspace), icons_(icons), workspace_(workspace) {
     setObjectName(QStringLiteral("process_icon_layer"));
@@ -228,6 +240,20 @@ QFontMetrics draw_chip(QPainter& painter, const QRectF& tile, const ChipTexts& i
     return label_metrics;
 }
 
+/// A number in a badge at the upper right corner of a tile, its middle on the line at middle_y.
+void draw_badge(QPainter& painter, double right, double middle_y, const QFontMetrics& metrics,
+                int number) {
+    const QString text = QString::number(number);
+    const double size = metrics.height();
+    const double width = std::max(size, metrics.horizontalAdvance(text) + 8.0);
+    const QRectF badge(right - width, middle_y - size / 2.0, width, size);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(accent_colour());
+    painter.drawRoundedRect(badge, size / 2.0, size / 2.0);
+    painter.setPen(on_accent_colour());
+    painter.drawText(badge, Qt::AlignCenter, text);
+}
+
 /// The icon with its defaults that data dragged from the tool panel makes on the workspace: of
 /// the process it names, or of the command if it keeps its settings as icons; nothing for
 /// other data.
@@ -247,7 +273,7 @@ std::optional<ProcessIcon> default_icon(const QMimeData& mime) {
     return std::nullopt;
 }
 
-QPixmap chip_picture(const ChipTexts& texts, const QFont& font, qreal ratio) {
+QPixmap chip_picture(const ChipTexts& texts, const QFont& font, qreal ratio, int count = 1) {
     const QSize size = ProcessIcons::icon_size;
     QPixmap pixmap(size * ratio);
     pixmap.setDevicePixelRatio(ratio);
@@ -255,16 +281,20 @@ QPixmap chip_picture(const ChipTexts& texts, const QFont& font, qreal ratio) {
     {
         QPainter painter(&pixmap);
         painter.setRenderHint(QPainter::Antialiasing, true);
-        draw_chip(painter, QRectF(QPointF(0.0, 0.0), QSizeF(size)).adjusted(1.0, 1.0, -1.0, -1.0),
-                  texts, control_colour(), quiet_border_colour(), 1.0, font, true);
+        const QRectF tile = QRectF(QPointF(0.0, 0.0), QSizeF(size)).adjusted(1.0, 1.0, -1.0, -1.0);
+        const QFontMetrics metrics = draw_chip(painter, tile, texts, control_colour(),
+                                               quiet_border_colour(), 1.0, font, true);
+        if (count > 1) {
+            draw_badge(painter, tile.right() - 3.0, tile.center().y(), metrics, count);
+        }
     }
     return pixmap;
 }
 
 } // namespace
 
-QPixmap process_icon_picture(const ProcessIcon& icon, const QFont& font, qreal ratio) {
-    return chip_picture(texts_of(icon), font, ratio);
+QPixmap process_icon_picture(const ProcessIcon& icon, const QFont& font, qreal ratio, int count) {
+    return chip_picture(texts_of(icon), font, ratio, count);
 }
 
 QPixmap process_chip_picture(std::string_view identifier, const QString& label, const QFont& font,
@@ -299,16 +329,7 @@ void ProcessIconLayer::paint_icon(QPainter& painter, const ProcessIcons::Entry& 
 
     if (order > 0) {
         // The place in the order of "Apply selected in order".
-        const QString number = QString::number(order);
-        const double size = label_metrics.height();
-        const double badge_width = std::max(size, label_metrics.horizontalAdvance(number) + 8.0);
-        const QRectF badge(tile.right() - badge_width + 4.0, tile.top() - size / 2.0, badge_width,
-                           size);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(accent_colour());
-        painter.drawRoundedRect(badge, size / 2.0, size / 2.0);
-        painter.setPen(on_accent_colour());
-        painter.drawText(badge, Qt::AlignCenter, number);
+        draw_badge(painter, tile.right() + 4.0, tile.top(), label_metrics, order);
     }
     if (current_ == entry.id && hasFocus()) {
         // The keyboard focus: a dashed ring in the focus colour around the chip.
@@ -386,9 +407,7 @@ void ProcessIconLayer::mouseMoveEvent(QMouseEvent* event) {
         hovered_ = id;
         update();
         const ProcessIcons::Entry* entry = id ? icons_.find(*id) : nullptr;
-        emit hint_changed(entry != nullptr ? process_icon_summary(entry->icon) + QLatin1Char(' ') +
-                                                 hint_suffix(entry->icon)
-                                           : QString());
+        emit hint_changed(entry != nullptr ? process_icon_explanation(entry->icon) : QString());
     }
 }
 
@@ -527,9 +546,19 @@ bool ProcessIconLayer::accepts(const QMimeData& mime) {
     });
 }
 
-bool ProcessIconLayer::drop(const QMimeData& mime, QPoint point, bool from_here, QPoint offset) {
+bool ProcessIconLayer::drop(const QMimeData& mime, std::optional<QPoint> point, bool from_here,
+                            QPoint offset) {
     const QString icon_type = QString::fromLatin1(process_icon_mime_type);
-    if (from_here && !dragged_.empty() && mime.hasFormat(icon_type)) {
+    const QPoint middle(ProcessIcons::icon_size.width() / 2, ProcessIcons::icon_size.height() / 2);
+    if (!dragged_.empty() && mime.hasFormat(icon_type)) {
+        if (!from_here) {
+            // From the panel of the icons, where the pointer was over a row.
+            const ProcessIcons::Entry* held = icons_.find(held_);
+            if (!point || held == nullptr) {
+                return false;
+            }
+            offset = *point - middle - icons_.shown_position(*held);
+        }
         std::vector<std::pair<ProcessIcons::Id, QPoint>> positions;
         for (const ProcessIcons::Id id : dragged_) {
             if (const ProcessIcons::Entry* entry = icons_.find(id)) {
@@ -553,10 +582,13 @@ bool ProcessIconLayer::drop(const QMimeData& mime, QPoint point, bool from_here,
                                 : *icon.position;
             }
         }
-        const QPoint corner = point - QPoint(ProcessIcons::icon_size.width() / 2,
-                                             ProcessIcons::icon_size.height() / 2);
         int index = 0;
         for (ProcessIcon& icon : reading.icons) {
+            if (!point) {
+                icon.position.reset();
+                continue;
+            }
+            const QPoint corner = *point - middle;
             icon.position = icon.position && origin ? corner + (*icon.position - *origin)
                                                     : corner + QPoint(16, 16) * index;
             ++index;
@@ -572,8 +604,9 @@ bool ProcessIconLayer::drop(const QMimeData& mime, QPoint point, bool from_here,
             return false;
         }
         ProcessIcon icon = std::move(*made);
-        icon.position = point - QPoint(ProcessIcons::icon_size.width() / 2,
-                                       ProcessIcons::icon_size.height() / 2);
+        if (point) {
+            icon.position = *point - middle;
+        }
         const ProcessIcons::Id id = icons_.add(std::move(icon));
         const std::vector<ProcessIcons::Id> one{id};
         icons_.set_selection(one);
@@ -598,7 +631,7 @@ bool ProcessIconLayer::drop(const QMimeData& mime, QPoint point, bool from_here,
 
 void ProcessIconLayer::dragEnterEvent(QDragEnterEvent* event) {
     if (accepts(*event->mimeData())) {
-        event->setDropAction(event->source() == this ? Qt::MoveAction : Qt::CopyAction);
+        event->setDropAction(dragging() ? Qt::MoveAction : Qt::CopyAction);
         event->accept();
     } else {
         event->ignore();
@@ -607,7 +640,7 @@ void ProcessIconLayer::dragEnterEvent(QDragEnterEvent* event) {
 
 void ProcessIconLayer::dragMoveEvent(QDragMoveEvent* event) {
     if (accepts(*event->mimeData())) {
-        event->setDropAction(event->source() == this ? Qt::MoveAction : Qt::CopyAction);
+        event->setDropAction(dragging() ? Qt::MoveAction : Qt::CopyAction);
         event->accept();
     } else {
         event->ignore();
@@ -618,7 +651,7 @@ void ProcessIconLayer::dropEvent(QDropEvent* event) {
     const bool from_here = event->source() == this;
     const QPoint point = event->position().toPoint();
     if (drop(*event->mimeData(), point, from_here, point - drag_start_)) {
-        event->setDropAction(from_here ? Qt::MoveAction : Qt::CopyAction);
+        event->setDropAction(dragging() ? Qt::MoveAction : Qt::CopyAction);
         event->accept();
     } else {
         event->ignore();
@@ -635,11 +668,7 @@ void ProcessIconLayer::move_current(int dx, int dy) {
     const ProcessIcons::Entry* from = current_ ? icons_.find(*current_) : nullptr;
     std::optional<ProcessIcons::Id> best;
     if (from == nullptr) {
-        std::vector<ProcessIcons::Id> all;
-        for (const auto& entry : entries) {
-            all.push_back(entry.id);
-        }
-        best = icons_.in_reading_order(all).front();
+        best = icons_.in_reading_order().front();
     } else {
         // The nearest icon in the direction, preferring those straight ahead.
         const QPointF centre = QRectF(icons_.shown_rect(*from)).center();
@@ -781,11 +810,7 @@ void ProcessIconLayer::contextMenuEvent(QContextMenuEvent* event) {
 
 void ProcessIconLayer::focusInEvent(QFocusEvent* event) {
     if (!current_ && !icons_.entries().empty()) {
-        std::vector<ProcessIcons::Id> all;
-        for (const auto& entry : icons_.entries()) {
-            all.push_back(entry.id);
-        }
-        current_ = icons_.in_reading_order(all).front();
+        current_ = icons_.in_reading_order().front();
     }
     update();
     QWidget::focusInEvent(event);
@@ -832,6 +857,9 @@ void ProcessIconLayer::finish_rename(bool keep) {
     QLineEdit* field = rename_field_;
     rename_field_ = nullptr;
     const QString text = field->text();
+    // A click elsewhere in the window, such as in the panel of the icons, ends the renaming and
+    // keeps the focus it took. When another window became the active one, the focus waits here.
+    const bool had_focus = window()->focusWidget() == field;
     field->removeEventFilter(this);
     field->disconnect(this);
     field->hide();
@@ -840,7 +868,9 @@ void ProcessIconLayer::finish_rename(bool keep) {
         // An empty name is refused; the icon keeps its name.
         icons_.rename(id, text);
     }
-    setFocus(Qt::OtherFocusReason);
+    if (had_focus) {
+        setFocus(Qt::OtherFocusReason);
+    }
     update();
 }
 
@@ -858,13 +888,8 @@ bool ProcessIconLayer::event(QEvent* event) {
         const auto* help = static_cast<QHelpEvent*>(event);
         if (const auto id = icon_at(help->pos())) {
             const ProcessIcons::Entry* entry = icons_.find(*id);
-            // As plain text: an expression may hold "<", which a tooltip would take for markup.
-            const QString text = process_icon_description(entry->icon) + QStringLiteral("\n") +
-                                 hint_suffix(entry->icon);
-            QToolTip::showText(help->globalPos(),
-                               QStringLiteral("<p style='white-space:pre'>") +
-                                   text.toHtmlEscaped() + QStringLiteral("</p>"),
-                               this, icons_.shown_rect(*entry));
+            QToolTip::showText(help->globalPos(), process_icon_tip(entry->icon), this,
+                               icons_.shown_rect(*entry));
         } else {
             QToolTip::hideText();
             event->ignore();

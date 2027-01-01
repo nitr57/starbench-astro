@@ -1007,10 +1007,10 @@ told by its size and ring, so the accent is kept there.
   the pointer shows it, and the status line says why; letting go there anyway says it once more,
   in the status line and the console ("Not dropped: ..."), so that a refusal is never silent.
   Dragging does not change the active image.
-- The panels around the workspace (the tool panel, the history, the layers, the histogram, the
-  console) are moved by their headers: to another edge of the main window, onto another panel to
-  share its place as tabs, or out of the window, where a panel floats as a window of its own, also
-  on another screen.
+- The panels around the workspace (the tool panel, the process icons, the history, the layers, the
+  histogram, the console) are moved by their headers: to another edge of the main window, onto
+  another panel to share its place as tabs, or out of the window, where a panel floats as a window
+  of its own, also on another screen.
   The header is the panel's only title bar, docked or floating, so that every panel looks the same
   wherever it is. Moving and folding do not get in each other's way: a click folds, a drag moves.
   What can be dragged shows it: a grip at the right end of the header and an open hand as the
@@ -1279,6 +1279,11 @@ told by its size and ring, so the accent is kept there.
 - The side panels give their space to their lists; what they explain about a row is said in its
   tooltip, not in a box below them. A message of a panel (an operation that failed) takes its
   room from the list, above the buttons, which stay where they are.
+- The process icons have a panel too (German: "Prozess-Symbole"), a list of the icons that lie on
+  the workspace, for when windows cover it or for a second screen. Hidden until View › Process Icons
+  shows it, also after Default Arrangement, since it repeats what the workspace shows; then below
+  the tool panel. Selection, names and order are one in both places. A row gives the process quiet
+  at its right where the name does not say it, and its number while several are selected.
 - At the right the layers panel lies above the history, by default and after Default Arrangement;
   an arrangement the user made is kept. The layers header gives at its right, quiet, the number of
   layers and the memory they take ("4 · 1.25 GB"); the history header the image's name. Directly

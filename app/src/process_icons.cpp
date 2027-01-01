@@ -91,7 +91,12 @@ ProcessIcons::Entry* ProcessIcons::find_mutable(Id id) {
 
 void ProcessIcons::set_area(QSize area) {
     if (area.isValid() && area != area_) {
+        const std::vector<Id> before = in_reading_order();
         area_ = area;
+        // Nothing to store: the positions of the icons stay.
+        if (in_reading_order() != before) {
+            emit changed();
+        }
     }
 }
 
@@ -274,12 +279,16 @@ std::vector<ProcessIcons::Id> ProcessIcons::in_reading_order(std::span<const Id>
     return ordered;
 }
 
-void ProcessIcons::arrange() {
+std::vector<ProcessIcons::Id> ProcessIcons::in_reading_order() const {
     std::vector<Id> all;
     for (const Entry& entry : entries_) {
         all.push_back(entry.id);
     }
-    const std::vector<Id> ordered = in_reading_order(all);
+    return in_reading_order(all);
+}
+
+void ProcessIcons::arrange() {
+    const std::vector<Id> ordered = in_reading_order();
     const auto count_of = [](const std::vector<std::vector<QPoint>>& rows) {
         std::size_t count = 0;
         for (const auto& row : rows) {

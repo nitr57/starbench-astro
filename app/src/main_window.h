@@ -106,6 +106,7 @@ class McpServer;
 class MinimisedWindows;
 class PanelArrangement;
 class PlateSolveCommand;
+class ProcessIconPanel;
 class ProcessIconWorkspace;
 class PipelineWindow;
 class RecentImages;
@@ -450,6 +451,8 @@ class MainWindow : public QMainWindow {
     [[nodiscard]] LayersPanel& layers_panel() const noexcept { return *layers_; }
     /// The histogram panel below the history panel, which follows the active image.
     [[nodiscard]] HistogramPanel& histogram_panel() const noexcept { return *histogram_; }
+    /// The list of the process icons, hidden at first.
+    [[nodiscard]] ProcessIconPanel& process_icon_panel() const noexcept { return *icon_panel_; }
     /// The drops of an image's name tab on other image windows, and View > Match View of.
     [[nodiscard]] ImageDrops& image_drops() const noexcept { return *image_drops_; }
     /// The images compared with each other, and View › Compare Images.
@@ -705,6 +708,7 @@ class MainWindow : public QMainWindow {
     LayersPanel* layers_ = nullptr;
     LearningPanel* learning_ = nullptr;
     HistogramPanel* histogram_ = nullptr;
+    ProcessIconPanel* icon_panel_ = nullptr;
     ToolPanel* tool_panel_ = nullptr;
     ScriptLibrary* scripts_ = nullptr;
     ChannelCommands* channel_commands_ = nullptr;

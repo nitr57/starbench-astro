@@ -40,8 +40,6 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDoubleSpinBox>
-#include <QDragEnterEvent>
-#include <QDropEvent>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -77,6 +75,7 @@ using starbench::app::ProcessIcons;
 using starbench::app::ProcessIconWorkspace;
 using starbench::app::read_process_icons;
 using starbench::app::write_process_icons;
+using starbench::app::test::drag_and_drop;
 using starbench::app::test::process;
 using starbench::app::test::TestSettings;
 using starbench::app::test::wait_until;
@@ -106,27 +105,6 @@ ProcessIcon changed_icon() {
     icon.name = QStringLiteral("Orion at 1000 mm");
     icon.position = QPoint(30, 40);
     return icon;
-}
-
-/// Drags the data over the widget and drops it there, as Qt delivers a drag and drop; returns
-/// whether the drop was accepted.
-bool drag_and_drop(QWidget& target, const QMimeData& data, QPoint point = {10, 10}) {
-    QDragEnterEvent enter(point, Qt::CopyAction | Qt::MoveAction, &data, Qt::LeftButton,
-                          Qt::NoModifier);
-    QApplication::sendEvent(&target, &enter);
-    if (!enter.isAccepted()) {
-        return false;
-    }
-    QDragMoveEvent move(point, Qt::CopyAction | Qt::MoveAction, &data, Qt::LeftButton,
-                        Qt::NoModifier);
-    QApplication::sendEvent(&target, &move);
-    if (!move.isAccepted()) {
-        return false;
-    }
-    QDropEvent drop(QPointF(point), Qt::CopyAction | Qt::MoveAction, &data, Qt::LeftButton,
-                    Qt::NoModifier);
-    QApplication::sendEvent(&target, &drop);
-    return drop.isAccepted();
 }
 
 /// A main window with two images open: the synthetic field of plate_solve_test.cpp (RA 150, Dec

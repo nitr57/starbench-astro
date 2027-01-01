@@ -62,6 +62,7 @@
 #include "process_catalogue.h"
 #include "process_icon_handle.h"
 #include "process_icon_layer.h"
+#include "process_icon_panel.h"
 #include "process_icon_workspace.h"
 #include "process_symbols.h"
 #include "process_window.h"
@@ -886,6 +887,11 @@ void MainWindow::build_menus() {
                                        tr("&Tool Panel"), QStringLiteral("show_tool_panel"),
                                        QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_T),
                                        tr("Shows the list of processes, or hides it.")));
+    view->addAction(panels.view_action(
+        *panels.dock(QStringLiteral("process_icon_dock")), tr("P&rocess Icons"),
+        QStringLiteral("show_process_icon_panel"), QKeySequence(),
+        tr("Shows the process icons of the workspace as a list, or hides it. The list can float "
+           "on a second screen.")));
     const auto workflows = [this] {
         auto* panel = findChild<WorkflowPanel*>();
         if (!panel)
@@ -4211,6 +4217,7 @@ void MainWindow::add_panels() {
     history_ = new HistoryPanel(this);
     layers_ = new LayersPanel(this);
     histogram_ = new HistogramPanel(settings_.store(), this);
+    icon_panel_ = new ProcessIconPanel(*icons_, this);
     arrangement_ = new PanelArrangement(*this, settings_.store());
     // Each panel in a dock widget with its header as the title bar; the dock widget shows the
     // panel folded when the panel says it is.
@@ -4231,6 +4238,7 @@ void MainWindow::add_panels() {
     const QSize layers_size(240, 380);
     const QSize histogram_size(240, 170);
     const QSize console_size(600, 110);
+    const QSize icons_size = icon_panel_->sizeHint();
     PanelDock* tools =
         dock(tool_panel_, tr("Processes"), QStringLiteral("tool_panel_dock"), tools_size);
     PanelDock* history =
@@ -4240,12 +4248,17 @@ void MainWindow::add_panels() {
         dock(histogram_, tr("Histogram"), QStringLiteral("histogram_dock"), histogram_size);
     PanelDock* console =
         dock(console_, tr("Console"), QStringLiteral("console_dock"), console_size);
+    PanelDock* icons =
+        dock(icon_panel_, tr("Process Icons"), QStringLiteral("process_icon_dock"), icons_size);
     tools->strip().setToolTip(tr("Shows the tool panel with the list of processes."));
     history->strip().setToolTip(tr("Shows the history of the active image."));
     layers->strip().setToolTip(tr("Shows the layers of the active image."));
     histogram->strip().setToolTip(tr("Shows the histogram of the active image."));
     console->strip().setToolTip(tr("Shows the messages."));
+    icons->strip().setToolTip(tr("Shows the process icons of the workspace as a list."));
     arrangement_->add(*tools, Qt::LeftDockWidgetArea, tools_size);
+    // The icons are on the workspace already: their list is for those who ask for it.
+    arrangement_->add(*icons, Qt::LeftDockWidgetArea, icons_size, tools, true);
     // The layers above the history; an arrangement stored with the history above keeps it, since
     // the stored arrangement says where each panel is.
     arrangement_->add(*layers, Qt::RightDockWidgetArea, layers_size);
@@ -4258,6 +4271,8 @@ void MainWindow::add_panels() {
         layers_->set_session(window != nullptr ? &window->session() : nullptr);
         histogram_->set_session(window != nullptr ? &window->session() : nullptr);
     });
+    connect(icon_panel_, &ProcessIconPanel::explanation_changed, this,
+            [this](const QString& text) { status_line_->set_explanation(icon_panel_, text); });
     // New Layer from Another Image lists the other open images; MainWindow::update_actions keeps
     // its state with them as they open, change and close.
     layers_->actions().set_open_images([this] { return image_windows(); });

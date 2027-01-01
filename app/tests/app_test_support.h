@@ -32,6 +32,7 @@
 #include <string_view>
 #include <vector>
 
+class QMimeData;
 class QWidget;
 
 namespace starbench::app {
@@ -237,6 +238,11 @@ struct FileRequests {
 /// the room between its top and the lower edge of its room (the workspace while the workspace
 /// holds it, its screen while it floats) as far as the contents give way.
 int fitted_height(FloatingProcessWindow& floating);
+
+/// Drags the data over the widget and drops it there, as Qt delivers a drag and drop; returns the
+/// action of the drop, or nothing if the widget did not take it.
+std::optional<Qt::DropAction> drag_and_drop(QWidget& target, const QMimeData& data,
+                                            QPoint point = {10, 10});
 
 /// Where the lower edge of a widget lies on the desktop, below it.
 int bottom_on_desktop(const QWidget& widget);

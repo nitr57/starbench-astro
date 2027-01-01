@@ -46,6 +46,7 @@
 #include <QPointer>
 #include <QString>
 
+#include <functional>
 #include <vector>
 
 class QAction;
@@ -95,6 +96,9 @@ class ProcessIconWorkspace : public QObject {
     /// says so in the status bar.
     ProcessIcons::Id keep(ProcessIcon icon);
 
+    /// What a double-click on the icon does: opens its window (open_window), or applies it to the
+    /// active image at once if its process has no parameters to show in one.
+    void activate(ProcessIcons::Id id);
     /// Opens the window of the icon: a process window with its process and parameters, or the
     /// window of its command with its settings (open_command). Returns the window, or null.
     QWidget* open_window(ProcessIcons::Id id);
@@ -131,8 +135,10 @@ class ProcessIconWorkspace : public QObject {
     void watch_floating(FloatingProcessWindow& window);
 
     /// The context menu for the icons (in this order), or for the background if ids is empty.
-    /// The caller owns it.
-    [[nodiscard]] QMenu* context_menu(const std::vector<ProcessIcons::Id>& ids);
+    /// rename_icon starts renaming an icon where the menu was opened: on the workspace if it is
+    /// not given. The caller owns the menu.
+    [[nodiscard]] QMenu* context_menu(const std::vector<ProcessIcons::Id>& ids,
+                                      std::function<void(ProcessIcons::Id)> rename_icon = {});
 
     /// Asks for a file and saves the icons to it: the selected ones, or all if none is selected
     /// or all is set. Before a file of a newer format version is replaced it asks once more,

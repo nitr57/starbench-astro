@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The arrangement of the main window: its panels (the tool panel, the history, the layers, the
-// histogram and the console) as dock widgets, and its tool bars.
+// The arrangement of the main window: its panels (the tool panel, the process icons, the history,
+// the layers, the histogram and the console) as dock widgets, and its tool bars.
 //
 // Every panel lies in a dock widget (PanelDock) whose title bar is the panel's own header
 // (PanelHeader), so that docked panels look as before: no title bars of the system, one kind of
@@ -48,7 +48,8 @@
 //
 // The View menu has a submenu with an entry per tool bar (tool_bars_menu), checked while the bar
 // is shown; choosing it shows or hides the bar, which keeps its place for when it is shown again.
-// The View menu's Default Arrangement puts the panels and the tool bars back and shows them.
+// The View menu's Default Arrangement puts the panels and the tool bars back as they are at the
+// first start.
 //
 // Locking. View › Lock Arrangement (lock_action) holds the panels and the tool bars where they are
 // and at their sizes, so that a drag does not move them by accident; it is one state of
@@ -87,7 +88,8 @@
 // were folded are taken from the settings all the same. A floating panel or bar that would lie on
 // no screen any more is moved onto the screen of the main window. A panel that a stored
 // arrangement does not name, since the program gained it after the arrangement was stored, is
-// shown at its default place, folded as the panels at that edge are, and the others keep theirs.
+// shown at its default place, folded as the panels at that edge are, and the others keep theirs;
+// one that is hidden by default (the process icons) stays hidden.
 
 #pragma once
 
@@ -283,8 +285,9 @@ class PanelArrangement : public QObject {
     /// Adds a panel at its default edge, after those added there before; below_of puts it
     /// below that panel in the same column. size is its default size: the width counts at a
     /// side (for a column, that of its first panel), the height at the top and bottom and in a
-    /// column.
-    void add(PanelDock& dock, Qt::DockWidgetArea area, QSize size, PanelDock* below_of = nullptr);
+    /// column. A panel that is hidden by default is not shown until the View menu shows it.
+    void add(PanelDock& dock, Qt::DockWidgetArea area, QSize size, PanelDock* below_of = nullptr,
+             bool hidden = false);
     /// Add a panel at the head of a side column without moving a customised group of docks.
     void add_above(PanelDock& dock, PanelDock& below, QSize size);
     /// The tool bars, which may move each on its own, in their order at the top, and the bar of
@@ -321,14 +324,18 @@ class PanelArrangement : public QObject {
     [[nodiscard]] static QString locked_tip();
 
     /// Puts every panel and tool bar where the default arrangement has them, shown and unfolded,
-    /// at their default sizes.
+    /// at their default sizes; the panels that are hidden by default are hidden.
     void restore_default();
+    /// Hides the panels that are hidden by default: before a state of the main window is restored
+    /// that may not name them (MainWindow::open_workspace).
+    void hide_hidden_by_default();
     /// Docks the panel at the edge, after the panels there.
     void move_to(PanelDock& dock, Qt::DockWidgetArea area);
     /// Docks the tool bar at the edge, after the bars there and at the top before the options
     /// (Qt::NoToolBarArea floats it), and shows it.
     void move_tool_bar(QToolBar& bar, Qt::ToolBarArea area);
     /// Shows the panel unfolded and in front of the panels it shares a place with, or hides it.
+    /// The panels folded at its edge unfold with it.
     void show_panel(PanelDock& dock, bool shown);
 
     /// Stores the arrangement in the settings, with the place, size and state of the main
@@ -338,9 +345,9 @@ class PanelArrangement : public QObject {
     /// would lie on none), then the arrangement; without a stored arrangement, or with one that
     /// cannot be used, the default arrangement stays (with the panels folded that were stored
     /// folded) and false is returned. A panel that the stored arrangement does not name, since
-    /// it came after the arrangement was stored, is shown at its default place and the others
-    /// keep theirs. The lock comes back as it was stored, off where nothing of it was. Called
-    /// before the main window is shown.
+    /// it came after the arrangement was stored, is shown at its default place (unless it is
+    /// hidden by default) and the others keep theirs. The lock comes back as it was stored, off
+    /// where nothing of it was. Called before the main window is shown.
     bool restore();
 
   signals:
@@ -377,9 +384,10 @@ class PanelArrangement : public QObject {
     void fold_stored(const QStringList& folded);
     /// Moves floating panels and bars that lie on no screen onto the main window's screen.
     void bring_onto_screen();
-    /// Shows a panel that a restored arrangement did not name at its default place, as far as
-    /// the arrangement allows: below the panel it lies below by default if that one is docked
-    /// at the same edge, otherwise after the panels at its edge; folded as they are.
+    /// Puts a panel that a restored arrangement did not name at its default place, and shows it
+    /// unless it is hidden by default, as far as the arrangement allows: below the panel it lies
+    /// below by default if that one is docked at the same edge, otherwise after the panels at its
+    /// edge; folded as they are.
     void place_new(PanelDock& dock);
 
     struct Default {
@@ -387,7 +395,10 @@ class PanelArrangement : public QObject {
         Qt::DockWidgetArea area;
         QSize size;
         PanelDock* below_of;
+        bool hidden;
     };
+    /// Whether the panel lies below the other one by default, directly or further down.
+    [[nodiscard]] bool below_by_default(const PanelDock& dock, const PanelDock& other) const;
 
     QMainWindow& window_;
     QSettings& store_;

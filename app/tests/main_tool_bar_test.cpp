@@ -445,10 +445,13 @@ TEST_CASE("main tool bar: the View menu switches the buttons, and the next windo
         CHECK(entries.indexOf(entry) + 1 ==
               entries.indexOf(window.arrangement().tool_bars_menu()->menuAction()));
         auto* tools = window.findChild<QAction*>(QStringLiteral("show_tool_panel"));
+        auto* icons = window.findChild<QAction*>(QStringLiteral("show_process_icon_panel"));
         auto* workflows = window.findChild<QAction*>(QStringLiteral("show_workflows"));
         REQUIRE(entries.contains(tools));
+        REQUIRE(entries.contains(icons));
         REQUIRE(entries.contains(workflows));
-        CHECK(entries.indexOf(tools) + 1 == entries.indexOf(workflows));
+        CHECK(entries.indexOf(tools) + 1 == entries.indexOf(icons));
+        CHECK(entries.indexOf(icons) + 1 == entries.indexOf(workflows));
         CHECK(entries.indexOf(workflows) + 1 == entries.indexOf(entry));
         // Switched off by the entry, and stored.
         entry->trigger();

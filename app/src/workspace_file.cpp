@@ -521,6 +521,8 @@ QString MainWindow::open_workspace(const QString& path, bool replace) {
     workspace_identity_ = identity;
     workspace_newer_icons_ = state->newer_icons;
     arrangement_->set_locked(false);
+    // A workspace saved before there was the panel of the process icons does not name it.
+    arrangement_->hide_hidden_by_default();
     restoreState(state->panels);
     for (auto* dock : arrangement_->docks())
         dock->set_folded(state->folded.contains(dock->objectName()));

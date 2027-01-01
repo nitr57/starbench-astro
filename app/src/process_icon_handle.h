@@ -16,6 +16,7 @@
 // - an image window applies it to its image as one step of its history (an icon of a command
 //   that works on files is refused with the message its icons give, one of Plate Solve solves
 //   the image, one of Display Stretch sets the window's display stretch);
+// - the panel of the icons (process_icon_panel.h) makes it in a free place;
 // - another process window of the same process (or of the other process of a shared window)
 //   or the window of the same command loads the settings there;
 // - anywhere else, the window of the button itself included, and after Escape, nothing happens.
