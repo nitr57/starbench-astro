@@ -3049,78 +3049,26 @@ std::string sample_format_text(SampleFormat format) {
     }
 }
 
-/// Settles in which order the rows of the masters are read whose files do not record it (FITS files
-/// without ROWORDER, as some programs write them), in options.io.row_orders, and says so in
-/// warnings where it is not from the top. A master the wrong way up subtracts its hot pixels and
-/// divides by its dust shadows at mirrored places. The hot pixels of the dark decide, looked up in
-/// the first light that can be read (row_order_by_hot_pixels); the other masters without a record
-/// follow it, as they are most likely of the same program. Where they do not tell, the masters are
-/// taken to be stored as the lights are: a program that does not know the keyword combines the
-/// rows as they come. lights are those that will be calibrated.
-void settle_row_orders(CalibrationOptions& options, std::span<const std::filesystem::path> lights,
-                       std::vector<std::string>& warnings, const ExecutionContext& context) {
-    std::vector<std::filesystem::path> unrecorded;
-    const auto look_at = [&](const std::optional<std::filesystem::path>& path) {
-        if (!path || options.io.row_orders.contains(*path) ||
-            std::find(unrecorded.begin(), unrecorded.end(), *path) != unrecorded.end()) {
-            return false;
-        }
-        try {
-            if (options.io.inspect(*path).row_order) {
-                return false;
-            }
-        } catch (const ImageIoError&) {
-            return false; // Loading the master says what is wrong with it.
-        }
-        unrecorded.push_back(*path);
-        return true;
-    };
-    const bool dark_unrecorded = look_at(options.master_dark);
-    for (const auto* master : {&options.master_bias, &options.master_flat,
-                               &options.master_flat_dark, &options.defect_map}) {
-        look_at(*master);
-    }
+/// Settles which way up the masters lie whose files do not say it (detail::settle_row_orders), with
+/// the hot pixels of the master dark or the defect map, and adds to the warnings. lights are those
+/// that will be calibrated.
+void settle_master_rows(CalibrationOptions& options, std::span<const std::filesystem::path> lights,
+                        std::vector<std::string>& warnings, const ExecutionContext& context) {
+    std::vector<detail::MasterRows> masters{{options.master_dark, "the master dark"},
+                                            {options.defect_map, "the defect map"}};
     if (options.cosmetic_correction) {
-        look_at(options.cosmetic_correction->master_dark);
-        look_at(options.cosmetic_correction->defect_map);
+        masters.push_back({options.cosmetic_correction->master_dark, "the master dark"});
+        masters.push_back({options.cosmetic_correction->defect_map, "the defect map"});
     }
-    if (unrecorded.empty()) {
-        return;
+    for (const auto* master :
+         {&options.master_bias, &options.master_flat, &options.master_flat_dark}) {
+        masters.push_back({*master, ""});
     }
-    const ExecutionContext quiet = detail::reading_context(context);
-    std::optional<Image> dark;
-    if (dark_unrecorded) {
-        try {
-            dark = options.io.load(*options.master_dark, quiet);
-        } catch (const ImageIoError&) {
-            return; // Loading the masters says what is wrong with it.
+    if (const auto settled = detail::settle_row_orders(options.io, masters, lights,
+                                                       detail::HotPixelsIn::raw_frames, context)) {
+        for (std::string& warning : detail::row_order_warnings(*settled, "the lights")) {
+            warnings.push_back(std::move(warning));
         }
-    }
-    for (const std::filesystem::path& light : lights) {
-        std::optional<RowOrder> stored;
-        std::optional<RowOrder> measured;
-        try {
-            stored = options.io.inspect(light).row_order;
-            if (dark) {
-                Image frame;
-                measured = detail::row_order_by_hot_pixels(
-                    *dark, options.io.read(light, frame, quiet), quiet);
-            }
-        } catch (const ImageIoError&) {
-            continue; // Reported with its frame.
-        }
-        const RowOrder order = measured.value_or(stored.value_or(RowOrder::top_down));
-        for (const std::filesystem::path& path : unrecorded) {
-            options.io.row_orders[path] = order;
-            if (order == RowOrder::bottom_up) {
-                warnings.push_back(
-                    "the rows of " + detail::path_text(path) + " are read from the bottom up" +
-                    (measured ? ", as the hot pixels of the master dark lie in the lights"
-                              : ", as those of the lights are stored") +
-                    ": the file does not record their order (ROWORDER)");
-            }
-        }
-        return;
     }
 }
 
@@ -3215,7 +3163,7 @@ calibrate_frames(std::span<const std::filesystem::path> lights, const Calibratio
             to_calibrate.push_back(lights[i]);
         }
     }
-    settle_row_orders(prepared, to_calibrate, report.warnings, context);
+    settle_master_rows(prepared, to_calibrate, report.warnings, context);
     CalibrationMasters masters(std::move(prepared), context);
     report.flat_normalisation = masters.flat_normalisation();
     report.flat_means = masters.flat_means();
@@ -3630,6 +3578,8 @@ namespace {
 constexpr auto message_forms = std::to_array<std::string_view>({
     // The masters before they are loaded.
     "the rows of {1} are read from the bottom up, as the hot pixels of the master dark lie in the "
+    "lights: the file does not record their order (ROWORDER)",
+    "the rows of {1} are read from the bottom up, as the hot pixels of the defect map lie in the "
     "lights: the file does not record their order (ROWORDER)",
     "the rows of {1} are read from the bottom up, as those of the lights are stored: the file does "
     "not record their order (ROWORDER)",

@@ -68,6 +68,12 @@ Preprocessing makes no superbias. You can give it a superbias as the master bias
 message that names the frame. A file listed twice and a frame whose exposure, temperature, gain, offset
 or binning differs from the first give a warning.
 
+**Master to subtract.** If it is a FITS file that does not say in which order its rows are stored
+(`ROWORDER`), its hot pixels are looked up in the frames, and it is turned if they
+lie there only that way. A bias has none to tell; it is then read in the order in which the first frame is
+stored. A warning and the HISTORY name a master that is read from the bottom up. The rule is that of
+[Calibration](calibration.md#mathematics).
+
 **Results.** The master is a file with 32-bit floating-point samples, FITS or XISF.
 
 | Way | Name |

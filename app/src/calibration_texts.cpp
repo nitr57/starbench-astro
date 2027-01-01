@@ -34,6 +34,11 @@ constexpr auto forms = std::to_array<Form>({
      QT_TRANSLATE_NOOP("starbench::app::CalibrationMessages",
                        "Turned upside down: {1} does not record the order of its rows (ROWORDER). "
                        "The hot pixels of the master dark lie in the lights that way.")},
+    {"the rows of {1} are read from the bottom up, as the hot pixels of the defect map lie in the "
+     "lights: the file does not record their order (ROWORDER)",
+     QT_TRANSLATE_NOOP("starbench::app::CalibrationMessages",
+                       "Turned upside down: {1} does not record the order of its rows (ROWORDER). "
+                       "The hot pixels of the defect map lie in the lights that way.")},
     {"the rows of {1} are read from the bottom up, as those of the lights are stored: the file "
      "does not record their order (ROWORDER)",
      QT_TRANSLATE_NOOP("starbench::app::CalibrationMessages",

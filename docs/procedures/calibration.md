@@ -173,7 +173,7 @@ Defects of the window, work without the test of the other colours in raw colour 
 
 The functions are those of `engine/src/frames/calibration.cpp`.
 
-1. The order of the rows is settled for masters that do not record it (`settle_row_orders`). Each master
+1. The order of the rows is settled for masters that do not record it (`settle_master_rows`). Each master
    is taken to 0 to 1, freed of its pedestal and corrected for the overscan (`apply_overscan`). The flat-dark is subtracted from the flat, whose means are taken (`means_of_flat`).
 2. Each light goes through the same step, and the factor of the dark is found (`optimised_dark_scale`).
 3. Bias and dark are subtracted, and the flat divides (`calibrate_row_scalar`).
@@ -261,24 +261,39 @@ numbers the hot pixels and the noise reach it (`dark_level_factor` in
 
 **Order of the rows.** A light and its masters must lie the same way up. A FITS file says with `ROWORDER`
 which row it stores first, and is read as it says. Some programs write masters without it. Such a master is
-then turned if the hot pixels of the master dark lie in the light only that way. Each strong hot pixel of the
-dark is looked up in the first light that can be read, at its own place and at the place in the mirrored row,
-against its neighbours. The order for which $n_+$ of $n$ hot pixels stand out more than for the other counts
-if
+then turned if the hot pixels of the master dark lie in the light only that way. The light is looked at where
+each strong hot pixel of the dark lies, and where it would lie with the rows turned round. At both places the
+difference of the sample from its neighbours is compared with that of the sample 8 columns beside it. Without hot
+pixels there, each is the larger one as often as the other. With $n_+$ of $n$ pairs one way and $n_-$ the other,
+each of the two orders gets
 
 $$
-\frac{\lvert n_+ - n_- \rvert}{\sqrt{n}} \ge 6, \qquad n = n_+ + n_- \ge 50
+z = \frac{\lvert n_+ - n_- \rvert}{\sqrt{n}}, \qquad n = n_+ + n_- \ge 50
 $$
+
+The order with $z \ge 6$ counts if the other one has less than half of it.
 
 Code: `engine/src/frames/master_row_order.cpp`, function `row_order_by_hot_pixels`.
-Source: [S4] for the sign test; the limits are Starbench's choice: chance alone gets there once in 500
-million cases.
+Source: [S4] for the sign test; the places compared and the limits are Starbench's choice: chance alone gets to
+6 once in 500 million cases.
 
-The other masters and the defect map follow the dark if they do not record their order either. Without such a
-dark, or if its hot pixels do not tell, those files are read in the order in which the light is stored: a
-program that does not know the keyword combines the rows as they come. A warning names every file that is
-read from the bottom up, and so does the HISTORY of the results for the masters
-(`settle_row_orders` in `engine/src/frames/calibration.cpp`).
+If the first light does not tell, the next one is looked at, up to five. The bias, the flat-dark, the flat and
+the defect map follow the dark if they do not record their order either. Without such a dark, or if it does not
+tell, the hot pixels of a defect map decide. If they do not tell either, those files are read in the order in
+which the first light is stored: a program that does not know the keyword combines the rows as they come. A
+warning names every file that is read from the bottom up, and so does the HISTORY of the results for the
+masters (`settle_row_orders` in `engine/src/frames/master_row_order.cpp`).
+
+The combination of [masters](masters.md) and [Cosmetic Correction](cosmetic_correction.md) go by the same rule.
+But the frames of Cosmetic Correction are mostly calibrated already. Hot pixels can then be holes, where too much
+was subtracted, have more noise than their neighbours, or less, where they were repaired before. So there the
+distance from the neighbours is compared, above or below. Places further off than those beside them decide
+first. Closer ones, which were repaired, do only if there are none of the others, because an earlier run may have
+repaired the wrong places with the same master the wrong way up. What differs between the top and the bottom of the
+image, as more noise towards a bright horizon, does not count, because each pair lies in one row.
+
+With an overscan correction a raw light and a master that is cropped already differ in size. Then only the
+order in which the light is stored is left.
 
 **Input pedestal, $a$.** Pedestals are counted in data numbers of 16 bits (DN); 1 DN is $1/65535$. With
 `keyword` the value of the keyword, PEDESTAL by default, counts without its sign, as DN. If its comment

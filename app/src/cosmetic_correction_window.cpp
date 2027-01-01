@@ -215,13 +215,13 @@ FrameBatchWindow::ImageWork CosmeticCorrectionWindow::image_work() const {
     capture_sources(options.io);
     return [options](const Image& image, const QString& name, const ExecutionContext& context) {
         check_cosmetic_sources(options);
-        const CosmeticDefects sources = cosmetic_defects(options, image.width(), image.height(),
-                                                         image.channels(), context.part(0.0, 0.2));
+        CosmeticCorrectionOptions settled = options;
+        const CosmeticDefects sources = cosmetic_defects(settled, image, context.part(0.0, 0.2));
         FrameBatchImage made;
         made.image = image;
         const CosmeticCorrection correction =
             cosmetic_correct_image(made.image, sources.map.empty() ? nullptr : &sources.map,
-                                   options, nullptr, context.part(0.2, 1.0));
+                                   settled, nullptr, context.part(0.2, 1.0));
         made.base = tr("%1_cc").arg(name_without_extension(name));
         made.origin = ImageOrigin::from([&] {
             return tr("the cosmetic correction of %1 (%2)").arg(name, details_text(correction));

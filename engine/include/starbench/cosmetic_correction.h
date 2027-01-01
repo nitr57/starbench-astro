@@ -97,7 +97,10 @@ struct CosmeticCorrectionOptions {
     /// Nothing (the default) leaves it out. Calibration's cosmetic correction within its run
     /// refuses it (CalibrationOptions::cosmetic_correction).
     std::optional<LinePatternOptions> line_pattern;
-    /// Per-run open frames and result destinations (frame_io.h).
+    /// Per-run open frames and result destinations (frame_io.h). cosmetic_correct_frames reads a
+    /// master dark or defect map that is a FITS file without ROWORDER and has no entry in
+    /// io.row_orders in the order in which its hot pixels lie as in the frames, else in that in
+    /// which the first frame is stored.
     FrameIO io = {};
 };
 
@@ -185,6 +188,13 @@ void check_cosmetic_sources(const CosmeticCorrectionOptions& options);
                                                std::size_t channels,
                                                const ExecutionContext& context = {},
                                                const Image* loaded_dark = nullptr);
+
+/// The same for one image in memory. A dark or map that does not record the order of its rows is
+/// read in the one in which its hot pixels lie as in the image, else from the top; io.row_orders of
+/// the options keeps it, for the HISTORY of cosmetic_correct_image.
+[[nodiscard]] CosmeticDefects cosmetic_defects(CosmeticCorrectionOptions& options,
+                                               const Image& image,
+                                               const ExecutionContext& context = {});
 
 /// What cosmetic correction did to one image.
 struct CosmeticCorrection {

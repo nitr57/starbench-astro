@@ -25,6 +25,7 @@
 #include <starbench/cosmetic_correction.h>
 
 #include "frames/acquisition.h"
+#include "frames/master_row_order.h"
 #include "multiscale/noise_estimate.h"
 #include "multiscale/plane_filters.h"
 #include "process/credits.h"
@@ -32,6 +33,7 @@
 #include "process/parallel.h"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cctype>
 #include <cmath>
@@ -594,6 +596,35 @@ CosmeticDefects cosmetic_defects(const CosmeticCorrectionOptions& options, std::
     return defects;
 }
 
+namespace {
+
+/// The defects of the sources, after settling which way up the dark and the map lie if their files
+/// do not say it (detail::settle_row_orders), in options.io. The defects of the map are looked up
+/// as the hot pixels of a dark are. frames are paths or one image; called names them.
+template <typename Frames>
+CosmeticDefects settled_defects(CosmeticCorrectionOptions& options, const Frames& frames,
+                                std::size_t width, std::size_t height, std::size_t channels,
+                                const std::string& called, const ExecutionContext& context) {
+    const std::array<detail::MasterRows, 2> masters{
+        {{options.master_dark, "the master dark"}, {options.defect_map, "the defect map"}}};
+    const auto rows = detail::settle_row_orders(options.io, masters, frames,
+                                                detail::HotPixelsIn::calibrated_frames, context);
+    CosmeticDefects defects = cosmetic_defects(options, width, height, channels, context);
+    if (rows) {
+        const std::vector<std::string> warnings = detail::row_order_warnings(*rows, called);
+        defects.warnings.insert(defects.warnings.begin(), warnings.begin(), warnings.end());
+    }
+    return defects;
+}
+
+} // namespace
+
+CosmeticDefects cosmetic_defects(CosmeticCorrectionOptions& options, const Image& image,
+                                 const ExecutionContext& context) {
+    return settled_defects(options, image, image.width(), image.height(), image.channels(),
+                           "the image", context);
+}
+
 CosmeticCorrection cosmetic_correct_image(Image& image, const Image* map,
                                           const CosmeticCorrectionOptions& options, Image* replaced,
                                           const ExecutionContext& context) {
@@ -649,7 +680,8 @@ CosmeticCorrection cosmetic_correct_image(Image& image, const Image* map,
     if (map != nullptr) {
         if (options.master_dark) {
             const DefectMapOptions& limits = options.dark;
-            add_history("master dark " + detail::path_text(options.master_dark->filename()));
+            add_history("master dark " + detail::path_text(options.master_dark->filename()) +
+                        detail::row_order_note(options.io, *options.master_dark));
             std::string text = "dark limits: hot " + detail::number_text(limits.hot_sigma) +
                                " sigma, cold " + detail::number_text(limits.cold_sigma) + " sigma";
             if (limits.hot_share > 0.0 || limits.cold_share > 0.0) {
@@ -662,7 +694,8 @@ CosmeticCorrection cosmetic_correct_image(Image& image, const Image* map,
             add_history(std::move(text));
         }
         if (options.defect_map) {
-            add_history("defect map " + detail::path_text(options.defect_map->filename()));
+            add_history("defect map " + detail::path_text(options.defect_map->filename()) +
+                        detail::row_order_note(options.io, *options.defect_map));
         }
         if (options.defect_list) {
             add_history("defect list " + detail::path_text(options.defect_list->filename()));
@@ -745,13 +778,14 @@ std::filesystem::path cosmetic_output_path(const std::filesystem::path& input,
 }
 
 CosmeticReport cosmetic_correct_frames(std::span<const std::filesystem::path> frames,
-                                       const CosmeticCorrectionOptions& options,
+                                       const CosmeticCorrectionOptions& given,
                                        const CosmeticOutput& output,
                                        const ExecutionContext& context) {
     if (frames.empty()) {
         throw ProcessError("the list of frames is empty");
     }
-    check_cosmetic_correction(options);
+    check_cosmetic_correction(given);
+    CosmeticCorrectionOptions options = given;
     if (output.suffix.empty() || output.suffix.find_first_of("/\\") != std::string::npos) {
         throw ProcessError("the suffix of the results must not be empty and must not contain a "
                            "path separator");
@@ -813,8 +847,8 @@ CosmeticReport cosmetic_correct_frames(std::span<const std::filesystem::path> fr
                            error.what());
     }
     ExecutionContext sources_context = context.part(0.0, 0.1);
-    report.sources =
-        cosmetic_defects(options, first.width, first.height, first.channels, sources_context);
+    report.sources = settled_defects(options, frames, first.width, first.height, first.channels,
+                                     "the frames", sources_context);
     Image map = std::move(report.sources.map);
     report.sources.map = Image();
     if (context.cancel_requested()) {

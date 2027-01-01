@@ -32,6 +32,9 @@ Help › What's New.
   its rows are stored. Such masters left the hot pixels in the lights and added mirrored ones,
   without a warning. The hot pixels of the master dark now show which way up it lies, and a warning
   names every master that is turned.
+- Make Master and Cosmetic Correction do the same with a master to subtract, a master dark or a
+  defect map whose file does not say it. They read such a file from the top, and could correct the
+  wrong pixels.
 - Calibration recognises a master dark free of its bias whose samples are counts up to 65535. Its
   median lies near 0, so it was taken for samples from 0 to 1 and ruined the calibrated lights.
 - The blinking lights of an aircraft and the pieces of a bright trail no longer count as stars in
