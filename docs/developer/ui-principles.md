@@ -105,7 +105,8 @@ around the image.
 - The line about opening an image shows only on the empty workspace. Below it are a link to
   start the tutorial and, under "Recently opened", up to four of the images opened last:
   text alone in the workspace's grey,
-  each the file's name and, a pixel smaller, its folder; under the pointer the name is brighter
+  each the file's name, a quarter larger than the texts around it since it is what is clicked, and
+  its folder; under the pointer the name is brighter
   and underlined, the tooltip gives the whole path, and a click opens it as File › Open does. A
   file that is gone says so and leaves the list. File › Open Recent lists the last ten, with
   Clear Recent. With an image open the lock-up alone stays, at the same place: the list never

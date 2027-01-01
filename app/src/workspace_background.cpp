@@ -4,7 +4,6 @@
 
 #include "branding.h"
 #include "recent_images.h"
-#include "section_title.h"
 #include "style.h"
 
 #include <QAbstractScrollArea>
@@ -52,10 +51,26 @@ constexpr double group_centre_share = 0.46;
 /// first entry, and between an entry's name and its folder; the height an entry adds to its
 /// text's, and the least room kept below the list.
 constexpr double recent_gap = 20.0;
-constexpr double recent_title_gap = 4.0;
-constexpr double recent_folder_gap = 12.0;
-constexpr double recent_line_padding = 4.0;
+constexpr double recent_title_gap = 6.0;
+constexpr double recent_folder_gap = 14.0;
+constexpr double recent_line_padding = 8.0;
 constexpr double recent_bottom_room = 8.0;
+/// The room between the line and the link to the tutorials below it.
+constexpr double tutorial_gap = 8.0;
+
+/// The names of the recent images are what is clicked: larger than the texts around them by this
+/// factor.
+constexpr double recent_name_scale = 1.25;
+
+QFont recent_name_font(const QFont& font) {
+    QFont name = font;
+    if (font.pixelSize() > 0) {
+        name.setPixelSize(static_cast<int>(std::lround(font.pixelSize() * recent_name_scale)));
+    } else if (font.pointSizeF() > 0.0) {
+        name.setPointSizeF(font.pointSizeF() * recent_name_scale);
+    }
+    return name;
+}
 
 /// The title of the list of recent images.
 QString recent_title() {
@@ -101,23 +116,22 @@ void lay_out_recent(EmptyLayout& layout, QSizeF size, const QFont& font,
     if (recent.isEmpty()) {
         return;
     }
+    const QFontMetricsF name_metrics(recent_name_font(font));
     const QFontMetricsF metrics(font);
-    const QFont small = small_text_font(font);
-    const QFontMetricsF small_metrics(small);
     const double most_width = size.width() - 32.0;
     // The column as wide as its widest line, centred under the line about opening images.
-    double width = small_metrics.horizontalAdvance(recent_title());
+    double width = metrics.horizontalAdvance(recent_title());
     for (const QString& path : recent) {
         const QString folder = recent_folder_text(path);
-        width = std::max(width, metrics.horizontalAdvance(QFileInfo(path).fileName()) +
-                                    recent_folder_gap + small_metrics.horizontalAdvance(folder));
+        width = std::max(width, name_metrics.horizontalAdvance(QFileInfo(path).fileName()) +
+                                    recent_folder_gap + metrics.horizontalAdvance(folder));
     }
     width = std::min(std::ceil(width) + 2.0, most_width);
     const double left = std::round(size.width() / 2.0 - width / 2.0);
-    const double line_height = metrics.height() + recent_line_padding;
+    const double line_height = name_metrics.height() + recent_line_padding;
     const double title_top =
         (layout.tutorial.isEmpty() ? layout.hint : layout.tutorial).bottom() + recent_gap;
-    double top = title_top + small_metrics.height() + recent_title_gap;
+    double top = title_top + metrics.height() + recent_title_gap;
     for (const QString& path : recent) {
         if (top + line_height > size.height() - recent_bottom_room) {
             break;
@@ -125,27 +139,31 @@ void lay_out_recent(EmptyLayout& layout, QSizeF size, const QFont& font,
         RecentLine line;
         line.path = path;
         line.line = QRectF(left, top, width, line_height);
-        // The name takes what it needs, up to two thirds of the line; the folder the rest.
+        // The name takes what it needs, up to what the whole folder leaves of the line or two
+        // thirds of it, whichever is more; the folder the rest.
+        const double folder_width = metrics.horizontalAdvance(recent_folder_text(path));
         const double name_room =
-            std::min(metrics.horizontalAdvance(QFileInfo(path).fileName()), width * 2.0 / 3.0);
-        line.name = metrics.elidedText(QFileInfo(path).fileName(), Qt::ElideRight, name_room);
-        line.name_rect =
-            QRectF(left, top, std::ceil(metrics.horizontalAdvance(line.name)) + 1.0, line_height);
+            std::min(name_metrics.horizontalAdvance(QFileInfo(path).fileName()),
+                     std::max(width * 2.0 / 3.0, width - recent_folder_gap - folder_width - 1.0));
+        line.name = name_metrics.elidedText(QFileInfo(path).fileName(), Qt::ElideRight, name_room);
+        line.name_rect = QRectF(
+            left, top, std::ceil(name_metrics.horizontalAdvance(line.name)) + 1.0, line_height);
         const double folder_left = line.name_rect.right() + recent_folder_gap;
         const double folder_room = std::max(0.0, left + width - folder_left);
-        line.folder =
-            small_metrics.elidedText(recent_folder_text(path), Qt::ElideMiddle, folder_room);
-        line.folder_rect = QRectF(folder_left, top, folder_room, line_height);
+        line.folder = metrics.elidedText(recent_folder_text(path), Qt::ElideMiddle, folder_room);
+        // On the line the larger name stands on.
+        const double baseline = top + recent_line_padding / 2.0 + name_metrics.ascent();
+        line.folder_rect =
+            QRectF(folder_left, baseline - metrics.ascent(), folder_room, metrics.height());
         line.hit = QRectF(
             left, top,
-            std::min(folder_left + small_metrics.horizontalAdvance(line.folder), left + width) -
-                left,
+            std::min(folder_left + metrics.horizontalAdvance(line.folder), left + width) - left,
             line_height);
         layout.recent.push_back(std::move(line));
         top += line_height;
     }
     if (!layout.recent.empty()) {
-        layout.recent_title = QRectF(left, title_top, width, small_metrics.height());
+        layout.recent_title = QRectF(left, title_top, width, metrics.height());
         layout.group = layout.group.united(
             QRectF(left, title_top, width, top - title_top).adjusted(-2.0, -2.0, 2.0, 2.0));
     }
@@ -171,7 +189,7 @@ EmptyLayout empty_layout(QSizeF size, const QFont& font) {
     layout.hint = QRectF(std::round(centre_x - hint_width / 2.0), top + height + gap, hint_width,
                          metrics.height());
     const double link_width = metrics.horizontalAdvance(tutorial_title()) + 2.0;
-    const double link_top = layout.hint.bottom() + recent_bottom_room;
+    const double link_top = layout.hint.bottom() + tutorial_gap;
     if (link_width < size.width() && link_top + metrics.height() < size.height()) {
         layout.tutorial =
             QRectF(std::round(centre_x - link_width / 2.0), link_top, link_width, metrics.height());
@@ -208,19 +226,18 @@ void paint_empty(QPainter& painter, const EmptyLayout& layout, const QFont& font
     if (layout.recent.empty()) {
         return;
     }
-    // Text alone, in the grey of the line: the names in its font, the title and the folders a
-    // pixel smaller. The name under the pointer brighter and underlined.
-    const QFont small = small_text_font(font);
-    painter.setFont(small);
+    // Text alone, in the grey of the line: the title and the folders in its font, the names
+    // larger. The name under the pointer brighter and underlined.
+    painter.setFont(font);
     painter.drawText(layout.recent_title, Qt::AlignLeft | Qt::AlignVCenter, recent_title());
     for (const RecentLine& line : layout.recent) {
         const bool lit = line.path == hovered;
-        QFont name_font = font;
+        QFont name_font = recent_name_font(font);
         name_font.setUnderline(lit);
         painter.setFont(name_font);
         painter.setPen(lit ? text_colour() : workspace_text_colour());
         painter.drawText(line.name_rect, Qt::AlignLeft | Qt::AlignVCenter, line.name);
-        painter.setFont(small);
+        painter.setFont(font);
         painter.setPen(workspace_text_colour());
         painter.drawText(line.folder_rect, Qt::AlignLeft | Qt::AlignVCenter, line.folder);
     }

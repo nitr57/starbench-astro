@@ -18,6 +18,7 @@ Help › What's New.
 ### Changed
 
 - In Curves, the diagonal on which nothing changes is a yellow dashed line instead of a grey one.
+- On the empty workspace, the images under Recently opened are listed in larger type.
 
 ## [0.2.8] - 2026-12-28
 

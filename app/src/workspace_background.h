@@ -17,12 +17,12 @@
 // ratios. Process icons and windows lie over all of it as over the plain surface.
 //
 // Recent images. Below the link, the empty workspace lists up to four of the images opened last
-// (recent_images.h) under "Recently opened": each a line of its file's name and, smaller, its
-// folder, in the same grey; under the pointer the name is brighter and underlined, and the
-// tooltip gives the whole path. A click opens the image as File › Open would. The list is text
-// alone, with no fill, so that it does not tint the surface either; the lock-up and the line keep
-// their place with and without it, and an entry that does not fit the workspace's height is left
-// out rather than move them.
+// (recent_images.h) under "Recently opened": each a line of its file's name, larger than the texts
+// around it since it is what is clicked, and its folder, in the same grey; under the pointer the
+// name is brighter and underlined, and the tooltip gives the whole path. A click opens the image as
+// File › Open would. The list is text alone, with no fill, so that it does not tint the surface
+// either; the lock-up and the line keep their place with and without it, and an entry that does not
+// fit the workspace's height is left out rather than move them.
 //
 // The user chooses between the logo and the plain surface in Edit › Settings › Appearance; the
 // choice applies to every workspace at once.
