@@ -892,9 +892,9 @@ told by its size and ring, so the accent is kept there.
   it scroll, with a scroll bar of their own, while the plot above them and the target line and
   buttons below them stay in sight. What a run found that can be as long as its list of images
   (the fields of Match Fields) stands below the settings and scrolls with them. A section unfolded
-  by the user, and new findings, are scrolled into view. Where everything fits there is no scroll bar and the window looks as it would
-  without this rule. A window resized by hand can likewise be made lower than its settings,
-  which then scroll.
+  by the user, and new findings, are scrolled into view. Where everything fits there is no scroll
+  bar and the window looks as it would without this rule. A window resized by hand can likewise be
+  made lower than its settings, which then scroll.
 - Every image window has a strip along its left edge: the **name tab** with the image's name, and
   small buttons for Fit Window to Image, Zoom to Fit, Zoom to Whole-Ratio Fit and Actual Pixels,
   which the View menu offers too. The strip is a quiet bar: the bar colour, quiet buttons, line
