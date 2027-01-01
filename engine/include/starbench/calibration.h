@@ -308,8 +308,10 @@ struct CalibrationOptions {
     /// Takes an input whose samples are in data numbers rather than in 0 to 1 back to 0 to 1:
     /// one stored as floating point whose median is above 1 is divided by 65535, one stored as
     /// 32-bit integers whose samples all lie within 0 to 65535 data numbers is multiplied by
-    /// (2^32 - 1) / 65535 (the rule of starbench/data_numbers.h, which opening a file shares). An
-    /// input still above 1 in its median after that is an error.
+    /// (2^32 - 1) / 65535 (the rule of starbench/data_numbers.h, which opening a file shares). A
+    /// master bias, dark or flat-dark stored as floating point is also divided where more than one
+    /// finite sample in 10,000 lies above 2: a dark free of its bias has its median near 0 in
+    /// either unit. An input still above 1 in its median after that is an error.
     bool detect_data_numbers = true;
 
     /// Leaves out a light whose finite samples are all 0, or that has no
@@ -359,7 +361,11 @@ struct CalibrationOptions {
     /// It takes the place of defect_map and detect_defects, which must be off with it. Its
     /// line_pattern must be unset: the line pattern is removed by cosmetic_correct_frames.
     std::optional<CosmeticCorrectionOptions> cosmetic_correction;
-    /// Per-run open frames and result destinations (frame_io.h).
+    /// Per-run open frames and result destinations (frame_io.h). calibrate_frames settles the order
+    /// of the rows (io.row_orders) for the masters and defect maps that are FITS files without
+    /// ROWORDER and have no entry there: the order in which the hot pixels of the master dark lie
+    /// as in the first light that can be read, else that in which the light is stored.
+    /// CalibrationMasters alone reads them from the top.
     FrameIO io = {};
 };
 

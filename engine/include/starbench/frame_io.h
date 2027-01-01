@@ -22,6 +22,10 @@ struct FrameImage {
 struct FrameIO {
     std::map<std::filesystem::path, FrameImage> images;
 
+    /// The order in which the rows of a FITS file without ROWORDER are read; top-down where it has
+    /// no entry. Files that record their order, and other formats, are read as they say.
+    std::map<std::filesystem::path, RowOrder> row_orders;
+
     /// Batch results can go to disk, the receiver or both. The receiver takes ownership
     /// of floating point pixels. It can run concurrently for different input indices.
     /// The name suggests a result name, never a promise that a file exists.

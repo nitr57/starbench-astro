@@ -183,6 +183,28 @@ over its wide ellipse. Such a fit fails because it is
 times the PSF signal of the others beside the wings of a bright pair. On a sky that rises by half
 across the frame such fits gave 1.6 to 8 times the right one (a comment in the same file).
 
+**Sources in a row.** An aircraft leaves a flash of light at every blink, and a trail with steep sides falls
+into pieces. Both are fitted as if they were stars, often as the brightest ones of the frame, and would raise
+its weight. Sources that lie in a row across the image therefore do not count. A line is laid through every
+pair of the 100 brightest sources, and the sources within half the median FWHM of it, at least 1.5 pixels, are
+counted. With $m$ of them on the line, two of which gave it, it is a row if
+
+$$
+\sum_{k \ge m - 2} \frac{\lambda^k}{k!} \thinspace e^{-\lambda} \le 10^{-10}
+$$
+
+Code: `engine/src/stars/source_rows.cpp`, functions `chance_of` and `least_likely_row`.
+Source: [S4] for the count along a line through two of the points; the test against chance is Starbench's
+choice: in a cluster or along a galaxy many sources lie near many lines.
+
+$\lambda$ is the number of sources that chance puts within that distance of the line. It follows from the
+density of the sources in the whole image or from that in strips beside the line, whichever is higher. The
+count is made among the 125, 250, 500 and 1000 brightest sources. A row has at least 6 sources, and the
+middle half of them spans at least a fifth of the line, which the spikes of a bright star do not. Up to 8
+rows are taken out, one after the other. The faint stars on the line are lost with them.
+
+A few flashes in a frame are too few for a row and still count.
+
 ### The background
 
 The samples below the smooth background show the sky and hardly any star. $b$ is the
@@ -503,6 +525,9 @@ star of exponent 4.
   the form of the star signal.
 - [S3] M. P. Maples, D. E. Reichart et al., "Robust Chauvenet Outlier Rejection", The Astrophysical
   Journal Supplement Series 238 (2018), 2. Used for: the rejection that Starbench leaves out.
+- [S4] M. A. Fischler and R. C. Bolles, "Random sample consensus: a paradigm for model fitting with
+  applications to image analysis and automated cartography", Communications of the ACM 24 (1981),
+  381-395. Used for: finding sources in a row.
 
 Sources: J. Conejero, E. L. Radice and R. Sartori, "New Image Weighting Algorithms in
 PixInsight", PixInsight Reference Documentation, Pleiades Astrophoto 2022,

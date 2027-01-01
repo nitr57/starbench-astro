@@ -167,6 +167,8 @@ add_library(starbench_engine STATIC
     src/frames/frame_set.cpp
     src/frames/frame_set.h
     src/frames/master_overscan.h
+    src/frames/master_row_order.cpp
+    src/frames/master_row_order.h
     src/frames/integration.cpp
     src/frames/integration_device.cpp
     src/frames/integration_device.h
@@ -313,6 +315,8 @@ add_library(starbench_engine STATIC
     src/sampling/clamped_light.cpp
     src/sampling/clamped_light.h
     src/sampling/interpolation.h
+    src/stars/source_rows.cpp
+    src/stars/source_rows.h
     src/stars/star_detection.cpp
     src/stars/star_field.cpp
     src/stars/star_detection.h
