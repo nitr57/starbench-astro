@@ -1270,6 +1270,9 @@ constexpr std::array use_table{
     UseEntry{"OBJCTALT", frame_review, "the altitude, where CENTALT is missing"},
     UseEntry{"FOCTEMP", frame_review, "the focuser's temperature"},
     UseEntry{"FOCUSTEM", frame_review, "the focuser's temperature, where FOCTEMP is missing"},
+    UseEntry{"EGAIN", "Integration, Drizzle Integration",
+             "the electrons per data number, for Sensor Noise Clipping with the gain from the "
+             "header"},
     UseEntry{"GAIN", combination, "the gain, compared with the masters"},
     UseEntry{"GAIN", sorting, "the gain, to group frames"},
     UseEntry{"OFFSET", combination, "the offset, compared with the masters"},

@@ -498,7 +498,7 @@ starbench-cli integrate <output> <frame>... [--list <file>] [--combination avera
     [--weight-overshoot none|median|leave_out] [--overshoot-limit <r>] [--reference <n>|best]
     [--rejection <method>] [--sigma-low <k>] [--sigma-high <k>] [--min-max-low <n>] [--min-max-high <n>]
     [--percentile-low <q>] [--percentile-high <q>] [--cutoff <k>] [--fit-low <k>] [--fit-high <k>]
-    [--esd-outliers <q>] [--esd-significance <a>] [--esd-low-relaxation <r>] [--gain <g>]
+    [--esd-outliers <q>] [--esd-significance <a>] [--esd-low-relaxation <r>] [--gain <g>|header]
     [--read-noise <e>] [--scale-noise <q>] [--full-scale <DN>] [--no-clip-low] [--no-clip-high]
     [--large-scale low|high|both] [--large-scale-layers <n>|<low,high>]
     [--large-scale-growth <n>|<low,high>] [--range-low <v>|off] [--range-high <v>|off] [--maps]
@@ -518,7 +518,7 @@ Integrates registered frames ([Integration](procedures/integration.md)). Normali
 `--overshoot-limit 10`, `--reference 1`, rejection `winsorised_sigma_clipping`, `--sigma-low 4`,
 `--sigma-high 3`, `--min-max-low 1`, `--min-max-high 1`, `--percentile-low 0.2`,
 `--percentile-high 0.1`, `--cutoff 5` (0 none), `--fit-low 5`, `--fit-high 4`, `--esd-outliers
-0.3`, `--esd-significance 0.05`, `--esd-low-relaxation 1`, `--gain 1`, `--read-noise 10`,
+0.3`, `--esd-significance 0.05`, `--esd-low-relaxation 1`, `--gain 1` (`header` takes `EGAIN` of the frames), `--read-noise 10`,
 `--scale-noise 0`, `--full-scale 65535`, large-scale rejection off (without `--large-scale`), its layers and growth 2, `--range-low 0`,
 `--range-high off`, `--common-area-share 0.9`. `--maps` also writes `<name>_rejection_low` and
 `<name>_rejection_high`, the share of the frames rejected at each pixel below and above the centre.
@@ -538,7 +538,7 @@ starbench-cli drizzle <output> <record> [--scale <1-4>] [--drop-shrink <s>]
     [--rejection <method>] [--sigma-low <k>] [--sigma-high <k>] [--min-max-low <n>] [--min-max-high <n>]
     [--percentile-low <q>] [--percentile-high <q>] [--cutoff <k>] [--fit-low <k>] [--fit-high <k>]
     [--esd-outliers <q>] [--esd-significance <a>] [--esd-low-relaxation <r>]
-    [--no-clip-low] [--no-clip-high] [--gain <g>]
+    [--no-clip-low] [--no-clip-high] [--gain <g>|header]
     [--read-noise <e>] [--scale-noise <q>] [--full-scale <DN>] [--range-low <v>] [--range-high <v>]
     [--tolerance <q>] [--no-grow] [--no-weight-map] [--common-area-share <q>] [--crop-to-common-area]
     [--memory <MiB>] [--temporary-folder <folder>] [--threads <n>] [--device cpu|gpu|gpu:<index>]

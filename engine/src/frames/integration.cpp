@@ -1181,7 +1181,8 @@ std::string rejection_text(const IntegrationOptions& options) {
         break;
     case IntegrationRejection::sensor_noise_clipping:
         text += pair(options.sigma_low, options.sigma_high) + ", gain " +
-                detail::number_text(options.sensor_gain) + " e-/DN, read noise " +
+                detail::number_text(options.sensor_gain) + " e-/DN" +
+                (options.sensor_gain_from_header ? " (EGAIN)" : "") + ", read noise " +
                 detail::number_text(options.sensor_read_noise) + " e-, scale noise " +
                 detail::number_text(options.sensor_scale_noise) + ", full scale " +
                 detail::number_text(options.sensor_full_scale) + " DN";
@@ -1709,6 +1710,67 @@ double sensor_model_noise(const IntegrationOptions& options, double level) {
     const double signal = std::max(level, 0.0) * scale;
     const double relative = options.sensor_scale_noise * signal;
     return std::sqrt(read * read + signal / options.sensor_gain + relative * relative) / scale;
+}
+
+/// A number above 0 to three significant digits; 0 stays.
+double to_three_digits(double value) {
+    if (!(value > 0.0)) {
+        return 0.0;
+    }
+    const double unit = std::pow(10.0, std::floor(std::log10(value)) - 2.0);
+    return std::round(value / unit) * unit;
+}
+
+/// The gain from EGAIN of the frames and the read noise their measured noise allows with it
+/// (IntegrationOptions::sensor_gain_from_header), written into the options. Without a frame that
+/// records its gain the options keep theirs, and a warning says so.
+void take_gain_from_header(IntegrationOptions& options, const detail::FrameSet& frames,
+                           const std::vector<IntegratedFrame>& measured,
+                           std::vector<std::string>& warnings) {
+    std::vector<double> gains;
+    for (std::size_t frame = 0; frame < measured.size(); ++frame) {
+        const auto gain = detail::numeric_keyword(frames.reader(frame).info().metadata, "EGAIN");
+        if (gain && *gain > 0.0) {
+            gains.push_back(*gain);
+        }
+    }
+    if (gains.empty()) {
+        options.sensor_gain_from_header = false;
+        warnings.push_back("sensor noise clipping: no frame records its gain (EGAIN), so the gain "
+                           "given counts, " +
+                           detail::number_text(options.sensor_gain) + " e-/DN");
+        return;
+    }
+    const auto [lowest, highest] = std::minmax_element(gains.begin(), gains.end());
+    const double low = *lowest;
+    const double high = *highest;
+    options.sensor_gain = detail::median_in_place(gains);
+    if (gains.size() < measured.size() || high > low * 1.01) {
+        warnings.push_back("sensor noise clipping: " + std::to_string(gains.size()) + " of the " +
+                           std::to_string(measured.size()) +
+                           " frames record their gain (EGAIN), from " + detail::number_text(low) +
+                           " to " + detail::number_text(high) +
+                           " e-/DN; the median counts for all, " +
+                           detail::number_text(options.sensor_gain) + " e-/DN");
+    }
+    // In electrons: the variance measured at the median of the frame less that of its light.
+    std::vector<double> left;
+    for (const IntegratedFrame& frame : measured) {
+        for (std::size_t c = 0; c < frame.location.size(); ++c) {
+            const double to_electrons = options.sensor_full_scale * options.sensor_gain;
+            const double noise = frame.pixel_noise[c] * to_electrons;
+            const double light = std::max(frame.location[c], 0.0) * to_electrons;
+            const double relative = options.sensor_scale_noise * light;
+            const double variance = noise * noise - light - relative * relative;
+            if (noise > 0.0 && std::isfinite(variance)) {
+                left.push_back(std::max(variance, 0.0));
+            }
+        }
+    }
+    if (!left.empty()) {
+        options.sensor_read_noise = std::min(
+            options.sensor_read_noise, to_three_digits(std::sqrt(detail::median_in_place(left))));
+    }
 }
 
 /// Each frame's sensor_excess: the noise of one pixel measured on it over the model's noise at
@@ -2313,9 +2375,11 @@ namespace {
 /// integrate_frames, with kept_spread (if not null) of the result's size: per pixel and channel
 /// the standard deviation of the samples kept (detail::kept_deviation of the samples after the
 /// output normalisation) and their number.
-Integration integrate(std::span<const std::filesystem::path> paths,
-                      const IntegrationOptions& options, const ExecutionContext& context,
-                      detail::KeptSpread* kept_spread, bool measure_statistics) {
+Integration integrate(std::span<const std::filesystem::path> paths, const IntegrationOptions& given,
+                      const ExecutionContext& context, detail::KeptSpread* kept_spread,
+                      bool measure_statistics) {
+    // The gain and read noise of the sensor may come from the frames (take_gain_from_header).
+    IntegrationOptions options = given;
     if (context.cancel_requested()) {
         throw ProcessCancelled();
     }
@@ -2393,6 +2457,12 @@ Integration integrate(std::span<const std::filesystem::path> paths,
     }
     clock.mark(&detail::FrameStackTimes::statistics);
     if (options.rejection == IntegrationRejection::sensor_noise_clipping) {
+        if (options.sensor_gain_from_header) {
+            take_gain_from_header(options, frames, report.frames, report.warnings);
+            report.options.sensor_gain = options.sensor_gain;
+            report.options.sensor_gain_from_header = options.sensor_gain_from_header;
+            report.options.sensor_read_noise = options.sensor_read_noise;
+        }
         set_sensor_excess(options, report.frames, report.warnings);
     }
 

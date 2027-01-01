@@ -36301,6 +36301,14 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>e⁻/DN</translation>
     </message>
     <message>
+        <source>Gain from the header</source>
+        <translation>Gain aus dem Header</translation>
+    </message>
+    <message>
+        <source>Takes the gain from the headers of the frames (EGAIN); the gain above counts only if none has it. The read noise then counts at most as high as the noise measured on the frames allows.</source>
+        <translation>Nimmt den Gain aus den Headern der Aufnahmen (EGAIN); der Gain oben zählt nur, wenn ihn keine hat. Das Ausleserauschen zählt dann höchstens so hoch, wie es das auf den Aufnahmen gemessene Rauschen zulässt.</translation>
+    </message>
+    <message>
         <source>Read noise</source>
         <translation>Ausleserauschen</translation>
     </message>

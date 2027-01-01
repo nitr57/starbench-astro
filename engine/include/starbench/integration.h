@@ -246,6 +246,13 @@ struct IntegrationOptions {
     /// electrons, the scale noise (a fraction of the signal, as flat-field errors give), and the
     /// data numbers that a sample of 1 stands for (65535 for 16-bit data read as 0 to 1).
     double sensor_gain = 1.0;
+    /// Takes the gain from EGAIN of the frames, electrons per data number: the median of those that
+    /// record it. sensor_gain counts only where none does, with a warning. The read noise is then
+    /// at most sensor_read_noise and at most what the noise measured on the frames leaves beside
+    /// that of the light (the median over the frames): a gain below 1 with the read noise of
+    /// another sensor would take the noise of a faint sky for read noise and reject more of the
+    /// stars. IntegrationReport::options says the values used.
+    bool sensor_gain_from_header = false;
     double sensor_read_noise = 10.0;
     double sensor_scale_noise = 0.0;
     double sensor_full_scale = 65535.0;

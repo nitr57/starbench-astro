@@ -5757,6 +5757,11 @@ QJsonArray make_definitions() {
              {QStringLiteral("sensor_gain"),
               real(0.001, 1000.0, defaults.sensor_gain,
                    QStringLiteral("Electrons per data number, for sensor_noise_clipping."))},
+             {QStringLiteral("sensor_gain_from_header"),
+              flag(false, QStringLiteral("Take the gain from EGAIN of the frames, for "
+                                         "sensor_noise_clipping; sensor_gain counts only if none "
+                                         "has it. The read noise then counts at most as high as "
+                                         "the noise measured on the frames allows."))},
              {QStringLiteral("sensor_read_noise"),
               real(0.0, 1000.0, defaults.sensor_read_noise,
                    QStringLiteral("Read noise in electrons, for sensor_noise_clipping."))},
@@ -11898,6 +11903,8 @@ QJsonObject integration_info(const IntegrationReport& report, double seconds) {
     return QJsonObject{
         {QStringLiteral("combination"), to_qstring(identifier(options.combination))},
         {QStringLiteral("rejection"), to_qstring(identifier(options.rejection))},
+        {QStringLiteral("sensor_gain"), options.sensor_gain},
+        {QStringLiteral("sensor_read_noise"), options.sensor_read_noise},
         {QStringLiteral("weights"), to_qstring(identifier(options.weighting))},
         {QStringLiteral("weight_overshoot"), to_qstring(identifier(options.weight_overshoot))},
         {QStringLiteral("normalisation"), to_qstring(identifier(options.output_normalisation))},
@@ -11950,6 +11957,7 @@ void McpTools::integrate_frames(Call& call) {
                     "clip_low",
                     "clip_high",
                     "sensor_gain",
+                    "sensor_gain_from_header",
                     "sensor_read_noise",
                     "sensor_scale_noise",
                     "sensor_full_scale",
@@ -12038,6 +12046,7 @@ void McpTools::integrate_frames(Call& call) {
     options.clip_low = arguments.boolean("clip_low", true);
     options.clip_high = arguments.boolean("clip_high", true);
     options.sensor_gain = arguments.number("sensor_gain", options.sensor_gain, 0.001, 1000.0);
+    options.sensor_gain_from_header = arguments.boolean("sensor_gain_from_header", false);
     options.sensor_read_noise =
         arguments.number("sensor_read_noise", options.sensor_read_noise, 0.0, 1000.0);
     options.sensor_scale_noise =

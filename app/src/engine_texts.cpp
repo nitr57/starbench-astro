@@ -3107,6 +3107,8 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "Gain"),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "Electrons per data number of the sensor, as the frames were taken."),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "e⁻/DN"),
+    QT_TRANSLATE_NOOP("starbench::app::processes::integration", "Gain from the header"),
+    QT_TRANSLATE_NOOP("starbench::app::processes::integration", "Takes the gain from the headers of the frames (EGAIN); the gain above counts only if none has it. The read noise then counts at most as high as the noise measured on the frames allows."),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "Read noise"),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "The read noise of the sensor in electrons."),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "e⁻"),

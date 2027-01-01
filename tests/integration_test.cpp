@@ -13,6 +13,7 @@
 #include "test_support.h"
 
 #include "frames/acquisition.h"
+#include "frames/integration_frames.h"
 #include "frames/integration_pixel.h"
 
 #include <starbench/flux_scale.h>
@@ -2006,6 +2007,113 @@ TEST_CASE("Clipping on a stack with Poisson noise removes the outliers", "[integ
         CHECK(result.report.rejected_high[0] >= injected);
         CHECK(result.report.rejected_high[0] + result.report.rejected_low[0] <
               injected + width * height * count / 50);
+    }
+}
+
+TEST_CASE("Sensor noise clipping takes the gain from EGAIN of the frames", "[integration]") {
+    // A sensor of 0.25 e-/DN and 1.5 e- read noise under a faint sky, with stars of 10 to 40 times
+    // its level on every eighth column and row.
+    const auto directory = starbench::test::fresh_directory("integration_egain");
+    const std::size_t width = 192;
+    const std::size_t height = 128;
+    const std::size_t count = 16;
+    const double gain = 0.25;
+    const double read_noise = 1.5;
+    const auto star = [](std::size_t x, std::size_t y) { return x % 8 == 3 && y % 8 == 3; };
+    const auto frames = [&](const std::string& name, const std::vector<double>& recorded) {
+        std::mt19937 random(23);
+        std::vector<Image> images;
+        for (std::size_t k = 0; k < count; ++k) {
+            images.push_back(
+                frame_of(width, height, 1, [&](std::size_t, std::size_t x, std::size_t y) {
+                    const double level = star(x, y) ? 600.0 + 10.0 * static_cast<double>(x) : 60.0;
+                    std::poisson_distribution<int> light(level * gain);
+                    std::normal_distribution<double> read(0.0, read_noise);
+                    return (static_cast<double>(light(random)) + read(random)) / gain / 65535.0;
+                }));
+            if (k < recorded.size()) {
+                images.back().metadata().keywords.push_back({"EGAIN", recorded[k], "e-/ADU"});
+            }
+        }
+        return save_all(directory / name, images);
+    };
+    const auto integrate = [&](const Paths& paths, const IntegrationOptions& options) {
+        auto result = starbench::integrate_frames(paths, options);
+        double rejected = 0.0;
+        double stars = 0.0;
+        for (std::size_t y = 0; y < height; ++y) {
+            for (std::size_t x = 0; x < width; ++x) {
+                if (star(x, y)) {
+                    stars += 1.0;
+                    rejected += static_cast<double>(result.low_rejection_map->at(x, y)) +
+                                static_cast<double>(result.high_rejection_map->at(x, y));
+                }
+            }
+        }
+        return std::pair(std::move(result.report), rejected / stars);
+    };
+    const auto warned = [](const starbench::IntegrationReport& report, const std::string& text) {
+        return std::any_of(
+            report.warnings.begin(), report.warnings.end(),
+            [&](const std::string& warning) { return warning.find(text) != std::string::npos; });
+    };
+    IntegrationOptions options = plain_options(IntegrationRejection::sensor_noise_clipping);
+    options.evaluate_noise = false;
+    IntegrationOptions from_header = options;
+    from_header.sensor_gain_from_header = true;
+
+    SECTION("with the read noise the measured noise allows") {
+        const Paths paths = frames("all", std::vector<double>(count, gain));
+        const auto [report, rejected] = integrate(paths, from_header);
+        CHECK(report.options.sensor_gain == gain);
+        CHECK(report.options.sensor_gain_from_header);
+        CHECK(std::abs(report.options.sensor_read_noise - read_noise) < 0.3);
+        CHECK_FALSE(warned(report, "EGAIN"));
+        CHECK_FALSE(warned(report, "times the noise of the sensor model"));
+        CHECK(starbench::detail::integration_rejection_text(report.options)
+                  .find("0.25 e-/DN (EGAIN)") != std::string::npos);
+
+        // Fewer samples of the stars go than with the defaults, and than with the gain alone.
+        IntegrationOptions gain_alone = options;
+        gain_alone.sensor_gain = gain;
+        const double with_defaults = integrate(paths, options).second;
+        CHECK(rejected < 0.6 * with_defaults);
+        CHECK(with_defaults < integrate(paths, gain_alone).second);
+
+        // The same as with the values given.
+        IntegrationOptions given = options;
+        given.sensor_gain = report.options.sensor_gain;
+        given.sensor_read_noise = report.options.sensor_read_noise;
+        CHECK(integrate(paths, given).second == rejected);
+
+        // A read noise below what is measured stays.
+        from_header.sensor_read_noise = 0.5;
+        CHECK(integrate(paths, from_header).first.options.sensor_read_noise == 0.5);
+    }
+    SECTION("a gain of the counts of 12 bits leaves the read noise given and is warned of") {
+        const auto report =
+            integrate(frames("bits", std::vector<double>(count, 16.0 * gain)), from_header).first;
+        CHECK(report.options.sensor_gain == 16.0 * gain);
+        CHECK(report.options.sensor_read_noise == 10.0);
+        CHECK(warned(report, "times the noise of the sensor model"));
+    }
+    SECTION("no frame records it") {
+        const auto [report, rejected] = integrate(frames("none", {}), from_header);
+        CHECK(report.options.sensor_gain == 1.0);
+        CHECK(report.options.sensor_read_noise == 10.0);
+        CHECK_FALSE(report.options.sensor_gain_from_header);
+        CHECK(warned(report, "no frame records its gain (EGAIN)"));
+    }
+    SECTION("some frames record it, one of them another or none at all") {
+        const auto report = integrate(frames("some", {0.25, 0.25, 0.5, 0.0}), from_header).first;
+        CHECK(report.options.sensor_gain == gain);
+        CHECK(warned(report, "3 of the 16 frames record their gain (EGAIN), from 0.25 to 0.5"));
+    }
+    SECTION("switched off the header changes nothing") {
+        const auto report =
+            integrate(frames("off", std::vector<double>(count, gain)), options).first;
+        CHECK(report.options.sensor_gain == 1.0);
+        CHECK(report.options.sensor_read_noise == 10.0);
     }
 }
 
