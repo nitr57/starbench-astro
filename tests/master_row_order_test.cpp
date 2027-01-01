@@ -19,7 +19,9 @@
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
+#include <optional>
 #include <random>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -30,9 +32,14 @@ using starbench::CalibrationReport;
 using starbench::Image;
 using starbench::RowOrder;
 using starbench::detail::HotPixelsIn;
-using starbench::detail::row_order_by_hot_pixels;
 
 namespace {
+
+std::optional<RowOrder> row_order_by_hot_pixels(const Image& dark, const Image& light,
+                                                HotPixelsIn kind,
+                                                const starbench::ExecutionContext& context) {
+    return starbench::detail::row_order_by_hot_pixels(dark, std::span(&light, 1), kind, context);
+}
 
 constexpr std::size_t width = 160;
 constexpr std::size_t height = 120;
@@ -331,9 +338,17 @@ TEST_CASE("The cold pixels of a defect map tell as well as hot ones", "[calibrat
     const Image light = image_of(
         [](std::size_t x, std::size_t y) { return sky * flat(x, y) * (hot(x, y) ? 0.9 : 1.0); },
         0.002);
+    // Half of them hot, half cold: the signs cancel.
+    const Image both = image_of(
+        [](std::size_t x, std::size_t y) {
+            return sky * flat(x, y) * (hot(x, y) ? (x % 2 == 0 ? 0.9 : 1.1) : 1.0);
+        },
+        0.002);
     for (const HotPixelsIn kind : {HotPixelsIn::raw_frames, HotPixelsIn::calibrated_frames}) {
-        CHECK(row_order_by_hot_pixels(map, light, kind, {}) == RowOrder::top_down);
-        CHECK(row_order_by_hot_pixels(turned(map), light, kind, {}) == RowOrder::bottom_up);
+        for (const Image& frame : {light, both}) {
+            CHECK(row_order_by_hot_pixels(map, frame, kind, {}) == RowOrder::top_down);
+            CHECK(row_order_by_hot_pixels(turned(map), frame, kind, {}) == RowOrder::bottom_up);
+        }
     }
 }
 
@@ -353,6 +368,145 @@ TEST_CASE("Hot pixels weaker than the noise of a raw light still decide",
     CHECK(row_order_by_hot_pixels(dark, light, HotPixelsIn::raw_frames, {}) == RowOrder::top_down);
     CHECK(row_order_by_hot_pixels(turned(dark), light, HotPixelsIn::raw_frames, {}) ==
           RowOrder::bottom_up);
+}
+
+TEST_CASE("Calibrated frames tell together which way up a master lies",
+          "[calibration][row_order]") {
+    // Calibrated under a bright sky: a little more noise is all that is left of the hot pixels.
+    constexpr std::size_t side = 400;
+    std::mt19937 random(6);
+    const auto part = [&] { return static_cast<double>(random()) / 4294967296.0 - 0.5; };
+    Image dark(side, side, 1);
+    for (float& sample : dark.samples()) {
+        sample = static_cast<float>(0.02 + 0.0001 * part() + (random() % 50 == 0 ? 0.01 : 0.0));
+    }
+    // What the frames have in common beside the hot pixels, such as the pattern of the sensor.
+    Image pattern(side, side, 1);
+    for (float& sample : pattern.samples()) {
+        sample = static_cast<float>(0.02 * part());
+    }
+    const auto frames = [&](double more_noise) {
+        std::vector<Image> made;
+        for (int k = 0; k < 12; ++k) {
+            Image frame(side, side, 1);
+            for (std::size_t i = 0; i < frame.sample_count(); ++i) {
+                const double noise = dark.samples()[i] > 0.025F ? more_noise : 1.0;
+                frame.samples()[i] =
+                    static_cast<float>(0.1 + pattern.samples()[i] + 0.02 * noise * part());
+            }
+            made.push_back(std::move(frame));
+        }
+        return made;
+    };
+    constexpr auto kind = HotPixelsIn::calibrated_frames;
+    const std::vector<Image> noisier = frames(1.25);
+    CHECK(row_order_by_hot_pixels(dark, noisier[0], kind, {}) == std::nullopt);
+    CHECK(starbench::detail::row_order_by_hot_pixels(dark, noisier, kind, {}) ==
+          RowOrder::top_down);
+    CHECK(starbench::detail::row_order_by_hot_pixels(turned(dark), noisier, kind, {}) ==
+          RowOrder::bottom_up);
+    // The same pattern in every frame does not count for more.
+    const std::vector<Image> even = frames(1.0);
+    CHECK(starbench::detail::row_order_by_hot_pixels(dark, even, kind, {}) == std::nullopt);
+    CHECK(starbench::detail::row_order_by_hot_pixels(dark, std::vector<Image>(12, even[0]), kind,
+                                                     {}) == std::nullopt);
+
+    // A dark of one channel in frames of three.
+    Image colour(side, side, 3);
+    for (std::size_t c = 0; c < 3; ++c) {
+        for (std::size_t i = 0; i < side * side; ++i) {
+            colour.plane(c)[i] = noisier[c].samples()[i] + 0.5F * (dark.samples()[i] - 0.02F);
+        }
+    }
+    CHECK(row_order_by_hot_pixels(turned(dark), colour, kind, {}) == RowOrder::bottom_up);
+}
+
+TEST_CASE("Cosmetic correction says if the order of a dark stays open",
+          "[cosmetic_correction][row_order]") {
+    const auto directory = starbench::test::fresh_directory("row_order_open");
+    const std::vector<std::filesystem::path> frames{
+        write(image_of([](std::size_t x, std::size_t y) { return sky * flat(x, y); }, 0.002),
+              directory / "clean.fits", RowOrder::top_down, Record::top_down)};
+    starbench::CosmeticOutput output;
+    output.directory = directory / "results";
+    output.overwrite = true;
+    starbench::CosmeticCorrectionOptions options;
+    options.detect = false;
+    constexpr const char* open = "its hot pixels do not show in the frames: its rows are read from "
+                                 "the top down, which may be the wrong way up";
+    options.master_dark =
+        write(dark_frame(), directory / "dark.fits", RowOrder::bottom_up, Record::none);
+    CHECK(count_of(starbench::cosmetic_correct_frames(frames, options, output).sources.warnings,
+                   open) == 1);
+    options.master_dark =
+        write(dark_frame(), directory / "recorded.fits", RowOrder::top_down, Record::top_down);
+    CHECK(count_of(starbench::cosmetic_correct_frames(frames, options, output).sources.warnings,
+                   open) == 0);
+}
+
+TEST_CASE("Repaired pixels tell the order only with a warning",
+          "[cosmetic_correction][row_order]") {
+    // Corrected before with the same dark: the pixels are smoother than their neighbours.
+    const auto directory = starbench::test::fresh_directory("row_order_repaired");
+    Image frame = image_of([](std::size_t x, std::size_t y) { return sky * flat(x, y); }, 0.002);
+    for (std::size_t y = 0; y < height; ++y) {
+        for (std::size_t x = 0; x < width; ++x) {
+            if (hot(x, y)) {
+                frame.at(x, y) = static_cast<float>(sky * flat(x, y));
+            }
+        }
+    }
+    starbench::CosmeticCorrectionOptions options;
+    options.detect = false;
+    options.master_dark =
+        write(dark_frame(), directory / "dark.fits", RowOrder::bottom_up, Record::none);
+    const auto sources = starbench::cosmetic_defects(options, frame);
+    CHECK(options.io.row_orders.at(*options.master_dark) == RowOrder::bottom_up);
+    CHECK(count_of(sources.warnings,
+                   "only pixels repaired before show it in the image: its rows are "
+                   "read from the bottom up, which may be the wrong way up") == 1);
+}
+
+TEST_CASE("Partly hot columns do not outvote single hot pixels", "[calibration][row_order]") {
+    // 60 hot pixels, and 3 columns whose upper half is hot. In the light the columns have a pattern
+    // of their own, by which the mirrored half stands out as well.
+    constexpr std::size_t side = 400;
+    std::mt19937 random(3);
+    const auto part = [&] { return static_cast<double>(random()) / 4294967296.0 - 0.5; };
+    Image dark(side, side, 1);
+    Image light(side, side, 1);
+    for (std::size_t y = 0; y < side; ++y) {
+        for (std::size_t x = 0; x < side; ++x) {
+            const bool column = x == 61 || x == 200 || x == 333;
+            const bool single = random() % 2600 == 0;
+            const double current = single || (column && y < side / 2) ? 0.01 : 0.0;
+            dark.at(x, y) = static_cast<float>(0.02 + 0.0001 * part() + current);
+            light.at(x, y) = static_cast<float>(0.2 + 0.01 * part() + (single ? 0.02 : 0.0) -
+                                                (column && y >= side / 2 ? 0.02 : 0.0));
+        }
+    }
+    CHECK(row_order_by_hot_pixels(dark, light, HotPixelsIn::raw_frames, {}) != RowOrder::bottom_up);
+    CHECK(row_order_by_hot_pixels(turned(dark), light, HotPixelsIn::raw_frames, {}) !=
+          RowOrder::top_down);
+}
+
+TEST_CASE("A TIFF master is not turned, and nothing says it is", "[calibration][row_order]") {
+    if (!starbench::format_writable(starbench::FileFormat::tiff)) {
+        SKIP("this build has no TIFF support");
+    }
+    const auto directory = starbench::test::fresh_directory("row_order_tiff");
+    const std::vector<std::filesystem::path> lights{
+        write(light_frame(), directory / "light.fits", RowOrder::bottom_up, Record::bottom_up)};
+    CalibrationOptions options;
+    options.master_dark = directory / "dark.tif";
+    starbench::SaveOptions save;
+    save.sample_format = starbench::SampleFormat::float32;
+    starbench::save_image(dark_frame(), *options.master_dark, save);
+    const CalibrationReport report = calibrate(lights[0], options, directory);
+    CHECK(count_of(report.warnings, "are read from the bottom up") == 0);
+    const Image result = starbench::load_image(report.frames[0].output);
+    CHECK_FALSE(history_contains(result, "rows read from the bottom up"));
+    CHECK(largest_error(result) < 0.1);
 }
 
 TEST_CASE("A light that does not tell is passed over, and a defect map tells without a dark",

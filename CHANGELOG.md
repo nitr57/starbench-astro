@@ -34,7 +34,8 @@ Help › What's New.
   names every master that is turned.
 - Make Master and Cosmetic Correction do the same with a master to subtract, a master dark or a
   defect map whose file does not say it. They read such a file from the top, and could correct the
-  wrong pixels.
+  wrong pixels. Cosmetic Correction looks at up to 20 frames for that, and a warning says so if the
+  order stays open.
 - Calibration recognises a master dark free of its bias whose samples are counts up to 65535. Its
   median lies near 0, so it was taken for samples from 0 to 1 and ruined the calibrated lights.
 - Calibration notices a master dark on the scale of another bit depth, such as 12-bit counts for
