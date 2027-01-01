@@ -37,6 +37,10 @@ Help › What's New.
 - The blinking lights of an aircraft and the pieces of a bright trail no longer count as stars in
   the PSF signal weight. They could give one frame several times the weight of the others. Frames
   calibrated before keep the values in their headers; calibrate them again to renew them.
+- A favourite dragged downwards in the tool panel lands where the line shows it. It went one place
+  too low.
+- The tool panel keeps the favourites of scripts that are not loaded. They were lost as soon as
+  another favourite was added, moved or removed.
 
 ## [0.2.8] - 2026-12-28
 

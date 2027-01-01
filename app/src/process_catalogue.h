@@ -221,7 +221,8 @@ class RecentProcesses {
 };
 
 /// The entries the user chose as favourites, in the user's order, kept in the program's settings
-/// by identifier. Each is there once.
+/// by identifier. Each is there once. An identifier that is unknown now, such as that of a script
+/// that is not loaded, stays kept in its place among the others.
 class FavouriteProcesses {
   public:
     explicit FavouriteProcesses(QSettings& store);
@@ -231,13 +232,13 @@ class FavouriteProcesses {
     [[nodiscard]] std::vector<CatalogueEntry> entries() const;
     [[nodiscard]] bool contains(const CatalogueEntry& entry) const;
     /// Adds the entry at the place (at the end for a place out of range); an entry that is a
-    /// favourite already moves there.
-    void add(const CatalogueEntry& entry, int place = -1);
+    /// favourite already moves there. The place counts the other favourites without those of
+    /// uncounted and without the unknown ones, of which the entry passes no more than it has to.
+    void add(const CatalogueEntry& entry, int place = -1,
+             const std::vector<CatalogueEntry>& uncounted = {});
     void remove(const CatalogueEntry& entry);
 
   private:
-    void store(const std::vector<CatalogueEntry>& list);
-
     QSettings& store_;
 };
 

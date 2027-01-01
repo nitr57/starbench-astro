@@ -145,6 +145,10 @@ class ToolPanel : public QWidget {
     /// Makes the entry a favourite at the place among those listed (the end for -1), or moves it
     /// there. A hidden entry is shown again, for -1 in the place it kept if it was a favourite.
     void add_favourite(const CatalogueEntry& entry, int place = -1);
+    /// Takes the entry into the favourites where a drag dropped it: above the listed favourite of
+    /// that row, below all for their number, and as the last for -1. The rows are those seen
+    /// during the drag, the entry's own among them if it is a favourite.
+    void drop_favourite(const CatalogueEntry& entry, int row);
     void remove_favourite(const CatalogueEntry& entry);
 
     /// The entries as listed now, from the top (favourites, those used last, then the groups),

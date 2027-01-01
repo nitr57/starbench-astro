@@ -290,17 +290,50 @@ CatalogueEntry stored_entry(const QString& identifier) {
         find_entry(std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size()))));
 }
 
+/// An identifier stored in the settings, and its entry, empty for one that is unknown now.
+struct Stored {
+    QString identifier;
+    CatalogueEntry entry;
+};
+
+/// What is stored under the key, each once.
+std::vector<Stored> stored(const QSettings& store, const QString& key) {
+    std::vector<Stored> list;
+    for (const QString& identifier : store.value(key).toStringList()) {
+        const CatalogueEntry entry = stored_entry(identifier);
+        const bool again = std::any_of(list.begin(), list.end(), [&](const Stored& earlier) {
+            return entry ? earlier.entry == entry : earlier.identifier == identifier;
+        });
+        if (!again) {
+            list.push_back({entry ? to_qstring(entry.identifier()) : identifier, entry});
+        }
+    }
+    return list;
+}
+
 /// The entries of the identifiers stored under the key, each once, as they are listed
 /// (listed_entry); identifiers of neither a process nor a command are skipped.
 std::vector<CatalogueEntry> stored_entries(const QSettings& store, const QString& key) {
     std::vector<CatalogueEntry> list;
-    for (const QString& identifier : store.value(key).toStringList()) {
-        const CatalogueEntry entry = stored_entry(identifier);
-        if (entry && std::find(list.begin(), list.end(), entry) == list.end()) {
-            list.push_back(entry);
+    for (const Stored& one : stored(store, key)) {
+        if (one.entry) {
+            list.push_back(one.entry);
         }
     }
     return list;
+}
+
+/// Stores the identifiers of the list under the key; an empty list leaves none there.
+void store_list(QSettings& store, const QString& key, const std::vector<Stored>& list) {
+    if (list.empty()) {
+        store.remove(key);
+        return;
+    }
+    QStringList identifiers;
+    for (const Stored& one : list) {
+        identifiers << one.identifier;
+    }
+    store.setValue(key, identifiers);
 }
 
 } // namespace
@@ -612,36 +645,43 @@ bool FavouriteProcesses::contains(const CatalogueEntry& entry) const {
     return std::find(list.begin(), list.end(), listed_entry(entry)) != list.end();
 }
 
-void FavouriteProcesses::add(const CatalogueEntry& given, int place) {
+void FavouriteProcesses::add(const CatalogueEntry& given, int place,
+                             const std::vector<CatalogueEntry>& uncounted) {
     const CatalogueEntry entry = listed_entry(given);
     if (!entry) {
         return;
     }
-    std::vector<CatalogueEntry> list = entries();
-    list.erase(std::remove(list.begin(), list.end(), entry), list.end());
-    const auto at =
-        place < 0 || place > static_cast<int>(list.size()) ? list.end() : list.begin() + place;
-    list.insert(at, entry);
-    store(list);
+    std::vector<Stored> list = stored(store_, favourites_key);
+    const auto is_entry = [&](const Stored& one) { return one.entry == entry; };
+    // Where it was, behind all for a new one.
+    const auto earlier = std::find_if(list.begin(), list.end(), is_entry) - list.begin();
+    std::erase_if(list, is_entry);
+    // Where those that the place counts are among all.
+    std::vector<std::ptrdiff_t> counted;
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        if (list[i].entry &&
+            std::find(uncounted.begin(), uncounted.end(), list[i].entry) == uncounted.end()) {
+            counted.push_back(static_cast<std::ptrdiff_t>(i));
+        }
+    }
+    const std::size_t at =
+        place < 0 ? counted.size() : std::min(static_cast<std::size_t>(place), counted.size());
+    const std::ptrdiff_t first = at == 0 ? 0 : counted[at - 1] + 1;
+    const std::ptrdiff_t last =
+        at == counted.size() ? static_cast<std::ptrdiff_t>(list.size()) : counted[at];
+    list.insert(list.begin() + std::clamp(earlier, first, last),
+                {to_qstring(entry.identifier()), entry});
+    store_list(store_, favourites_key, list);
 }
 
 void FavouriteProcesses::remove(const CatalogueEntry& given) {
     const CatalogueEntry entry = listed_entry(given);
-    std::vector<CatalogueEntry> list = entries();
-    list.erase(std::remove(list.begin(), list.end(), entry), list.end());
-    store(list);
-}
-
-void FavouriteProcesses::store(const std::vector<CatalogueEntry>& list) {
-    if (list.empty()) {
-        store_.remove(favourites_key);
+    if (!entry) {
         return;
     }
-    QStringList identifiers;
-    for (const CatalogueEntry& entry : list) {
-        identifiers << to_qstring(entry.identifier());
-    }
-    store_.setValue(favourites_key, identifiers);
+    std::vector<Stored> list = stored(store_, favourites_key);
+    std::erase_if(list, [&](const Stored& one) { return one.entry == entry; });
+    store_list(store_, favourites_key, list);
 }
 
 HiddenProcesses::HiddenProcesses(QSettings& store) : store_(store) {}

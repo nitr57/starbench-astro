@@ -1082,6 +1082,109 @@ TEST_CASE("tool panel: hidden favourites keep their places among the others", "[
     CHECK(panel.favourites() == Entries{crop, invert, curves});
 }
 
+TEST_CASE("tool panel: a favourite dropped between two rows lies between them",
+          "[app][tool_panel]") {
+    TestSettings settings(QStringLiteral("tool-panel-drop-favourite"));
+    ToolPanel panel(settings.store);
+    using Entries = std::vector<CatalogueEntry>;
+    const Entries start{process("crop"), process("curves"), process("invert"), process("rotate")};
+    const auto begin = [&] {
+        settings.store.remove(QStringLiteral("tool_panel/favourites"));
+        for (const CatalogueEntry& entry : start) {
+            panel.add_favourite(entry);
+        }
+    };
+    // Every favourite into every gap: what lay above the gap still does, without the one that
+    // moves, and it follows.
+    const int count = static_cast<int>(start.size());
+    for (int from = 0; from < count; ++from) {
+        for (int row = 0; row <= count; ++row) {
+            INFO("favourite " << from << " dropped above row " << row);
+            begin();
+            const CatalogueEntry moved = start[static_cast<std::size_t>(from)];
+            Entries expected;
+            for (int i = 0; i <= count; ++i) {
+                if (i == row) {
+                    expected.push_back(moved);
+                }
+                if (i < count && i != from) {
+                    expected.push_back(start[static_cast<std::size_t>(i)]);
+                }
+            }
+            panel.drop_favourite(moved, row);
+            CHECK(panel.favourites() == expected);
+        }
+    }
+    // Onto the strip at the top: the last one.
+    begin();
+    panel.drop_favourite(process("crop"), -1);
+    CHECK(panel.favourites() ==
+          Entries{process("curves"), process("invert"), process("rotate"), process("crop")});
+    // One that is none yet takes the gap as it is seen.
+    begin();
+    panel.drop_favourite(process("resample"), 1);
+    CHECK(panel.favourites() == Entries{process("crop"), process("resample"), process("curves"),
+                                        process("invert"), process("rotate")});
+    // The rows are the listed ones: with Curves hidden, Crop goes below Invert, the second.
+    begin();
+    HiddenProcesses(settings.store).set_hidden(process("curves"), true);
+    panel.refresh_availability();
+    panel.drop_favourite(process("crop"), 2);
+    CHECK(panel.favourites() == Entries{process("invert"), process("crop"), process("rotate")});
+}
+
+TEST_CASE("tool panel: favourites that are unknown now stay stored in their places",
+          "[app][tool_panel]") {
+    TestSettings settings(QStringLiteral("tool-panel-unknown-favourites"));
+    const QString key = QStringLiteral("tool_panel/favourites");
+    const auto store = [&](const QString& identifiers) {
+        settings.store.setValue(key, identifiers.split(u' '));
+    };
+    const auto stored = [&] { return settings.store.value(key).toStringList().join(u' '); };
+    starbench::app::FavouriteProcesses favourites(settings.store);
+    using Entries = std::vector<CatalogueEntry>;
+
+    // As of scripts that are not loaded.
+    store(QStringLiteral("first_script crop second_script curves third_script"));
+    CHECK(favourites.entries() == Entries{process("crop"), process("curves")});
+    favourites.add(process("invert"));
+    CHECK(stored() == QStringLiteral("first_script crop second_script curves third_script invert"));
+    favourites.remove(process("crop"));
+    CHECK(stored() == QStringLiteral("first_script second_script curves third_script invert"));
+    // A place counts the known ones; the entry passes no unknown one beyond its neighbour.
+    favourites.add(process("rotate"), 1);
+    CHECK(favourites.entries() == Entries{process("curves"), process("rotate"), process("invert")});
+    CHECK(stored() ==
+          QStringLiteral("first_script second_script curves third_script rotate invert"));
+    favourites.add(process("curves"), 1);
+    CHECK(stored() ==
+          QStringLiteral("first_script second_script third_script rotate curves invert"));
+    favourites.add(process("rotate"), 2);
+    favourites.add(process("rotate"), 0);
+    CHECK(stored() ==
+          QStringLiteral("first_script second_script third_script rotate curves invert"));
+    // Each is stored once.
+    store(QStringLiteral("crop first_script crop first_script"));
+    favourites.add(process("curves"));
+    CHECK(stored() == QStringLiteral("crop first_script curves"));
+    // The unknown ones stay without any known one too; without either the key goes.
+    favourites.remove(process("crop"));
+    favourites.remove(process("curves"));
+    CHECK(favourites.entries().empty());
+    CHECK(stored() == QStringLiteral("first_script"));
+    store(QStringLiteral("crop"));
+    favourites.remove(process("crop"));
+    CHECK_FALSE(settings.store.contains(key));
+
+    // The panel keeps them as well.
+    store(QStringLiteral("crop first_script curves"));
+    ToolPanel panel(settings.store);
+    panel.add_favourite(process("invert"), 1);
+    panel.remove_favourite(process("crop"));
+    CHECK(panel.favourites() == Entries{process("invert"), process("curves")});
+    CHECK(stored() == QStringLiteral("first_script invert curves"));
+}
+
 TEST_CASE("tool panel: with every entry hidden the panel says where to show them",
           "[app][tool_panel]") {
     ShownPanel shown("tool-panel-all-hidden", QSize(ToolPanelMeasures::default_width, 600));
