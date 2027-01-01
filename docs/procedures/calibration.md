@@ -253,6 +253,12 @@ so it is ignored, and a fixed factor for data numbers keeps the zero point and t
 in that range gets $s = (2^{32} - 1)/65535$. Otherwise, and with the switch off, $s = 1$. An input whose median
 is still above 1 after that is an error.
 
+The median does not show the unit of a master dark that is free of its bias, because it lies near 0 in either
+unit. A floating-point bias, dark or flat-dark therefore also gets $s = 1/65535$ if more than one finite
+sample in 10,000 lies above 2. From 0 to 1 no sample can lie there, whatever was subtracted, while in data
+numbers the hot pixels and the noise reach it (`dark_level_factor` in
+`engine/src/frames/calibration.cpp`).
+
 **Input pedestal, $a$.** Pedestals are counted in data numbers of 16 bits (DN); 1 DN is $1/65535$. With
 `keyword` the value of the keyword, PEDESTAL by default, counts without its sign, as DN. If its comment
 says "units of the samples", as in files of earlier versions of Starbench, the value is subtracted as it

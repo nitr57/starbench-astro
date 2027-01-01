@@ -308,8 +308,10 @@ struct CalibrationOptions {
     /// Takes an input whose samples are in data numbers rather than in 0 to 1 back to 0 to 1:
     /// one stored as floating point whose median is above 1 is divided by 65535, one stored as
     /// 32-bit integers whose samples all lie within 0 to 65535 data numbers is multiplied by
-    /// (2^32 - 1) / 65535 (the rule of starbench/data_numbers.h, which opening a file shares). An
-    /// input still above 1 in its median after that is an error.
+    /// (2^32 - 1) / 65535 (the rule of starbench/data_numbers.h, which opening a file shares). A
+    /// master bias, dark or flat-dark stored as floating point is also divided where more than one
+    /// finite sample in 10,000 lies above 2: a dark free of its bias has its median near 0 in
+    /// either unit. An input still above 1 in its median after that is an error.
     bool detect_data_numbers = true;
 
     /// Leaves out a light whose finite samples are all 0, or that has no

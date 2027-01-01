@@ -17,6 +17,8 @@ Help › What's New.
 
 ### Fixed
 
+- Calibration recognises a master dark free of its bias whose samples are counts up to 65535. Its
+  median lies near 0, so it was taken for samples from 0 to 1 and ruined the calibrated lights.
 - The blinking lights of an aircraft and the pieces of a bright trail no longer count as stars in
   the PSF signal weight. They could give one frame several times the weight of the others. Frames
   calibrated before keep the values in their headers; calibrate them again to renew them.

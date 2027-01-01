@@ -601,6 +601,23 @@ double data_number_factor(const Image& image, const ImageFileInfo* file,
     return data_numbers_by_count(counts.finite, counts.above) ? 1.0 / data_number_full_scale : 1.0;
 }
 
+/// data_number_factor for a master of bias or dark current. Without its bias a dark in data numbers
+/// lies around 0, so its median does not show the unit; its hot pixels and its noise do. A sample
+/// of 0 to 1 cannot lie above 1 whatever was subtracted from it, so some samples well above that
+/// are enough here: more than one finite sample in dark_level_share above dark_level_limit.
+double dark_level_factor(const Image& image, const ImageFileInfo* file,
+                         const ExecutionContext& context) {
+    const double factor = data_number_factor(image, file, context);
+    if (factor != 1.0 || (file != nullptr && file->sample_format != SampleFormat::float32 &&
+                          file->sample_format != SampleFormat::float64)) {
+        return factor;
+    }
+    constexpr double dark_level_limit = 2.0;
+    constexpr std::uint64_t dark_level_share = 10000;
+    const Counts counts = count_samples(image.samples(), 0.0, dark_level_limit, context);
+    return counts.above * dark_level_share > counts.finite ? 1.0 / data_number_full_scale : 1.0;
+}
+
 /// What a light needs checked before it is calibrated, found in one pass.
 struct LightScan {
     /// is_empty
@@ -1358,7 +1375,10 @@ CalibrationMasters::CalibrationMasters(CalibrationOptions options, const Executi
         const std::string name = std::string("the ") + kind + " " + detail::path_text(*path);
         std::vector<std::string> notes;
         if (options_.detect_data_numbers) {
-            const double factor = data_number_factor(image, &info, quiet);
+            // A flat has a level of its own; its median shows the unit.
+            const double factor = std::string_view(kind) == "master flat"
+                                      ? data_number_factor(image, &info, quiet)
+                                      : dark_level_factor(image, &info, quiet);
             check_range(image, factor, name, quiet);
             if (factor != 1.0) {
                 multiply(image, factor);
