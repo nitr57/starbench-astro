@@ -633,8 +633,7 @@ mask image, or LRGB Combination and Pixel Math. For a new image the window asks
   for defaults stands in the help view, in the About window and in the other interfaces only.
   The line is a `SteadyText` in the secondary text colour, one line per credit ("Method: Star Stretch of Seti Astro Suite Pro,
   Franklin Marek"), at most two lines each and cut with an ellipsis beyond them, so that it asks
-  no width; selectable with the mouse where it is whole (a click on a cut one opens it whole)
-  and, once Tab reaches it, with the keyboard. It stands at
+  no width; selectable with the mouse and, once Tab reaches it, with the keyboard. It stands at
   the top of the settings' scroll area (`ParameterForm::set_leading_line`, below a plot where
   there is one), so that on a small screen it scrolls away with the settings and the window's
   least height does not grow. Its explanation adds the licence and the address. A process
