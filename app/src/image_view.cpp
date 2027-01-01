@@ -6,16 +6,22 @@
 #include "icons.h"
 #include "image_view_layout.h"
 #include "live_histogram.h"
+#include "steady_text.h"
 #include "step_feedback.h"
 #include "style.h"
+#include "text_popup.h"
 
 #include <starbench/display.h>
 
 #include <QFontMetrics>
+#include <QHelpEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPen>
 #include <QPointer>
+#include <QScopeGuard>
+#include <QTextDocument>
+#include <QToolTip>
 #include <QWheelEvent>
 
 #include <algorithm>
@@ -54,8 +60,8 @@ constexpr int mark_gap = 4;
 /// step.
 constexpr int step_line = 3;
 constexpr double step_flash_width = 3.0;
-/// The most lines the message of a step's end takes in its mark.
-constexpr int step_message_lines = 3;
+/// The most lines the message of a step's end and the reason of a failed preview take.
+constexpr int mark_message_lines = 3;
 /// The symbol of a failed step in its mark: the problem orange of the dark theme, which shows on
 /// the black of the mark in either theme.
 constexpr QRgb step_problem = 0xff9e80;
@@ -113,11 +119,77 @@ double clamp_axis(double origin, double visible, double extent) {
 
 } // namespace
 
+/// The place of a cut text in a mark over the image, which the view paints: a click opens the
+/// text whole. A widget of its own, since a tool that works in the view takes the clicks on it
+/// before the view sees them. Everything else goes on to the view.
+class MarkText : public QWidget {
+  public:
+    MarkText(const QString& name, ImageView& view) : QWidget(&view) {
+        setObjectName(name);
+        setCursor(Qt::PointingHandCursor);
+        // The view goes on reading the values under the pointer.
+        setMouseTracking(true);
+        hide();
+    }
+
+    /// Puts it over a cut text; away for an empty one.
+    void place(const QRect& rect, const QString& text) {
+        text_ = text;
+        setGeometry(rect);
+        setVisible(!text.isEmpty());
+        raise();
+    }
+
+  protected:
+    bool event(QEvent* event) override {
+        if (event->type() == QEvent::ToolTip) {
+            QToolTip::showText(static_cast<QHelpEvent*>(event)->globalPos(),
+                               Qt::mightBeRichText(text_) ? Qt::convertFromPlainText(text_) : text_,
+                               this);
+            return true;
+        }
+        return QWidget::event(event);
+    }
+
+    void mousePressEvent(QMouseEvent* event) override {
+        pressed_ = event->button() == Qt::LeftButton;
+        event->setAccepted(pressed_);
+    }
+
+    void mouseMoveEvent(QMouseEvent* event) override { event->setAccepted(pressed_); }
+
+    void mouseReleaseEvent(QMouseEvent* event) override {
+        if (!pressed_ || event->button() != Qt::LeftButton) {
+            event->ignore();
+            return;
+        }
+        pressed_ = false;
+        if (rect().contains(event->position().toPoint())) {
+            TextPopup::open(text_, *this);
+        }
+    }
+
+    void mouseDoubleClickEvent(QMouseEvent* event) override {
+        event->setAccepted(event->button() == Qt::LeftButton);
+    }
+
+    void hideEvent(QHideEvent* event) override {
+        pressed_ = false;
+        QWidget::hideEvent(event);
+    }
+
+  private:
+    QString text_;
+    bool pressed_ = false;
+};
+
 ImageView::ImageView(ImageSession& session, QWidget* parent) : QWidget(parent), session_(session) {
     setMouseTracking(true);
     setAttribute(Qt::WA_OpaquePaintEvent);
     setFocusPolicy(Qt::ClickFocus);
     setMinimumSize(120, 90);
+    mark_texts_[preview_reason] = new MarkText(QStringLiteral("preview_reason"), *this);
+    mark_texts_[step_message] = new MarkText(QStringLiteral("step_message"), *this);
     connect(&session_, &ImageSession::shown_changed, this, &ImageView::shown_changed);
     // Choosing a layer's mask, or its pixels again, changes what the overlay shows.
     connect(&session_, &ImageSession::active_layer_changed, this, [this] { changed(); });
@@ -973,6 +1045,13 @@ void ImageView::paintEvent(QPaintEvent* /*event*/) {
     }
     QPainter painter(this);
     painter.drawImage(QPointF(0.0, 0.0), frame_);
+    cut_marks_ = {};
+    const auto place = qScopeGuard([this] {
+        // Not while the view paints: the places are widgets on it.
+        if (cut_marks_ != placed_marks_) {
+            QMetaObject::invokeMethod(this, &ImageView::place_mark_texts, Qt::QueuedConnection);
+        }
+    });
 
     const ImageSession::Shown shown = session_.shown();
     paint_selection_mark(painter, shown);
@@ -997,30 +1076,42 @@ void ImageView::paintEvent(QPaintEvent* /*event*/) {
     const int widest = std::max(0, width() - 2 * mark_inset);
     const int words_room = std::max(0, widest - mark_width(0));
     // The reason of a failure goes below the words, in at most three lines within the view; the
-    // tooltip has all of it.
-    QRect reason;
-    if (shown.preview_failed && !shown.preview_problem.isEmpty()) {
-        const QFontMetrics plain(painter.font());
-        reason = plain.boundingRect(QRect(0, 0, words_room, plain.height() * 3),
-                                    Qt::TextWordWrap | Qt::AlignLeft | Qt::AlignTop,
-                                    shown.preview_problem);
-        reason.setHeight(std::min(reason.height(), plain.height() * 3));
-    }
+    // tooltip has all of it, and a click on it opens it.
+    const CutText reason(shown.preview_failed ? shown.preview_problem : QString(), painter.font(),
+                         words_room, mark_message_lines);
+    const QSize reason_size =
+        shown.preview_failed && !shown.preview_problem.isEmpty() ? reason.size() : QSize(0, 0);
     // One pixel more than the advance: elidedText measures with fractional advances.
     const int advance = std::min(metrics.horizontalAdvance(text) + 1, words_room);
     const int line = mark_line_height(metrics);
-    const QRect box(mark_inset, mark_inset, mark_width(std::max(advance, reason.width())),
-                    line + 2 * mark_padding_y + (reason.isEmpty() ? 0 : reason.height() + 4));
+    const QRect box(mark_inset, mark_inset, mark_width(std::max(advance, reason_size.width())),
+                    line + 2 * mark_padding_y +
+                        (reason_size.isEmpty() ? 0 : reason_size.height() + 4));
     paint_mark(painter, box, shown.preview_failed ? Icon::warning : Icon::eye, text);
-    if (!reason.isEmpty()) {
-        painter.setPen(Qt::white);
-        const int left = box.left() + mark_padding_x + mark_icon + mark_icon_gap;
-        painter.drawText(
-            QRect(left, box.top() + mark_padding_y + line + 4, reason.width(), reason.height()),
-            Qt::TextWordWrap | Qt::AlignLeft | Qt::AlignTop, shown.preview_problem);
+    if (!reason_size.isEmpty()) {
+        paint_mark_text(painter, reason,
+                        {box.left() + mark_padding_x + mark_icon + mark_icon_gap,
+                         box.top() + mark_padding_y + line + 4},
+                        Qt::white, shown.preview_problem, preview_reason);
     }
     // The step's mark below the preview's.
     paint_step_mark(painter, box.bottom() + 1 + mark_gap);
+}
+
+void ImageView::paint_mark_text(QPainter& painter, const CutText& shown, const QPoint& at,
+                                const QColor& ink, const QString& text, std::size_t which) {
+    // The link in the white of the words, which shows on the box over any image.
+    shown.paint(painter, at, ink, ink);
+    if (shown.cut()) {
+        cut_marks_.at(which) = {QRect(at, shown.size()), text};
+    }
+}
+
+void ImageView::place_mark_texts() {
+    placed_marks_ = cut_marks_;
+    for (std::size_t i = 0; i < mark_texts_.size(); ++i) {
+        mark_texts_.at(i)->place(placed_marks_.at(i).rect, placed_marks_.at(i).text);
+    }
 }
 
 void ImageView::step_mark_changed() {
@@ -1077,7 +1168,6 @@ void ImageView::paint_step_mark(QPainter& painter, int top) {
     const int words_room = std::max(0, width() - 2 * mark_inset - mark_width(0));
     const QString text = step_mark_->text();
     QRect box;
-    QRect words;
     if (running) {
         // What runs with the share done, and below it the time.
         const QString detail = step_mark_->detail();
@@ -1087,8 +1177,8 @@ void ImageView::paint_step_mark(QPainter& painter, int top) {
         step_words_ = std::min(std::max(step_words_, advance), words_room);
         box = QRect(mark_inset, top, mark_width(step_words_),
                     line + plain_metrics.height() + 2 * mark_padding_y);
-        words = QRect(box.left() + mark_padding_x + mark_icon + mark_icon_gap,
-                      box.top() + mark_padding_y, step_words_, line);
+        const QRect words(box.left() + mark_padding_x + mark_icon + mark_icon_gap,
+                          box.top() + mark_padding_y, step_words_, line);
         painter.fillRect(box, QColor(0, 0, 0, 200));
         const QRectF ring(box.left() + mark_padding_x,
                           box.top() + mark_padding_y + (line - mark_icon) / 2.0, mark_icon,
@@ -1106,15 +1196,10 @@ void ImageView::paint_step_mark(QPainter& painter, int top) {
             Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine,
             plain_metrics.elidedText(detail, Qt::ElideRight, words.width()));
     } else {
-        // The end: the message, in at most a few lines.
-        const int most = bold_metrics.lineSpacing() * step_message_lines;
-        const QRect bound = bold_metrics.boundingRect(
-            QRect(0, 0, words_room, most), Qt::TextWordWrap | Qt::AlignLeft | Qt::AlignTop, text);
-        const int advance = std::min(bound.width() + 1, words_room);
-        const int height = std::max(line, std::min(bound.height(), most));
-        box = QRect(mark_inset, top, mark_width(advance), height + 2 * mark_padding_y);
-        words = QRect(box.left() + mark_padding_x + mark_icon + mark_icon_gap,
-                      box.top() + mark_padding_y, advance, height);
+        // The end: the message, in at most a few lines; a click opens a longer one.
+        const CutText message(text, bold, words_room, mark_message_lines);
+        box = QRect(mark_inset, top, mark_width(message.size().width()),
+                    std::max(line, message.size().height()) + 2 * mark_padding_y);
         painter.fillRect(box, QColor(0, 0, 0, 200));
         const QRectF symbol(box.left() + mark_padding_x,
                             box.top() + mark_padding_y + (line - mark_icon) / 2.0, mark_icon,
@@ -1130,11 +1215,11 @@ void ImageView::paint_step_mark(QPainter& painter, int top) {
             draw_icon(painter, Icon::close, symbol, QColor(255, 255, 255, 190));
             break;
         }
-        painter.setFont(bold);
-        painter.setPen(state == StepMark::State::cancelled ? QColor(255, 255, 255, 190)
-                                                           : QColor(Qt::white));
-        painter.setClipRect(words);
-        painter.drawText(words, Qt::TextWordWrap | Qt::AlignLeft | Qt::AlignTop, text);
+        paint_mark_text(
+            painter, message,
+            {box.left() + mark_padding_x + mark_icon + mark_icon_gap, box.top() + mark_padding_y},
+            state == StepMark::State::cancelled ? QColor(255, 255, 255, 190) : QColor(Qt::white),
+            text, step_message);
     }
     step_box_ = box;
     painter.restore();

@@ -17,6 +17,7 @@
 #include <QToolTip>
 
 #include <algorithm>
+#include <cmath>
 
 namespace starbench::app {
 
@@ -53,13 +54,6 @@ QString for_layout(QString text) {
     return text;
 }
 
-/// What the last line shows of a text that needs more lines: all from its start, in one line.
-QString rest_of(const QString& shown, const QTextLine& last) {
-    QString rest = shown.mid(last.textStart());
-    rest.replace(QChar::LineSeparator, QLatin1Char(' '));
-    return rest.simplified();
-}
-
 QSize least_size(const QFontMetrics& metrics, int lines, int frame_width, int frame_height) {
     return {metrics.averageCharWidth() * least_characters + frame_width,
             std::max(1, lines) * metrics.lineSpacing() + frame_height};
@@ -74,6 +68,71 @@ int wrapped_line_count(const QString& text, const QFont& font, int width) {
     QTextLayout layout(for_layout(text), font);
     lay_out(layout, std::max(1, width), QFontMetrics(font).lineSpacing());
     return layout.lineCount();
+}
+
+// --- CutText --------------------------------------------------------------------------------
+
+CutText::CutText(const QString& text, const QFont& font, int width, int most_lines)
+    : shown_(for_layout(text)), font_(font), metrics_(font), width_(std::max(1, width)),
+      spacing_(std::max(1, metrics_.lineSpacing())), layout_(shown_, font) {
+    lay_out(layout_, width_, spacing_);
+    const int fit = std::max(1, most_lines);
+    lines_ = std::min(layout_.lineCount(), fit);
+    // Short lines that the last line shows one after the other are all in sight.
+    cut_ = layout_.lineCount() > fit && metrics_.horizontalAdvance(rest()) > width_;
+}
+
+QString CutText::rest() const {
+    QString rest = shown_.mid(layout_.lineAt(lines_ - 1).textStart());
+    rest.replace(QChar::LineSeparator, QLatin1Char(' '));
+    return rest.simplified();
+}
+
+QSize CutText::size() const {
+    double widest = 0.0;
+    for (int i = 0; i < lines_; ++i) {
+        widest = std::max(widest, layout_.lineAt(i).naturalTextWidth());
+    }
+    if (lines_ < layout_.lineCount()) {
+        widest = std::max(widest, static_cast<double>(metrics_.horizontalAdvance(rest())));
+    }
+    // One pixel more than the advance: lines are measured with fractional advances.
+    return {std::min(static_cast<int>(std::ceil(widest)) + 1, width_), lines_ * spacing_};
+}
+
+QRect CutText::show_all_rect() const {
+    const int words = metrics_.horizontalAdvance(SteadyText::tr("Show All"));
+    if (!cut_ || width_ - words < metrics_.averageCharWidth() * least_beside_show_all) {
+        return {};
+    }
+    return {width_ - words, (lines_ - 1) * spacing_, words, spacing_};
+}
+
+void CutText::paint(QPainter& painter, const QPoint& at, const QColor& ink,
+                    const std::optional<QColor>& link) const {
+    painter.save();
+    painter.setFont(font_);
+    painter.setPen(ink);
+    const QRect show_all = link ? show_all_rect() : QRect();
+    const int last_width =
+        show_all.isEmpty() ? width_ : show_all.left() - metrics_.averageCharWidth();
+    constexpr int flags = static_cast<int>(Qt::AlignLeft | Qt::AlignTop) | Qt::TextSingleLine;
+    for (int i = 0; i < lines_; ++i) {
+        if (i == lines_ - 1 && lines_ < layout_.lineCount()) {
+            painter.drawText(QRect(at.x(), at.y() + i * spacing_, last_width, spacing_), flags,
+                             metrics_.elidedText(rest(), Qt::ElideRight, last_width));
+        } else {
+            layout_.lineAt(i).draw(&painter, QPointF(at));
+        }
+    }
+    if (!show_all.isEmpty()) {
+        QFont underlined = font_;
+        underlined.setUnderline(true);
+        painter.setFont(underlined);
+        painter.setPen(*link);
+        painter.drawText(show_all.translated(at), flags, SteadyText::tr("Show All"));
+    }
+    painter.restore();
 }
 
 int TextReserve::height(const QFont& font, int width) const {
@@ -199,37 +258,21 @@ void SteadyText::set_opens_whole(bool opens) {
     update();
 }
 
-bool SteadyText::cut() const {
+CutText SteadyText::cut_text() const {
     const QRect area = contentsRect();
-    if (text().isEmpty() || area.width() <= 0) {
-        return false;
-    }
-    const QFontMetrics metrics = fontMetrics();
-    const int spacing = std::max(1, metrics.lineSpacing());
-    const int fit = std::max(1, area.height() / spacing);
-    const QString shown = for_layout(plain_text());
-    QTextLayout layout(shown, font());
-    lay_out(layout, area.width(), spacing);
-    // Short lines that the last line shows one after the other are all in sight.
-    return layout.lineCount() > fit &&
-           metrics.horizontalAdvance(rest_of(shown, layout.lineAt(fit - 1))) > area.width();
+    const int spacing = std::max(1, fontMetrics().lineSpacing());
+    return CutText(plain_text(), font(), area.width(), area.height() / spacing);
+}
+
+bool SteadyText::cut() const {
+    return !text().isEmpty() && contentsRect().width() > 0 && cut_text().cut();
 }
 
 bool SteadyText::click_opens() const { return opens_whole_ && isEnabled() && cut(); }
 
 QRect SteadyText::show_all_rect() const {
-    if (!click_opens()) {
-        return {};
-    }
-    const QRect area = contentsRect();
-    const QFontMetrics metrics = fontMetrics();
-    const int spacing = std::max(1, metrics.lineSpacing());
-    const int width = metrics.horizontalAdvance(tr("Show All"));
-    if (area.width() - width < metrics.averageCharWidth() * least_beside_show_all) {
-        return {};
-    }
-    const int last = std::max(1, area.height() / spacing) - 1;
-    return {area.right() + 1 - width, area.top() + last * spacing, width, spacing};
+    return click_opens() ? cut_text().show_all_rect().translated(contentsRect().topLeft())
+                         : QRect();
 }
 
 TextPopup* SteadyText::show_all() {
@@ -374,41 +417,12 @@ void SteadyText::paintEvent(QPaintEvent* event) {
     // Wrapped also within long words, and cut with an ellipsis at the end of the last line that
     // fits, before "Show All".
     QPainter painter(this);
-    painter.setPen(
-        palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, foregroundRole()));
-    const QRect area = contentsRect();
-    const QFontMetrics metrics = fontMetrics();
-    const int spacing = std::max(1, metrics.lineSpacing());
-    const QString shown = for_layout(plain_text());
-    QTextLayout layout(shown, font());
-    lay_out(layout, area.width(), spacing);
-    const int count = layout.lineCount();
-    const int fit = std::max(1, area.height() / spacing);
-    const int lines = std::min(count, fit);
-    const QRect show_all = show_all_rect();
-    const int last_width = show_all.isEmpty()
-                               ? area.width()
-                               : show_all.left() - metrics.averageCharWidth() - area.left();
-    for (int i = 0; i < lines; ++i) {
-        const QTextLine line = layout.lineAt(i);
-        if (i == lines - 1 && lines < count) {
-            painter.drawText(QRect(area.left(), area.top() + i * spacing, last_width, spacing),
-                             static_cast<int>(Qt::AlignLeft | Qt::AlignTop) | Qt::TextSingleLine,
-                             metrics.elidedText(rest_of(shown, line), Qt::ElideRight, last_width));
-        } else {
-            line.draw(&painter, QPointF(area.topLeft()));
-        }
-    }
+    const QColor ink =
+        palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, foregroundRole());
+    const QColor link = underMouse() ? accent_hover_colour() : accent_colour();
+    cut_text().paint(painter, contentsRect().topLeft(), ink,
+                     click_opens() ? std::optional<QColor>(link) : std::nullopt);
     paint_symbol(painter);
-    if (!show_all.isEmpty()) {
-        QFont link = font();
-        link.setUnderline(true);
-        painter.setFont(link);
-        painter.setPen(underMouse() ? accent_hover_colour() : accent_colour());
-        painter.drawText(show_all,
-                         static_cast<int>(Qt::AlignLeft | Qt::AlignTop) | Qt::TextSingleLine,
-                         tr("Show All"));
-    }
 }
 
 // --- SteadyTextPlace ------------------------------------------------------------------------
