@@ -682,7 +682,7 @@ class ToolPanelTree final : public QTreeWidget {
             // Taken into the favourites; the list is made anew only after the drag.
             const int place = *dropped_place_;
             dropped_place_.reset();
-            panel_.add_favourite(entry, place);
+            panel_.drop_favourite(entry, place);
         }
         viewport()->update();
     }
@@ -1344,26 +1344,12 @@ std::vector<CatalogueEntry> ToolPanel::favourites() const {
 }
 
 void ToolPanel::add_favourite(const CatalogueEntry& entry, int place) {
-    const std::vector<CatalogueEntry> moved{listed_entry(entry)};
-    const std::vector<CatalogueEntry> stored = favourites_.entries();
-    const auto kept = std::find(stored.begin(), stored.end(), moved.front());
     // A hidden favourite made one again is back in the place it kept.
-    const bool back = place < 0 && kept != stored.end() && hidden_.contains(entry);
+    const bool back = place < 0 && favourites_.contains(entry) && hidden_.contains(entry);
     hidden_.set_hidden(entry, false);
     if (!back) {
-        // The place counts the listed favourites. Between the two listed around it, hidden ones
-        // may lie: the entry passes no more of them than it has to.
-        const std::vector<CatalogueEntry> listed = without(favourites(), moved);
-        const std::vector<CatalogueEntry> all = without(stored, moved);
-        const auto among_all = [&all](const CatalogueEntry& other) {
-            return std::find(all.begin(), all.end(), other) - all.begin();
-        };
-        const std::size_t at =
-            place < 0 ? listed.size() : std::min(static_cast<std::size_t>(place), listed.size());
-        const auto first = at == 0 ? std::ptrdiff_t{0} : among_all(listed[at - 1]) + 1;
-        const auto last =
-            at == listed.size() ? static_cast<std::ptrdiff_t>(all.size()) : among_all(listed[at]);
-        favourites_.add(entry, static_cast<int>(std::clamp(kept - stored.begin(), first, last)));
+        // The place counts the listed favourites.
+        favourites_.add(entry, place, hidden_.entries());
     }
     const CatalogueEntry current = this->current();
     rebuild();
@@ -1376,6 +1362,13 @@ void ToolPanel::add_favourite(const CatalogueEntry& entry, int place) {
             }
         }
     }
+}
+
+void ToolPanel::drop_favourite(const CatalogueEntry& entry, int row) {
+    // Above the row lies also the favourite that moves, which add_favourite does not count.
+    const std::vector<CatalogueEntry> listed = favourites();
+    const auto earlier = std::find(listed.begin(), listed.end(), listed_entry(entry));
+    add_favourite(entry, earlier - listed.begin() < row ? row - 1 : row);
 }
 
 void ToolPanel::remove_favourite(const CatalogueEntry& entry) {

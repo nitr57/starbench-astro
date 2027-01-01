@@ -806,9 +806,11 @@ MCP server do not contain it. No command has the identifier of a process, which 
 find it by.
 
 `FavouriteProcesses`, `RecentProcesses` and `HiddenProcesses` keep identifiers in the settings. An
-identifier that this version does not know is skipped. `HiddenProcesses` keeps what the user hid
-from the tool panel on the page `ToolPanelSettings` of the settings, not what is shown, so a new
-process shows. Only the panel without a search leaves the hidden entries out.
+identifier that is unknown now, such as that of a script that is not loaded, is skipped. Favourites
+and hidden entries keep it stored, a favourite in its place, until the script is loaded again.
+`HiddenProcesses` keeps what the user hid from the tool panel on the page `ToolPanelSettings` of the
+settings, not what is shown, so a new process shows. Only the panel without a search leaves the
+hidden entries out.
 
 A row of a process, or of a command whose settings an icon can keep, becomes a process icon with
 default settings when it is dropped on the workspace. A process dropped on an image window opens
