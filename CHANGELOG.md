@@ -20,6 +20,9 @@ Help › What's New.
 - A message too long for its place, such as an error in a process window that cannot be resized,
   can now be read whole: it ends with Show All, and a click on it opens the whole text to select
   and copy. Until now only the tooltip showed the rest.
+- The message over an image when a step or a preview fails is no longer cut off without a sign:
+  it ends with Show All too, opens whole with a click, and breaks a long path instead of letting
+  it run out of the box.
 
 ## [0.2.8] - 2026-12-28
 

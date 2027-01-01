@@ -390,7 +390,9 @@ runs, the windows show the last render and the GUI thread may read the history.
 
 **Progress.** `app/src/step_feedback.h` holds how a running step and its end look: the ring in the
 title bar of a process window, and the mark on the image, which appears only for a step that takes
-longer than a moment. `StepActivity` (`app/src/step_activity.{h,cpp}`) shows the running step in
+longer than a moment. The message of its end, and the reason of a failed preview in the mark above
+it, is cut after three lines like a `SteadyText` (`CutText`); a click on it opens it whole and
+leaves the mark. `StepActivity` (`app/src/step_activity.{h,cpp}`) shows the running step in
 the status line with a button that cancels it.
 
 What a process reads besides its image comes through sources that the main window sets: the star

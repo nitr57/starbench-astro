@@ -414,9 +414,11 @@ told by its size and ring, so the accent is kept there.
   (German: "Alles anzeigen") stands after the ellipsis, in the colour of links; a click on the
   text opens it whole in front of the window, to select and copy, since a window of a fixed size
   cannot be made larger for it. A click beside it or Escape closes it. A place whose click has a
-  meaning of its own that leads to the whole text offers no Show All. A line shown only at times
-  keeps its room while it is hidden (it shares the fixed place of the messages), or
-  stands where it takes room from a list rather than moving the buttons under the pointer.
+  meaning of its own that leads to the whole text offers no Show All. The marks over an image cut
+  the message of a step and the reason of a failed preview after three lines in the same way, with
+  Show All in the white of their words. A line shown only at times keeps its room while it is
+  hidden (it shares the fixed place of the messages), or stands where it takes room from a list
+  rather than moving the buttons under the pointer.
   Showing or hiding rows, folding a section and switching to another panel change a window as
   before. The transition of a fold is drawn inside the settings alone, below the section's
   title: the window takes its new size at once, as without it, so that its buttons move once and

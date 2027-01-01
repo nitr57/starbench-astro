@@ -12,11 +12,14 @@
 #include "image_window.h"
 #include "main_window.h"
 #include "process_window.h"
+#include "selection_menu.h"
+#include "selection_tools.h"
 #include "settings.h"
 #include "status_line.h"
 #include "step_activity.h"
 #include "step_feedback.h"
 #include "style.h"
+#include "text_popup.h"
 
 #include <starbench/image_io.h>
 #include <starbench/process.h>
@@ -34,6 +37,7 @@
 #include <QTest>
 #include <QThreadPool>
 #include <QToolButton>
+#include <QWheelEvent>
 
 #include <chrono>
 #include <filesystem>
@@ -50,6 +54,7 @@ using starbench::app::step_time_text;
 using starbench::app::StepActivity;
 using starbench::app::StepMark;
 using starbench::app::StepResult;
+using starbench::app::TextPopup;
 using starbench::app::test::SessionEnvironment;
 using starbench::app::test::TestSettings;
 using starbench::app::test::wait_until;
@@ -243,6 +248,120 @@ TEST_CASE("step feedback: the line along the top of the view grows with the shar
     CHECK(view.step_mark().state() == StepMark::State::failed);
     QTest::mouseClick(&view, Qt::RightButton, Qt::NoModifier, QPoint(50, 50));
     CHECK(view.step_mark().state() == StepMark::State::hidden);
+}
+
+TEST_CASE("step feedback: a message too long for its mark opens whole with a click",
+          "[app][step_feedback]") {
+    SessionEnvironment environment;
+    auto window = std::make_unique<ImageWindow>(
+        environment.session(starbench::app::test::linear_image(400, 300, 3)).release());
+    window->resize(420, 340);
+    window->show();
+    REQUIRE(QTest::qWaitForWindowExposed(window.get()));
+    starbench::app::ImageView& view = window->view();
+    view.step_mark().set_timings(quick_timings());
+    ImageSession& session = window->session();
+    QObject owner;
+    const auto settle = [&] {
+        view.grab();
+        QApplication::processEvents();
+    };
+    const auto fail = [&](const QString& message) {
+        emit session.step_started(&owner, QStringLiteral("Denoise is running on CPU"));
+        emit session.step_finished(&owner, result(StepResult::Kind::failed, message));
+        settle();
+    };
+    // Opens the text with a click at the middle of its place, checks and closes it.
+    const auto opens = [&](QWidget& place, const QString& text) {
+        QTest::mouseClick(&place, Qt::LeftButton);
+        auto* popup = place.findChild<TextPopup*>();
+        REQUIRE(popup != nullptr);
+        CHECK(popup->text() == text);
+        popup->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    };
+    auto* message = view.findChild<QWidget*>(QStringLiteral("step_message"));
+    auto* reason = view.findChild<QWidget*>(QStringLiteral("preview_reason"));
+    REQUIRE(message != nullptr);
+    REQUIRE(reason != nullptr);
+
+    // A message that fits has nothing to open.
+    fail(QStringLiteral("Denoise failed: no memory."));
+    CHECK(message->isHidden());
+
+    // One long word is wrapped within the view too, and markup stays part of the message.
+    const QString path =
+        QStringLiteral("/home/astro/<b>models</b>/") + QString(400, QLatin1Char('x'));
+    const QString words = QStringLiteral("The program ended with exit code 1. ").repeated(12);
+    for (const QString& text : {words, path}) {
+        fail(text);
+        REQUIRE(message->isVisible());
+        CHECK(view.rect().contains(message->geometry()));
+        CHECK(message->cursor().shape() == Qt::PointingHandCursor);
+        opens(*message, text);
+        // Read, not dealt with: the mark stays until something is done in the image.
+        CHECK(view.step_mark().state() == StepMark::State::failed);
+        QTest::mouseClick(&view, Qt::RightButton, Qt::NoModifier,
+                          QPoint(view.width() - 5, view.height() - 5));
+        CHECK(view.step_mark().state() == StepMark::State::hidden);
+        settle();
+        CHECK(message->isHidden());
+    }
+
+    // The reason of a failed preview, with the message of a step below it.
+    CHECK(reason->isHidden());
+    session.refuse_preview(&owner, words);
+    fail(path);
+    REQUIRE(reason->isVisible());
+    REQUIRE(message->isVisible());
+    CHECK_FALSE(reason->geometry().intersects(message->geometry()));
+    opens(*reason, words);
+    opens(*message, path);
+    session.refuse_preview(&owner, QStringLiteral("The rectangle does not fit."));
+    settle();
+    CHECK(reason->isHidden());
+
+    // Everything but the click goes on to the view: here the wheel, which takes the mark away.
+    REQUIRE(message->isVisible());
+    const QPointF at(message->rect().center());
+    QWheelEvent wheel(at, message->mapToGlobal(at), QPoint(), QPoint(0, 120), Qt::NoButton,
+                      Qt::NoModifier, Qt::NoScrollPhase, false);
+    // As the window system sends it: Qt hands only such a wheel turn on to the parent.
+    QSpontaneKeyEvent::setSpontaneous(&wheel);
+    QApplication::instance()->notify(message, &wheel);
+    CHECK(view.step_mark().state() == StepMark::State::hidden);
+}
+
+TEST_CASE("step feedback: a message over the image opens while a selection tool is active",
+          "[app][step_feedback]") {
+    TestSettings settings(QStringLiteral("step_message_tool"));
+    QThreadPool pool;
+    auto window = std::make_unique<MainWindow>(pool, settings.settings);
+    window->set_confirm_discard(false);
+    window->resize(1000, 700);
+    window->show();
+    REQUIRE(QTest::qWaitForWindowExposed(window.get()));
+    ImageWindow* image = open_image(*window, settings.directory,
+                                    starbench::app::test::linear_image(400, 300, 3), "field");
+    window->selection_menu().tools().set_tool(starbench::app::SelectionTool::rectangle);
+    starbench::app::ImageView& view = image->view();
+    QObject owner;
+    const QString text = QStringLiteral("The program ended with exit code 1. ").repeated(20);
+    emit image->session().step_started(&owner, QStringLiteral("Denoise is running on CPU"));
+    emit image->session().step_finished(&owner, result(StepResult::Kind::failed, text));
+    view.grab();
+    QApplication::processEvents();
+    auto* message = view.findChild<QWidget*>(QStringLiteral("step_message"));
+    REQUIRE(message != nullptr);
+    REQUIRE(message->isVisible());
+    // The click lands on the message, not on the tool's outline over the view.
+    CHECK(view.childAt(message->geometry().center()) == message);
+    QTest::mouseClick(message, Qt::LeftButton);
+    auto* popup = message->findChild<TextPopup*>();
+    REQUIRE(popup != nullptr);
+    CHECK(popup->text() == text);
+    popup->close();
+    CHECK_FALSE(image->session().document().selection());
 }
 
 TEST_CASE("step feedback: a process window's time, title progress and applied state",

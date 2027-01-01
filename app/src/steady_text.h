@@ -11,14 +11,15 @@
 
 #include <QColor>
 #include <QCursor>
+#include <QFont>
+#include <QFontMetrics>
 #include <QLabel>
 #include <QStringList>
+#include <QTextLayout>
 #include <QWidget>
 
 #include <optional>
 #include <vector>
-
-class QFont;
 
 namespace starbench::app {
 
@@ -41,6 +42,40 @@ struct TextReserve {
 
 /// The lines a text takes wrapped to a width, as `SteadyText` wraps it.
 [[nodiscard]] int wrapped_line_count(const QString& text, const QFont& font, int width);
+
+/// A text wrapped to a width and cut after a number of lines, as `SteadyText` shows it, also for
+/// what paints its words itself (the marks over an image). The last line of a cut text ends with
+/// an ellipsis, and with "Show All" after it where a click opens the text.
+class CutText {
+  public:
+    CutText(const QString& text, const QFont& font, int width, int most_lines);
+
+    /// Whether the lines do not show the whole text.
+    [[nodiscard]] bool cut() const noexcept { return cut_; }
+    /// The size the shown lines take, at most the width given.
+    [[nodiscard]] QSize size() const;
+    /// Where "Show All" stands in a cut text, from the top left of the text; empty for one that
+    /// is whole, and where the line is too short for the words beside it.
+    [[nodiscard]] QRect show_all_rect() const;
+    /// Paints the lines with their top left at a point; "Show All" in the colour of the link, none
+    /// without one.
+    void paint(QPainter& painter, const QPoint& at, const QColor& ink,
+               const std::optional<QColor>& link) const;
+
+  private:
+    /// What the last line shows of a text that needs more lines: all from its start, in one line.
+    [[nodiscard]] QString rest() const;
+
+    QString shown_;
+    QFont font_;
+    QFontMetrics metrics_;
+    int width_;
+    int spacing_;
+    QTextLayout layout_;
+    /// The lines shown, of those the layout has.
+    int lines_ = 0;
+    bool cut_ = false;
+};
 
 /// A text that changes without moving anything. It keeps its place once: it takes the width its
 /// layout gives it and is as high as its `TextReserve` at that width, measured again when the
@@ -127,6 +162,8 @@ class SteadyText : public QLabel {
     void remeasure();
     /// Whether a click opens the text now: it is cut, and the place enabled.
     [[nodiscard]] bool click_opens() const;
+    /// The text cut to the lines the place has now.
+    [[nodiscard]] CutText cut_text() const;
     /// The hand of a link over a text a click opens, else the pointer the place had before.
     void update_pointer();
     /// Whether QLabel draws the text whole in the place (else this widget draws it).

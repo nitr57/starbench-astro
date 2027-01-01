@@ -70,8 +70,9 @@ Starbench lists them all, also those that take up an idea or defaults, under Ack
 Messages and problems have a place of fixed height above the target line. One that needs more room
 ends with **Show All**: click the text to open it whole in front of the window, where it can be
 selected and copied. A click beside it or Escape closes it. The messages of the tool windows and
-the side panels work the same way. In Preprocessing, a click on the problem line opens **Check**,
-which shows every problem whole.
+the side panels work the same way, and so does what an image shows over its top left corner when a
+step or a preview fails. In Preprocessing, a click on the problem line opens **Check**, which shows
+every problem whole.
 
 ## Move and size the window
 
