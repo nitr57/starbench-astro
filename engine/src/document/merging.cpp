@@ -15,6 +15,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -25,6 +26,7 @@ namespace starbench {
 using detail::covers_below;
 using detail::DocumentAccess;
 using detail::DocumentState;
+using detail::structure_step;
 
 namespace {
 
@@ -151,12 +153,34 @@ std::shared_ptr<const Layer> plain(std::shared_ptr<Layer> copy, bool start) {
     return copy;
 }
 
-HistoryStep merge_step(StepKind kind, std::string description, LayerId into) {
-    return HistoryStep{.kind = kind,
-                       .description = std::move(description),
-                       .target = Target{into, TargetPart::pixels},
-                       .process = std::nullopt,
-                       .replayable = false};
+/// The pixels of a state's only pixel layer, without the grid (sky coordinates) they may hold for
+/// themselves: it goes into the header of the document, which it describes now.
+std::shared_ptr<const Image> with_grid_in_header(DocumentState& state,
+                                                 std::shared_ptr<const Image> pixels) {
+    if (pixels->metadata().keywords.empty()) {
+        return pixels;
+    }
+    state.metadata =
+        std::make_shared<const ImageMetadata>(metadata_for_pixels(*pixels, *state.metadata));
+    Image clean = *pixels;
+    clean.metadata() = {};
+    return std::make_shared<const Image>(std::move(clean));
+}
+
+bool holds_one_pixel_layer(const detail::LayerStack& layers) {
+    return std::ranges::count_if(
+               layers, [](const auto& entry) { return entry->kind() == LayerKind::pixel; }) == 1;
+}
+
+/// Why layers do not merge past an entry that lies between them and is not to be merged.
+DocumentError lies_between(const Layer& entry) {
+    const std::string what =
+        (entry.kind() == LayerKind::group ? "The group '" : "The layer '") + entry.name() + "'";
+    return DocumentError(
+        what + (entry.visible()
+                    ? " lies between the layers to merge. Merge it with them, or move it."
+                    : " is hidden and lies between the layers to merge. Show it and merge it with "
+                      "them, or move or remove it."));
 }
 
 } // namespace
@@ -320,14 +344,8 @@ LayerId Document::Implementation::flatten(const FlattenPlan& plan, StepKind kind
     }
 
     DocumentState state = now;
-    if (!pixels->metadata().keywords.empty() &&
-        std::ranges::count_if(
-            now.layers, [](const auto& entry) { return entry->kind() == LayerKind::pixel; }) == 1) {
-        state.metadata =
-            std::make_shared<const ImageMetadata>(metadata_for_pixels(*pixels, *now.metadata));
-        Image clean = *pixels;
-        clean.metadata() = {};
-        pixels = std::make_shared<const Image>(std::move(clean));
+    if (holds_one_pixel_layer(now.layers)) {
+        pixels = with_grid_in_header(state, std::move(pixels));
         if (!recipes.empty()) {
             recipes.front().result = pixels.get();
         }
@@ -347,7 +365,7 @@ LayerId Document::Implementation::flatten(const FlattenPlan& plan, StepKind kind
     state.mask_selected = false;
     std::vector<detail::Change> changes;
     changes.push_back(detail::Change{std::move(state),
-                                     merge_step(kind, std::move(description), into_id),
+                                     structure_step(kind, std::move(description), into_id),
                                      std::move(recipes),
                                      {}});
     record(std::move(changes), context);
@@ -474,6 +492,78 @@ std::optional<std::string> Document::merge_down_problem(LayerId id) const {
     return std::nullopt;
 }
 
+std::shared_ptr<Layer>
+Document::Implementation::merged_by_weights(const Layer& lower, const Layer& upper,
+                                            const ExecutionContext& context) {
+    const DocumentState& now = current();
+    // Both in the normal mode: one layer that gives over any composite c what the two give,
+    // c + (lower - c) a, then + (upper - that) b, which is c + (merged - c) w.
+    const std::size_t plane = now.width * now.height;
+    const std::size_t channels = now.channels;
+    const float* lower_samples = lower.pixels()->samples().data();
+    const float* upper_samples = upper.pixels()->samples().data();
+    // Masks that are switched off take no part, as in render, and go with the step.
+    const Image* lower_shown = detail::shown_mask(lower);
+    const Image* upper_shown = detail::shown_mask(upper);
+    const float* lower_mask = lower_shown != nullptr ? lower_shown->samples().data() : nullptr;
+    const float* upper_mask = upper_shown != nullptr ? upper_shown->samples().data() : nullptr;
+    const double lower_opacity = lower.opacity();
+    const double upper_opacity = upper.opacity();
+    const bool masked = lower_mask != nullptr || upper_mask != nullptr;
+    // Every sample is written below.
+    Image pixels = Image::uninitialized(now.width, now.height, channels);
+    Image weights = masked ? Image::uninitialized(now.width, now.height, 1) : Image();
+    float* out = pixels.samples().data();
+    float* out_weights = masked ? weights.samples().data() : nullptr;
+    constexpr std::size_t pixels_per_block = std::size_t{1} << 14U;
+    detail::parallel_for(plane, pixels_per_block, context, [&](std::size_t begin, std::size_t end) {
+        for (std::size_t p = begin; p < end; ++p) {
+            const double a =
+                lower_opacity * (lower_mask != nullptr ? static_cast<double>(lower_mask[p]) : 1.0);
+            const double b =
+                upper_opacity * (upper_mask != nullptr ? static_cast<double>(upper_mask[p]) : 1.0);
+            // 1 - (1 - a)(1 - b) = a + b - a b, written so that it never leaves 0 to 1.
+            const double w = 1.0 - (1.0 - a) * (1.0 - b);
+            if (out_weights != nullptr) {
+                out_weights[p] = static_cast<float>(w);
+            }
+            for (std::size_t c = 0; c < channels; ++c) {
+                const std::size_t i = c * plane + p;
+                if (b >= 1.0 || (a <= 0.0 && b > 0.0)) {
+                    // Only the upper layer shows (w = b): mixed as render mixes it.
+                    out[i] = upper_samples[i];
+                } else if (b <= 0.0) {
+                    // Only the lower layer shows (w = a), or neither (w = 0).
+                    out[i] = lower_samples[i];
+                } else {
+                    out[i] =
+                        static_cast<float>((static_cast<double>(lower_samples[i]) * a * (1.0 - b) +
+                                            static_cast<double>(upper_samples[i]) * b) /
+                                           w);
+                }
+            }
+        }
+    });
+    if (upper_opacity == 0.0) {
+        pixels.metadata() = lower.pixels()->metadata();
+    } else {
+        const bool lower_empty =
+            lower_opacity == 0.0 ||
+            (lower_shown &&
+             std::ranges::all_of(lower_shown->samples(), [](float v) { return v == 0.F; }));
+        pixels.metadata() = detail::mixed_grid(lower_empty ? nullptr : lower.pixels().get(),
+                                               upper.pixels()->metadata(), upper_shown, false,
+                                               upper_opacity == 1.0);
+    }
+    const double opacity = masked ? 1.0 : 1.0 - (1.0 - lower_opacity) * (1.0 - upper_opacity);
+    auto merged =
+        with_pixels(changed_copy(lower), std::make_shared<const Image>(std::move(pixels)),
+                    masked ? std::make_shared<const Image>(std::move(weights)) : nullptr, opacity);
+    // Two clipped layers merge into one that stays in their unit.
+    DocumentAccess::set_clipped(*merged, lower.clipped());
+    return merged;
+}
+
 LayerId Document::merge_down(LayerId id, const ExecutionContext& context) {
     Implementation& self = implementation();
     const std::size_t position = self.merge_down_position(id);
@@ -508,74 +598,7 @@ LayerId Document::merge_down(LayerId id, const ExecutionContext& context) {
             self.changed_copy(lower),
             self.composite_of_layers({now.layers[position - 1], now.layers[position]}, context));
     } else {
-        // Both in the normal mode: one layer that gives over any composite c what the two give,
-        // c + (lower - c) a, then + (upper - that) b, which is c + (merged - c) w.
-        const std::size_t plane = now.width * now.height;
-        const std::size_t channels = now.channels;
-        const float* lower_samples = lower.pixels()->samples().data();
-        const float* upper_samples = upper.pixels()->samples().data();
-        // Masks that are switched off take no part, as in render, and go with the step.
-        const Image* lower_shown = detail::shown_mask(lower);
-        const Image* upper_shown = detail::shown_mask(upper);
-        const float* lower_mask = lower_shown != nullptr ? lower_shown->samples().data() : nullptr;
-        const float* upper_mask = upper_shown != nullptr ? upper_shown->samples().data() : nullptr;
-        const double lower_opacity = lower.opacity();
-        const double upper_opacity = upper.opacity();
-        const bool masked = lower_mask != nullptr || upper_mask != nullptr;
-        // Every sample is written below.
-        Image pixels = Image::uninitialized(now.width, now.height, channels);
-        Image weights = masked ? Image::uninitialized(now.width, now.height, 1) : Image();
-        float* out = pixels.samples().data();
-        float* out_weights = masked ? weights.samples().data() : nullptr;
-        constexpr std::size_t pixels_per_block = std::size_t{1} << 14U;
-        detail::parallel_for(
-            plane, pixels_per_block, context, [&](std::size_t begin, std::size_t end) {
-                for (std::size_t p = begin; p < end; ++p) {
-                    const double a =
-                        lower_opacity *
-                        (lower_mask != nullptr ? static_cast<double>(lower_mask[p]) : 1.0);
-                    const double b =
-                        upper_opacity *
-                        (upper_mask != nullptr ? static_cast<double>(upper_mask[p]) : 1.0);
-                    // 1 - (1 - a)(1 - b) = a + b - a b, written so that it never leaves 0 to 1.
-                    const double w = 1.0 - (1.0 - a) * (1.0 - b);
-                    if (out_weights != nullptr) {
-                        out_weights[p] = static_cast<float>(w);
-                    }
-                    for (std::size_t c = 0; c < channels; ++c) {
-                        const std::size_t i = c * plane + p;
-                        if (b >= 1.0 || (a <= 0.0 && b > 0.0)) {
-                            // Only the upper layer shows (w = b): mixed as render mixes it.
-                            out[i] = upper_samples[i];
-                        } else if (b <= 0.0) {
-                            // Only the lower layer shows (w = a), or neither (w = 0).
-                            out[i] = lower_samples[i];
-                        } else {
-                            out[i] = static_cast<float>(
-                                (static_cast<double>(lower_samples[i]) * a * (1.0 - b) +
-                                 static_cast<double>(upper_samples[i]) * b) /
-                                w);
-                        }
-                    }
-                }
-            });
-        if (upper_opacity == 0.0) {
-            pixels.metadata() = lower.pixels()->metadata();
-        } else {
-            const bool lower_empty =
-                lower_opacity == 0.0 ||
-                (lower_shown &&
-                 std::ranges::all_of(lower_shown->samples(), [](float v) { return v == 0.F; }));
-            pixels.metadata() = detail::mixed_grid(lower_empty ? nullptr : lower.pixels().get(),
-                                                   upper.pixels()->metadata(), upper_shown, false,
-                                                   upper_opacity == 1.0);
-        }
-        const double opacity = masked ? 1.0 : 1.0 - (1.0 - lower_opacity) * (1.0 - upper_opacity);
-        merged = with_pixels(
-            self.changed_copy(lower), std::make_shared<const Image>(std::move(pixels)),
-            masked ? std::make_shared<const Image>(std::move(weights)) : nullptr, opacity);
-        // Two clipped layers merge into one that stays in their unit.
-        DocumentAccess::set_clipped(*merged, lower.clipped());
+        merged = self.merged_by_weights(lower, upper, context);
     }
 
     DocumentState state = now;
@@ -584,8 +607,249 @@ LayerId Document::merge_down(LayerId id, const ExecutionContext& context) {
     state.active = lower_id;
     state.mask_selected = false;
     self.record(std::move(state),
-                merge_step(StepKind::merge_down, std::move(description), lower_id), context);
+                structure_step(StepKind::merge_down, std::move(description), lower_id), context);
     return lower_id;
+}
+
+// --- Merging several layers ---
+
+Document::Implementation::MergePlan
+Document::Implementation::merge_plan_in_unit(const std::vector<std::size_t>& entries) const {
+    const auto& layers = current().layers;
+    MergePlan plan;
+    plan.first = entries.front();
+    plan.last = entries.back();
+    plan.upper.assign(entries.begin() + 1, entries.end());
+    const Layer& lowest = *layers[plan.first];
+    bool covers = false;
+    bool normal_pixels = true;
+    for (std::size_t i = plan.first; i <= plan.last; ++i) {
+        const Layer& entry = *layers[i];
+        if (!std::ranges::binary_search(entries, i)) {
+            throw lies_between(entry);
+        }
+        if (!entry.visible()) {
+            throw DocumentError("The layer " + layer_label(entry) +
+                                " is hidden. Show it before merging it, or remove it.");
+        }
+        covers = covers || covers_below(entry);
+        normal_pixels = normal_pixels && entry.kind() == LayerKind::pixel &&
+                        entry.blend_mode() == BlendMode::normal;
+    }
+    if (lowest.kind() != LayerKind::pixel) {
+        throw DocumentError("The lowest of the layers, " + layer_label(lowest) +
+                            ", is an adjustment layer and has no pixels to merge into. " +
+                            (lowest.clipped() ? "Merge it together with the layer below it."
+                                              : "Put it into a group and merge the group, which "
+                                                "takes the layers clipped to it along."));
+    }
+    if (!lowest.clipped()) {
+        plan.way = MergePlan::Way::base;
+    } else if (covers) {
+        plan.way = MergePlan::Way::cover;
+    } else if (normal_pixels) {
+        plan.way = MergePlan::Way::weights;
+    } else {
+        // Every clipped layer has a base.
+        const Layer& base = *layers[detail::clip_base(layers, plan.first).value()];
+        throw DocumentError(
+            "Merging " + named(entries) + " would change the picture: " + layer_label(lowest) +
+            " lets what lies below it in its unit show through (by its opacity, mask or blend "
+            "mode), and the layers above it depend on that. " +
+            (base.kind() == LayerKind::pixel
+                 ? "Merge them together with " + layer_label(base) + ", which they are clipped to."
+                 : "Put " + layer_label(base) +
+                       ", which they are clipped to, into a group and merge the group, which "
+                       "takes them along."));
+    }
+    return plan;
+}
+
+Document::Implementation::MergePlan
+Document::Implementation::merge_plan(std::span<const LayerId> ids) const {
+    const auto& layers = current().layers;
+    const std::vector<std::size_t> named_ones = entries_of(ids, false);
+    if (named_ones.size() == 1) {
+        const Layer& only = *layers[named_ones.front()];
+        throw DocumentError(
+            only.kind() == LayerKind::group
+                ? "The group " + layer_label(only) +
+                      " holds everything that is to be merged. Merge Group makes a group one layer."
+                : "Merging needs at least two layers, and only " + layer_label(only) +
+                      " is named.");
+    }
+    // Two layers that Merge Down takes merge as it merges them.
+    if (named_ones.size() == 2 && named_ones[0] + 1 == named_ones[1]) {
+        try {
+            static_cast<void>(merge_down_position(layers[named_ones[1]]->id()));
+            return MergePlan{.way = MergePlan::Way::down,
+                             .first = named_ones[0],
+                             .last = named_ones[1],
+                             .upper = {named_ones[1]}};
+        } catch (const DocumentError&) {
+            // The rules below take more; where they refuse too, they say why.
+        }
+    }
+    const std::size_t lowest_base =
+        detail::clip_base(layers, named_ones.front()).value_or(named_ones.front());
+    if (std::ranges::all_of(named_ones, [&](std::size_t entry) {
+            return entry == lowest_base || detail::clip_base(layers, entry) == lowest_base;
+        })) {
+        return merge_plan_in_unit(named_ones);
+    }
+
+    // Layers and groups beside each other, each base with the layers clipped to it.
+    const std::vector<std::size_t> entries = entries_of(ids, true);
+    const Layer& lowest = *layers[entries.front()];
+    MergePlan plan;
+    plan.first = entries.front();
+    plan.last = detail::unit_end(layers, entries.back());
+    plan.upper.assign(entries.begin() + 1, entries.end());
+    bool covers = false;
+    bool normal_pixels = true;
+    std::optional<std::size_t> below;
+    for (const std::size_t entry : entries) {
+        const Layer& layer = *layers[entry];
+        if (layer.parent() != lowest.parent()) {
+            throw DocumentError("The layers " + layer_label(lowest) + " and " + layer_label(layer) +
+                                " are not in the same group. Move them into one group, or out of "
+                                "it, before merging them.");
+        }
+        if (const std::optional<std::size_t> base = detail::clip_base(layers, entry)) {
+            throw DocumentError("The layer " + layer_label(layer) + " is clipped to " +
+                                layer_label(*layers[*base]) +
+                                " and shows only through it. Merge it together with that layer, "
+                                "or release it first.");
+        }
+        const std::size_t start = detail::block_start(layers, entry);
+        if (below && *below + 1 != start) {
+            // The entry beside them that lies in the gap: the layers of a group lie below it.
+            std::size_t between = *below + 1;
+            while (layers[between]->parent() != lowest.parent()) {
+                ++between;
+            }
+            throw lies_between(*layers[between]);
+        }
+        const std::size_t end = detail::unit_end(layers, entry);
+        for (std::size_t i = entry; i <= end; ++i) {
+            if (!layers[i]->visible()) {
+                throw DocumentError(
+                    (layers[i]->kind() == LayerKind::group ? "The group " : "The layer ") +
+                    layer_label(*layers[i]) +
+                    (i == entry ? "" : ", which is clipped to " + layer_label(layer) + ",") +
+                    " is hidden. Show it before merging it, or remove it.");
+            }
+        }
+        // Everything above a layer that covers what lies below it is computed from that layer; so
+        // it is where the layer lies in groups of the run that change nothing.
+        for (std::size_t i = start; i <= entry && !covers; ++i) {
+            covers = covers_below(*layers[i]) && !layers[i]->clipped();
+            for (LayerId group = layers[i]->parent(); covers && group != lowest.parent();) {
+                const Layer& around = this->layer(group);
+                covers = detail::group_is_clear(around);
+                group = around.parent();
+            }
+        }
+        normal_pixels = normal_pixels && end == entry && layer.kind() == LayerKind::pixel &&
+                        layer.blend_mode() == BlendMode::normal;
+        below = end;
+    }
+    if (lowest.kind() != LayerKind::pixel) {
+        const bool group = lowest.kind() == LayerKind::group;
+        const bool has_below =
+            plan.first > 0 && layers[plan.first - 1]->parent() == lowest.parent();
+        throw DocumentError("The lowest of the layers, " + layer_label(lowest) + ", is " +
+                            (group ? "a group" : "an adjustment layer") +
+                            " and has no pixels to merge into. " +
+                            (group       ? "Merge the group into one layer first."
+                             : has_below ? "Merge it together with the layer below it."
+                                         : "Put the layers into a group and merge the group."));
+    }
+    if (covers) {
+        plan.way = MergePlan::Way::cover;
+    } else if (normal_pixels) {
+        plan.way = MergePlan::Way::weights;
+    } else {
+        throw DocumentError(
+            "Merging " + named(entries) +
+            " would change the picture: none of them covers what "
+            "lies below them (normal, opaque and without mask), so the result would depend on it. "
+            "Put them into a group and merge the group, which takes in what lies below, or merge "
+            "them together with a layer that covers.");
+    }
+    return plan;
+}
+
+std::optional<std::string> Document::merge_layers_problem(std::span<const LayerId> ids) const {
+    const Implementation& self = implementation();
+    // An unknown layer is no reason but a mistake.
+    static_cast<void>(self.entries_of(ids, false));
+    try {
+        static_cast<void>(self.merge_plan(ids));
+    } catch (const DocumentError& error) {
+        return std::string(error.what());
+    }
+    return std::nullopt;
+}
+
+LayerId Document::merge_layers(std::span<const LayerId> ids, const ExecutionContext& context) {
+    Implementation& self = implementation();
+    using Way = Implementation::MergePlan::Way;
+    const Implementation::MergePlan plan = self.merge_plan(ids);
+    const DocumentState& now = self.current();
+    if (plan.way == Way::down) {
+        return merge_down(now.layers[plan.last]->id(), context);
+    }
+    const Layer& lowest = *now.layers[plan.first];
+    const LayerId into = lowest.id();
+    std::shared_ptr<Layer> merged;
+    if (plan.way == Way::weights) {
+        const std::size_t count = plan.last - plan.first;
+        std::shared_ptr<const Layer> below = now.layers[plan.first];
+        for (std::size_t i = 1; i <= count; ++i) {
+            merged = self.merged_by_weights(
+                *below, *now.layers[plan.first + i],
+                context.part(static_cast<double>(i - 1) / static_cast<double>(count),
+                             static_cast<double>(i) / static_cast<double>(count)));
+            below = merged;
+        }
+    } else {
+        // In a unit as the plain layers they are inside it, a base with its own samples.
+        const bool base = plan.way == Way::base;
+        const bool in_unit = base || lowest.clipped();
+        detail::LayerStack run;
+        for (std::size_t i = plan.first; i <= plan.last; ++i) {
+            run.push_back(in_unit
+                              ? plain(self.changed_copy(*now.layers[i]), base && i == plan.first)
+                              : now.layers[i]);
+        }
+        std::shared_ptr<const Image> pixels = self.composite_of_layers(std::move(run), context);
+        merged = base ? with_only_pixels(self.changed_copy(lowest), std::move(pixels))
+                      : with_pixels(self.changed_copy(lowest), std::move(pixels));
+        DocumentAccess::set_clipped(*merged, lowest.clipped());
+    }
+    std::string description =
+        "Merge " + self.named(plan.upper) + " down into " + self.layer_label(lowest);
+    // Inside a unit every layer that goes is named.
+    const auto brings = [&now](std::size_t entry) {
+        return detail::unit_end(now.layers, entry) > entry;
+    };
+    if (plan.way == Way::cover && (brings(plan.first) || std::ranges::any_of(plan.upper, brings))) {
+        description += ", with the layers clipped to them";
+    }
+
+    DocumentState state = now;
+    state.layers.erase(state.layers.begin() + static_cast<std::ptrdiff_t>(plan.first) + 1,
+                       state.layers.begin() + static_cast<std::ptrdiff_t>(plan.last) + 1);
+    state.layers[plan.first] = merged;
+    if (holds_one_pixel_layer(state.layers)) {
+        DocumentAccess::set_pixels(*merged, with_grid_in_header(state, merged->pixels()));
+    }
+    state.active = into;
+    state.mask_selected = false;
+    self.record(std::move(state),
+                structure_step(StepKind::merge_down, std::move(description), into), context);
+    return into;
 }
 
 // --- Flattening the image ---
@@ -635,19 +899,13 @@ LayerId Document::flatten_image(const ExecutionContext& context,
         throw DocumentError("The composite must have the dimensions of the document.");
     }
     DocumentState state = now;
-    if (!pixels->metadata().keywords.empty()) {
-        state.metadata =
-            std::make_shared<const ImageMetadata>(metadata_for_pixels(*pixels, *now.metadata));
-        Image clean = *pixels;
-        clean.metadata() = {};
-        pixels = std::make_shared<const Image>(std::move(clean));
-    }
+    pixels = with_grid_in_header(state, std::move(pixels));
     const auto flat = with_pixels(self.changed_copy(*kept), std::move(pixels));
     DocumentAccess::set_parent(*flat, LayerId{});
     state.layers = {flat};
     state.active = id;
     state.mask_selected = false;
-    self.record(std::move(state), merge_step(StepKind::flatten_image, "Flatten the image", id),
+    self.record(std::move(state), structure_step(StepKind::flatten_image, "Flatten the image", id),
                 context);
     return id;
 }

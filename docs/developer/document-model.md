@@ -102,6 +102,13 @@ mixing by opacity, mask and selection in
 clipping and the source named in the step's description, all in the same step. `duplicate_layer`
 shares the samples with the original.
 
+`remove_layers`, `duplicate_layers`, `group_layers` and `merge_layers` act on several layers in one
+step of the same kind as the function for one. A group stands for everything in it, and a base for
+its unit. Copies and new groups go to the topmost of the layers, above its whole unit. A clipped
+layer that goes there without its base is released, since it would otherwise clip to whatever lies
+below it; only copies of layers that are all clipped to one base stay in its unit.
+`tests/document_several_layers_test.cpp` checks this on fixed stacks and on stacks made at random.
+
 `add_image_layer` also accepts an image of another size. `centred_placement` lays it pixel for pixel
 on the centre of the document. The layer stored has the size of the document: zeros where the image
 does not reach, and a mask that hides them. The bottom layer and an image that covers the document
@@ -166,15 +173,19 @@ without a base is released in the same step. This has consequences:
 
 ### Merging
 
-Four operations turn layers into pixels: `flatten_adjustment_layer`, `merge_down`, `merge_group` and
-`flatten_image`. Each is one step that cannot be replayed, and each keeps the picture that `render`
-gives. `tests/document_merge_test.cpp` checks this bit for bit where `document.h` promises it, and
-otherwise within the rounding of 32-bit floats. `flatten_problem` and `merge_down_problem` give the
-reason for a refusal beforehand, so that a menu can show it.
+Five operations turn layers into pixels: `flatten_adjustment_layer`, `merge_down`, `merge_layers`,
+`merge_group` and `flatten_image`. Each is one step that cannot be replayed, and each keeps the
+picture that `render` gives. `tests/document_merge_test.cpp` checks this bit for bit where
+`document.h` promises it, and otherwise within the rounding of 32-bit floats. `flatten_problem`,
+`merge_down_problem` and `merge_layers_problem` give the reason for a refusal beforehand, so that a
+menu can show it.
 
 - `flatten_adjustment_layer` changes the lowest pixel layer that contributes to the composite below
   the adjustment layer. Layers in between are merged into it and named in the step.
 - `merge_down` is refused where the result would depend on what lies below the lower layer.
+- `merge_layers` merges a run of layers into the lowest of them. It never takes in what lies below
+  the run. So one of the layers has to cover what is below it, all are normal pixel layers, or all
+  lie in one unit with its base; anything else is refused, and merging them as a group is the way.
 - `merge_group` makes a group one pixel layer that keeps the properties of the group.
 - `flatten_image` always works and leaves one layer. Hidden and covered layers are dropped.
 

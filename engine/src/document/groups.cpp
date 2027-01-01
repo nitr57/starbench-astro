@@ -23,18 +23,11 @@ namespace starbench {
 using detail::DocumentAccess;
 using detail::DocumentState;
 using detail::LayerStack;
+using detail::structure_step;
 
 namespace {
 
 std::string in_quotes(std::string_view text) { return "'" + std::string(text) + "'"; }
-
-HistoryStep structure_step(StepKind kind, std::string description, LayerId layer) {
-    return HistoryStep{.kind = kind,
-                       .description = std::move(description),
-                       .target = Target{layer, TargetPart::pixels},
-                       .process = std::nullopt,
-                       .replayable = false};
-}
 
 /// The position of the entry with the identifier above position, if there is one.
 std::optional<std::size_t> find_above(const LayerStack& layers, std::size_t position, LayerId id) {
@@ -49,6 +42,14 @@ std::optional<std::size_t> find_above(const LayerStack& layers, std::size_t posi
 } // namespace
 
 // --- The structure of the stack ---
+
+HistoryStep detail::structure_step(StepKind kind, std::string description, LayerId layer) {
+    return HistoryStep{.kind = kind,
+                       .description = std::move(description),
+                       .target = Target{layer, TargetPart::pixels},
+                       .process = std::nullopt,
+                       .replayable = false};
+}
 
 std::size_t detail::block_start(const LayerStack& layers, std::size_t position) {
     if (layers[position]->kind() != LayerKind::group) {

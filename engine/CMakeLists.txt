@@ -127,6 +127,7 @@ add_library(starbench_engine STATIC
     src/document/pixel_metadata.h
     src/document/selection_making.h
     src/document/selection_shape.cpp
+    src/document/several_layers.cpp
     src/document/similarity.cpp
     src/gpu/float64_way.cpp
     src/gpu/float64_way.h

@@ -365,6 +365,15 @@ LayerId layer_argument(const py::handle& object) {
                         py::repr(object).cast<std::string>() + ".");
 }
 
+/// The layers named by an argument: an iterable of ints and Layers.
+std::vector<LayerId> layers_argument(const LayersObject& objects) {
+    std::vector<LayerId> ids;
+    for (const py::handle object : py::iter(objects)) {
+        ids.push_back(layer_argument(object));
+    }
+    return ids;
+}
+
 /// A position in the stack or the history: an int from 0 on.
 std::size_t position_argument(long long position, const char* what) {
     if (position < 0) {
@@ -884,6 +893,16 @@ py::int_ merge_down(PyDocument& document, const LayerObject& layer, const Device
     return merge_layers(
         document, device, threads, progress, max_tile_pixels, gpu_accuracy,
         [&](Document& d, const ExecutionContext& context) { return d.merge_down(id, context); });
+}
+
+py::int_ merge_several_layers(PyDocument& document, const LayersObject& layers,
+                              const DeviceObject& device, long long threads,
+                              const ProgressObject& progress, long long max_tile_pixels,
+                              const std::string& gpu_accuracy) {
+    const std::vector<LayerId> ids = layers_argument(layers);
+    return merge_layers(
+        document, device, threads, progress, max_tile_pixels, gpu_accuracy,
+        [&](Document& d, const ExecutionContext& context) { return d.merge_layers(ids, context); });
 }
 
 py::int_ merge_group(PyDocument& document, const LayerObject& group, const DeviceObject& device,
@@ -1756,6 +1775,16 @@ void register_document(py::module_& m) {
             "Raises DocumentError for the only pixel layer, or a group that holds every pixel "
             "layer: a document always has one.")
         .def(
+            "remove_layers",
+            [](PyDocument& d, const LayersObject& layers) {
+                const std::vector<LayerId> ids = layers_argument(layers);
+                change(d, [&](Document& x) { x.remove_layers(ids); });
+            },
+            py::arg("layers"),
+            "Removes several layers in one step of kind 'remove_layer', each as remove_layer "
+            "does. If the active layer goes, the next one below it that stays becomes active. "
+            "Raises DocumentError if no pixel layer would remain.")
+        .def(
             "move_layer",
             [](PyDocument& d, const LayerObject& layer, long long position,
                const OptionalLayerObject& group) {
@@ -1813,6 +1842,19 @@ void register_document(py::module_& m) {
             "identifier; the group becomes active and the picture stays the same. A step of "
             "kind 'group_layer'.")
         .def(
+            "group_layers",
+            [](PyDocument& d, const LayersObject& layers, std::string name) {
+                const std::vector<LayerId> ids = layers_argument(layers);
+                return id_object(
+                    change(d, [&](Document& x) { return x.group_layers(ids, std::move(name)); }));
+            },
+            py::arg("layers"), py::kw_only(), py::arg("name") = "Group",
+            "Puts several layers, in the order of the stack, into a new group at the place of "
+            "the topmost of them and returns the group's identifier; the group becomes active. "
+            "A layer brings the layers clipped to it; a clipped layer without the layer it is "
+            "clipped to is released. The picture stays the same if the layers lie directly "
+            "above each other in one group and none is released. One step of kind 'group_layer'.")
+        .def(
             "ungroup",
             [](PyDocument& d, const LayerObject& group) {
                 const LayerId id = layer_argument(group);
@@ -1835,6 +1877,24 @@ void register_document(py::module_& m) {
             "A group is copied with copies of all its layers. A copy of a clipped layer is "
             "clipped to the same base; a layer with clipped layers is copied with them, and the "
             "copies go above them, clipped to the copy. A step of kind 'duplicate_layer'.")
+        .def(
+            "duplicate_layers",
+            [](PyDocument& d, const LayersObject& layers) {
+                const std::vector<LayerId> ids = layers_argument(layers);
+                py::list copies;
+                for (const LayerId id :
+                     change(d, [&](Document& x) { return x.duplicate_layers(ids); })) {
+                    copies.append(id_object(id));
+                }
+                return copies;
+            },
+            py::arg("layers"),
+            "Adds copies of several layers, each as duplicate_layer makes it, together above the "
+            "topmost of them and in the same order, and makes the copy of the topmost active. "
+            "Returns the identifiers of the copies from the bottom: of the given layers and of the "
+            "layers clipped to them. The copy of a clipped layer stays clipped if the layer it is "
+            "clipped to is copied too, or if all the layers are clipped to the same one. One step "
+            "of kind 'duplicate_layer'.")
         .def(
             "rename_layer",
             [](PyDocument& d, const LayerObject& layer, std::string name) {
@@ -2305,6 +2365,23 @@ void register_document(py::module_& m) {
                  "picture are refused. Returns the lower layer's identifier. A step of kind "
                  "'merge_down'. Raises DocumentError as merge_down_problem says.")
                  .c_str())
+        .def("merge_layers", &merge_several_layers, py::arg("layers"), py::kw_only(),
+             py::arg("device") = py::none(), py::arg("threads") = 0,
+             py::arg("progress") = py::none(), py::arg("max_tile_pixels") = 0,
+             py::arg("gpu_accuracy") = "reference",
+             with_layer_options(
+                 "Merges several layers that lie directly above each other in one group into the "
+                 "lowest of them, a pixel layer, which keeps its identifier and name and becomes "
+                 "active; "
+                 "render() gives the same composite, and what lies below the layers never goes "
+                 "into the pixels. Adjustment layers, groups and blend modes can be among them "
+                 "if one of the layers covers what lies below it (a normal pixel layer with "
+                 "opacity 1 and no mask); without one, only normal pixel layers that no layer is "
+                 "clipped to merge, or a pixel layer with layers clipped to it. Returns the lowest "
+                 "layer's identifier. One step of kind "
+                 "'merge_down'. Raises DocumentError "
+                 "as merge_layers_problem says.")
+                 .c_str())
         .def("merge_group", &merge_group, py::arg("group"), py::kw_only(),
              py::arg("device") = py::none(), py::arg("threads") = 0,
              py::arg("progress") = py::none(), py::arg("max_tile_pixels") = 0,
@@ -2328,6 +2405,16 @@ void register_document(py::module_& m) {
             py::arg("layer"),
             "Why merge_down(layer) would refuse, as a str, or None if it can merge. Raises "
             "DocumentError for an unknown layer.")
+        .def(
+            "merge_layers_problem",
+            [](PyDocument& d, const LayersObject& layers) {
+                const std::vector<LayerId> ids = layers_argument(layers);
+                return problem_object(
+                    read(d, [&](const Document& x) { return x.merge_layers_problem(ids); }));
+            },
+            py::arg("layers"),
+            "Why merge_layers(layers) would refuse, as a str, or None if it can merge. Raises "
+            "DocumentError for an unknown layer and for no layer at all.")
         .def("flatten_image", &flatten_image, py::kw_only(), py::arg("device") = py::none(),
              py::arg("threads") = 0, py::arg("progress") = py::none(),
              py::arg("max_tile_pixels") = 0, py::arg("gpu_accuracy") = "reference",

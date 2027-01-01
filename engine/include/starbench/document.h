@@ -278,9 +278,9 @@ enum class StepKind {
                                ///< the pixels of all layers (ProcessStep::all_layers).
     whole_image_process,       ///< A process that changes the size acted on the whole image.
     add_layer,                 ///< A pixel or adjustment layer was added.
-    remove_layer,              ///< A layer was removed.
+    remove_layer,              ///< A layer was removed, or several at once.
     move_layer,                ///< A layer was moved to another position.
-    duplicate_layer,           ///< A layer was duplicated.
+    duplicate_layer,           ///< A layer was duplicated, or several at once.
     rename_layer,              ///< A layer was renamed.
     set_opacity,               ///< The opacity of a layer was changed.
     set_blend_mode,            ///< The blend mode of a layer was changed.
@@ -295,14 +295,14 @@ enum class StepKind {
     process_on_selection,      ///< A process acted on the weights of the selection.
     switch_selection,          ///< The selection was switched on or off.
     flatten_adjustment_layer,  ///< An adjustment layer was flattened into the pixels below it.
-    merge_down,                ///< A layer was merged into the layer below it.
+    merge_down,                ///< A layer was merged into the layer below it, or several.
     flatten_image,             ///< All layers were replaced by one pixel layer of the composite.
     paint,                     ///< A brush, eraser or clone stroke changed pixels or a mask.
     gradient,                  ///< A gradient was painted into a layer's pixels or mask.
     fill,                      ///< A layer's pixels or mask were filled with a value.
     transform_layer,           ///< A layer was moved, scaled, rotated or flipped.
     add_group,                 ///< An empty group was added.
-    group_layer,               ///< A layer or group was put into a new group.
+    group_layer,               ///< A layer or group was put into a new group, or several.
     ungroup,                   ///< A group was dissolved; its layers took its place.
     merge_group,               ///< A group became one pixel layer of what it gives.
     clip_layer,                ///< A layer was clipped to the layer below it.
@@ -776,6 +776,78 @@ class Document {
     /// (of the base's copy).
     LayerId duplicate_layer(LayerId id);
 
+    // --- Several layers at once ---
+    //
+    // remove_layers, duplicate_layers, group_layers and merge_layers do for several layers in one
+    // step what the function for one layer does for one, with steps of the same kinds. ids names
+    // the layers in any order; one named twice counts once. What a layer brings along need not be
+    // named, and counts once if it is: a group brings everything in it, and a base the layers
+    // clipped to it, except when they are removed or merged inside their unit, where only what is
+    // named counts. What is left are the entries the step works on and its description names
+    // ("Duplicate the layers 'Image' and 'Stars'"; of more than four the first three and the
+    // number of the others, and that layers clipped to them go along, if there are any). If that
+    // is one entry, the step is the one of the function for one layer, and merge_layers refuses.
+    // All throw DocumentError for an unknown layer and if no layer is named.
+
+    /// Removes the layers, groups with everything in them. If the active layer goes, the next
+    /// entry below it that stays becomes active, or the new bottom layer. Clipped layers that
+    /// stay behave as in remove_layer. The step's target is the topmost of the entries. Throws
+    /// DocumentError if no pixel layer would remain.
+    void remove_layers(std::span<const LayerId> ids);
+
+    /// Adds copies of the layers, each as duplicate_layer makes them ("<name> copy", sharing the
+    /// samples), as one run in the order of the originals, and makes that of the topmost active.
+    /// The run goes directly above the topmost of the layers, in its group: above the whole unit
+    /// of a layer with clipped layers, or clipped itself. Copies of layers that are all clipped to
+    /// one base stay in its unit, directly above the topmost of them; otherwise the copy of a
+    /// clipped layer whose base is not copied with it is not clipped. The originals stay as they
+    /// are. Returns the copies from the bottom: of the layers named in ids and of the layers
+    /// clipped to them; what is in a group only if it is named. The active layer and the target is
+    /// the copy of the topmost entry.
+    std::vector<LayerId> duplicate_layers(std::span<const LayerId> ids);
+
+    /// Puts the layers into a new group, in their order, and makes it the active layer. The group
+    /// goes to the place of the topmost of them, in its group: above the whole unit if that layer
+    /// is clipped and its base is not among them. A clipped layer whose base is not among them is
+    /// released. The picture stays exactly the same if the layers lie directly above each other
+    /// in one group and no clipped layer is released; otherwise it can change, as when a layer is
+    /// moved. Groups the layers come from stay, also empty. Returns the group's identifier.
+    LayerId group_layers(std::span<const LayerId> ids, std::string name);
+
+    /// Merges the layers into the lowest of them, which keeps its identifier and name and becomes
+    /// the active layer: merge_down for a run of layers. The picture stays the same, exactly or
+    /// within rounding as merge_down says, and what lies below the run never goes into the
+    /// pixels. The layers lie directly above each other in one group (nothing that is not named
+    /// lies between them), are visible, as are the layers clipped to them, and the lowest is a
+    /// pixel layer:
+    /// - two layers that merge_down takes merge as it merges them;
+    /// - layers of one unit merge inside it. With the base, its pixels become the unit's content
+    ///   up to the topmost of them, and it keeps its blend mode, opacity and mask; without it,
+    ///   they become one clipped layer, by the two rules below within the unit;
+    /// - if one of the layers is a pixel layer that covers what lies below it (normal, opaque,
+    ///   without mask and not clipped, also in a group of the run that changes nothing), the
+    ///   lowest gets the composite of the run, normal, opaque and without mask. Exact. There may
+    ///   be adjustment layers and groups among them;
+    /// - if all are pixel layers in the normal mode without clipped layers, the lowest gets the
+    ///   samples and the weight that merge_down computes, pair by pair from the bottom;
+    /// - anything else is refused, since the result would depend on what lies below the run. A
+    ///   group of the layers can be merged then (merge_group), which takes that in.
+    /// Sky coordinates that the pixels hold for themselves (a layer annotated on its own) go into
+    /// the document's header if the merge leaves one pixel layer, as in flatten_image; merge_down
+    /// of two pixel layers leaves them with the pixels.
+    ///
+    /// A step of kind merge_down with the target of the lowest layer, described as "Merge the
+    /// layers 'Stars' and 'Glow' down into 'Image'". Returns the lowest layer's identifier.
+    ///
+    /// Throws DocumentError as merge_layers_problem says, and what render throws, including
+    /// ProcessCancelled and GpuError.
+    LayerId merge_layers(std::span<const LayerId> ids, const ExecutionContext& context = {});
+
+    /// Why merge_layers(ids) would refuse, in the words of its DocumentError, or nothing if it can
+    /// merge. Throws DocumentError for an unknown layer and if no layer is named.
+    [[nodiscard]] std::optional<std::string>
+    merge_layers_problem(std::span<const LayerId> ids) const;
+
     /// Renames a layer. Names need not be unique. A step of kind rename_layer; none if the name
     /// is the same.
     void rename_layer(LayerId id, std::string name);
@@ -893,7 +965,8 @@ class Document {
 
     // --- Merging layers -------------------------------------------------------------------------
     //
-    // Four operations put what layers do into pixels, each as one step that is not replayable.
+    // Four operations, and merge_layers, which is merge_down for several layers (see "Several
+    // layers at once"), put what layers do into pixels, each as one step that is not replayable.
     // They keep the picture: render() gives the same composite before and after, exactly where
     // said, otherwise within the rounding of 32-bit floating point for finite samples. The
     // selection does not limit them and stays as it is; hidden layers and layers with an opacity
