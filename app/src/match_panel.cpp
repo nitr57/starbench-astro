@@ -10,6 +10,7 @@
 
 #include <QHeaderView>
 #include <QLabel>
+#include <QScrollBar>
 #include <QStringList>
 #include <QTableWidget>
 #include <QVBoxLayout>
@@ -202,10 +203,12 @@ void MatchPanel::show_findings(const std::any& findings) {
         }
         table_->setItem(r, 7, misfit);
     }
-    // Every row in view: the table is as tall as its rows, up to a dozen of them.
+    // Every row in view: the table is as tall as its rows, up to a dozen of them, with room for
+    // the scroll bar that columns wider than the window bring.
     const int rows = std::min(static_cast<int>(report.fields.size()), 12);
     table_->setFixedHeight(table_->horizontalHeader()->sizeHint().height() +
                            rows * table_->verticalHeader()->defaultSectionSize() +
+                           table_->horizontalScrollBar()->sizeHint().height() +
                            2 * table_->frameWidth());
     table_->show();
     summary_->setText(match_summary(report));
@@ -218,6 +221,7 @@ void MatchPanel::show_findings(const std::any& findings) {
     cautions_->setText(cautions.join(QLatin1Char('\n')));
     cautions_->setVisible(!cautions.isEmpty());
     emit size_changed();
+    emit findings_shown();
 }
 
 void MatchPanel::clear_findings() {
@@ -229,9 +233,8 @@ void MatchPanel::clear_findings() {
     findings_.reset();
     table_->setRowCount(0);
     table_->hide();
-    summary_->clear();
+    // Hidden with their texts, whose height is the room they keep.
     summary_->hide();
-    cautions_->clear();
     cautions_->hide();
     emit size_changed();
 }

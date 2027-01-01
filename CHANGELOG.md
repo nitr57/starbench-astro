@@ -50,6 +50,8 @@ Help › What's New.
 - The message over an image when a step or a preview fails is no longer cut off without a sign:
   it ends with Show All too, opens whole with a click, and breaks a long path instead of letting
   it run out of the box.
+- After a run with many fields, the window of Match Fields no longer grows beyond the workspace or
+  the screen with its buttons out of sight. Its findings scroll with its settings.
 
 ## [0.2.8] - 2026-12-28
 

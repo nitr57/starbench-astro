@@ -734,7 +734,7 @@ by the identifier of the process:
 | Dual-Band Separation | `DualBandPanel`, `app/src/dual_band_panel.{h,cpp}` |
 | Continuum Subtraction | `ContinuumPanel`, `app/src/continuum_panel.{h,cpp}` |
 | Annotate | `ObjectCataloguePanel`, `app/src/object_catalogue_panel.{h,cpp}` |
-| Match Fields | `MatchPanel`, `app/src/match_panel.{h,cpp}` |
+| Match Fields | `MatchPanel`, `app/src/match_panel.{h,cpp}`, in the scroll area of the form |
 | Image Header | `HeaderEditor`, `app/src/header_editor.{h,cpp}`, in place of the form |
 
 What these parts have in common:

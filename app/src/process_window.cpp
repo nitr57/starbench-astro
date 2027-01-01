@@ -1101,9 +1101,13 @@ ProcessWindow::ProcessWindow(const Process& process, ComputeDevices& devices, QW
     }
     if (declaration.identifier == match_fields_identifier) {
         // What the latest run found about the fields and their overlaps.
+        // With many fields they are higher than a low workspace: they scroll with the settings,
+        // and come into view once the window has its new height.
         match_panel_ = new MatchPanel(this);
-        layout->addWidget(match_panel_);
+        form_->set_trailing_part(match_panel_);
         connect(match_panel_, &MatchPanel::size_changed, this, &ProcessWindow::size_hint_changed);
+        connect(match_panel_, &MatchPanel::findings_shown, form_,
+                &ParameterForm::show_trailing_part, Qt::QueuedConnection);
     }
     if (declaration.identifier == "faint_stars") {
         faint_star_panel_ = new FaintStarPanel(*this);

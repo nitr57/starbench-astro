@@ -9,7 +9,9 @@
 // pin it), the stars that measured it, its offset, the slopes held at 0, its noise after the
 // correction and its misfit; below it the steps of the overlaps before and after, the worst of
 // them, the overlaps that disagree, and the cautions. Apply to All Fields shows the report once:
-// every step gives the same. The console holds the full report.
+// every step gives the same. The console holds the full report. The panel stands below the settings
+// in their scroll area (ParameterForm::set_trailing_part), so that the message, the target line and
+// the buttons stay in sight however many fields there are.
 
 #pragma once
 
@@ -50,6 +52,8 @@ class MatchPanel : public QWidget {
   signals:
     /// The panel shows more or less: the window may need another height.
     void size_changed();
+    /// New findings are shown, after size_changed.
+    void findings_shown();
 
   private:
     std::shared_ptr<const MatchReport> findings_;

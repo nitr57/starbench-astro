@@ -290,6 +290,11 @@ class ParameterForm : public QWidget {
     /// area: it scrolls with them where the window has too little room for both (the credit
     /// line of a process window). The form takes it over.
     void set_leading_line(QWidget* line);
+    /// The same below the rows, for what a window shows of its own below its settings and that can
+    /// be higher than the window has room for (the findings of Match Fields).
+    void set_trailing_part(QWidget* part);
+    /// Scrolls the rows so that as much of the part below them is in view as fits, its top first.
+    void show_trailing_part();
 
     /// Adds a row of the window's own, such as a choice that is not a parameter, at the end of
     /// the rows that are shown at first (the last section that starts unfolded, or the rows
@@ -407,9 +412,10 @@ class ParameterForm : public QWidget {
     /// The rows, their grid and the scroll area around them.
     QWidget* rows_ = nullptr;
     QGridLayout* grid_ = nullptr;
-    /// The layout of the rows' widget: a leading line, if any, above the grid.
+    /// The layout of the rows' widget: a leading line above the grid and a part below it, if any.
     QVBoxLayout* rows_stack_ = nullptr;
     QScrollArea* area_ = nullptr;
+    QWidget* trailing_part_ = nullptr;
     /// The height transition of folding over the rows in view.
     FoldTransition* transition_ = nullptr;
     /// Whether the rows may scroll (allow_scrolling).

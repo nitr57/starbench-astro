@@ -28,6 +28,7 @@
 #include "image_view.h"
 #include "image_window.h"
 #include "main_window.h"
+#include "match_panel.h"
 #include "mcp_workspace.h"
 #include "minimised_windows.h"
 #include "parameter_form.h"
@@ -35,10 +36,12 @@
 #include "process_icon_handle.h"
 #include "process_window.h"
 #include "process_window_places.h"
+#include "steady_text.h"
 #include "stretch_editor.h"
 #include "test_support.h"
 #include "window_snap.h"
 
+#include <starbench/field_matching.h>
 #include <starbench/image_io.h>
 #include <starbench/process.h>
 
@@ -50,6 +53,7 @@
 #include <QApplication>
 #include <QDoubleSpinBox>
 #include <QDropEvent>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLayout>
 #include <QMdiArea>
@@ -60,8 +64,10 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QScreen>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QStyle>
+#include <QTableWidget>
 #include <QTest>
 #include <QThreadPool>
 #include <QTranslator>
@@ -828,6 +834,94 @@ TEST_CASE("floating windows: a window that grows low in its room stays there and
         return !form.rows_scroll() && floating.height() == fitted_height(floating);
     }));
     CHECK(floating.frame().top() == expected_top);
+}
+
+TEST_CASE("floating windows: the findings of Match Fields scroll where they do not fit",
+          "[app][floating][held]") {
+    // Many fields with long texts below their table, in a low workspace and on a low screen.
+    const bool held = GENERATE(true, false);
+    const std::size_t fields = GENERATE(3U, 12U, 20U);
+    CAPTURE(held, fields);
+    Fixture fixture("match-fields", QRect(0, 0, 1366, 768));
+    MainWindow& window = *fixture.window;
+    ProcessWindow* matching = window.open_process_window(process("field_match"));
+    settle();
+    FloatingProcessWindow& floating = floating_of(window, matching);
+    REQUIRE(floating.held());
+    if (!held) {
+        float_at(floating, QPoint(700, 20));
+    }
+    const int resting = floating.height();
+    const int top = floating.frame().top();
+    const auto inside = [&](const QWidget& part) {
+        return part.isVisible() &&
+               floating.rect().contains(QRect(part.mapTo(&floating, QPoint(0, 0)), part.size()));
+    };
+
+    const auto report = std::make_shared<starbench::MatchReport>();
+    for (std::size_t i = 0; i < fields; ++i) {
+        starbench::MatchedField field;
+        field.name = "Tile_" + std::to_string(i + 1);
+        field.gain = {1.0};
+        field.gain_error = {0.01};
+        field.stars = {100};
+        field.gain_held = {false};
+        field.background = {{}};
+        field.corrected_noise = {0.002};
+        report->fields.push_back(field);
+        report->cautions.push_back(field.name + " fits none of its neighbours: check its "
+                                                "calibration, and leave it out if it stays so.");
+        if (i > 0) {
+            starbench::MatchedOverlap overlap;
+            overlap.first = i - 1;
+            overlap.second = i;
+            overlap.step_before = {3.0};
+            overlap.step_after = {0.1};
+            overlap.disagrees = true;
+            report->overlaps.push_back(overlap);
+        }
+    }
+    matching->match_panel()->show_findings(std::shared_ptr<const starbench::MatchReport>(report));
+    settle();
+    const auto fits = [&] {
+        return floating.room().contains(floating.frame()) && inside(*matching->apply_button()) &&
+               inside(*matching->message_place());
+    };
+    CHECK(wait_until([&] {
+        settle();
+        return fits();
+    }));
+    CAPTURE(floating.room(), floating.frame());
+    // It grew downwards only, as far as its room goes.
+    CHECK(floating.held() == held);
+    CHECK(floating.frame().top() == top);
+    CHECK(floating.height() > resting);
+
+    // Where settings and findings do not fit they scroll together. The findings come into view
+    // from their top, and their end and the settings can be reached.
+    starbench::app::ParameterForm& form = matching->form();
+    starbench::app::MatchPanel& panel = *matching->match_panel();
+    auto* area = form.findChild<QScrollArea*>(QStringLiteral("rows_area"));
+    REQUIRE(area != nullptr);
+    const auto in_view = [&](const QWidget& part, int y) {
+        return part.mapTo(area->viewport(), QPoint(0, y)).y();
+    };
+    CHECK(form.rows_scroll() == (held || fields > 3));
+    CHECK((panel.table()->verticalScrollBar()->maximum() > 0) == (fields > 12));
+    CHECK(in_view(panel, 0) >= 0);
+    CHECK(in_view(*panel.table(), panel.table()->horizontalHeader()->height()) <
+          area->viewport()->height());
+    QScrollBar& bar = *area->verticalScrollBar();
+    bar.setValue(bar.maximum());
+    CHECK(in_view(*panel.cautions(), panel.cautions()->height()) <= area->viewport()->height());
+    bar.setValue(0);
+    CHECK(in_view(*area->widget(), 0) == 0);
+
+    // The next run clears them without moving the buttons under the pointer.
+    const QRect before = floating.frame();
+    panel.clear_findings();
+    settle();
+    CHECK(floating.frame() == before);
 }
 
 TEST_CASE("floating windows: moved by the bar, they lie where the pointer puts them and snap to "

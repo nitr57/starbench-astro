@@ -523,7 +523,8 @@ ParameterForm::ParameterForm(const ProcessDeclaration& declaration, QWidget* par
     // in another. Other controls start at the column of the numbers and reach across both.
     rows_ = new QWidget(this);
     rows_->setObjectName(QStringLiteral("rows"));
-    // The grid in a stack of its own, so that a leading line can stand above it.
+    // The grid in a stack of its own, so that a leading line can stand above it
+    // and a part of the window's own below it.
     rows_stack_ = new QVBoxLayout(rows_);
     rows_stack_->setContentsMargins(0, 0, 0, 0);
     rows_stack_->setSpacing(form_layout::section_spacing);
@@ -1071,6 +1072,23 @@ void ParameterForm::set_leading_line(QWidget* line) {
     line->setParent(rows_);
     rows_stack_->insertWidget(0, line);
     rows_changed();
+}
+
+void ParameterForm::set_trailing_part(QWidget* part) {
+    trailing_part_ = part;
+    part->setParent(rows_);
+    rows_stack_->addWidget(part);
+    rows_changed();
+}
+
+void ParameterForm::show_trailing_part() {
+    if (trailing_part_ == nullptr) {
+        return;
+    }
+    area_->ensureWidgetVisible(trailing_part_, 0, 0);
+    // A part higher than the area: from its top.
+    QScrollBar& bar = *area_->verticalScrollBar();
+    bar.setValue(std::min(bar.value(), trailing_part_->mapTo(rows_, QPoint(0, 0)).y()));
 }
 
 void ParameterForm::measure_unfolded_width() {
