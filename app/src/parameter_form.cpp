@@ -175,11 +175,27 @@ class RowsArea final : public QScrollArea {
         // takes from it: QScrollArea itself only fits the rows into what it has.
         if (watched == widget() && event->type() == QEvent::LayoutRequest) {
             updateGeometry();
+            choose_bar();
         }
         return QScrollArea::eventFilter(watched, event);
     }
 
+    void resizeEvent(QResizeEvent* event) override {
+        choose_bar();
+        QScrollArea::resizeEvent(event);
+    }
+
   private:
+    /// No scroll bar where the rows fit without one. QScrollArea measures them at the width the
+    /// bar leaves while it is shown, where their texts can take more lines, and would keep it.
+    void choose_bar() {
+        const QSize most = maximumViewportSize();
+        const int rows = widget()->hasHeightForWidth() ? widget()->heightForWidth(most.width())
+                                                       : widget()->minimumSizeHint().height();
+        setVerticalScrollBarPolicy(rows <= most.height() ? Qt::ScrollBarAlwaysOff
+                                                         : Qt::ScrollBarAsNeeded);
+    }
+
     bool scrolling_ = false;
 };
 

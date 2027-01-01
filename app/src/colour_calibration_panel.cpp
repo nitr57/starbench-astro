@@ -839,7 +839,7 @@ void ColourCalibrationPanel::show_findings(const std::any& findings) {
     }
     const auto* fit = std::any_cast<std::shared_ptr<const CatalogueColourCalibration>>(&findings);
     if (fit == nullptr || *fit == nullptr) {
-        clear_findings();
+        drop_findings();
         return;
     }
     // The room the findings take is theirs again: hidden warnings keep none.
@@ -881,6 +881,15 @@ void ColourCalibrationPanel::clear_findings() {
     if (shown) {
         emit findings_cleared();
     }
+}
+
+void ColourCalibrationPanel::drop_findings() {
+    clear_findings();
+    // The run has ended without findings: nothing comes into the room of the last ones.
+    for (QWidget* part : std::initializer_list<QWidget*>{summary_, warnings_, plot_}) {
+        retain_room(*part, false);
+    }
+    emit size_changed();
 }
 
 const std::shared_ptr<const CatalogueColourCalibration>& ColourCalibrationPanel::findings() const {

@@ -107,6 +107,7 @@ class ColourCalibrationPanel : public QWidget {
     /// What a run found (ExecutionContext::findings, StepResult::findings); anything else, or
     /// nothing, hides the result.
     void show_findings(const std::any& findings);
+    /// Hides the findings and keeps their room, for those of the run that starts.
     void clear_findings();
     [[nodiscard]] const std::shared_ptr<const CatalogueColourCalibration>& findings() const;
 
@@ -140,6 +141,9 @@ class ColourCalibrationPanel : public QWidget {
     void showEvent(QShowEvent* event) override;
 
   private:
+    /// Hides the findings and the room they had.
+    void drop_findings();
+
     void choose_file(CurveKind kind, std::optional<CurveResponse> response = std::nullopt);
     void show_note(const QString& text, bool problem);
     /// Shows or takes away the note of infrared_note after the form changed.

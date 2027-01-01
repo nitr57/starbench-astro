@@ -179,3 +179,134 @@ TEST_CASE("findings room: what a run found scrolls with the settings in a low wo
     CHECK(restored >= 0);
     CHECK(restored < area->viewport()->height());
 }
+
+TEST_CASE("findings room: a run that ends without findings gives their room back",
+          "[app][floating][held]") {
+    const bool continuum = GENERATE(false, true);
+    CAPTURE(continuum);
+    TestSettings settings(QStringLiteral("findings-room-back"));
+    const ScreenRoom screen(QRect(0, 0, 1366, 1500));
+    QThreadPool pool;
+    MainWindow window(pool, settings.settings);
+    window.set_confirm_discard(false);
+    window.resize(1366, 1500);
+    window.show();
+    REQUIRE(QTest::qWaitForWindowExposed(&window));
+    ProcessWindow* process = window.open_process_window(starbench::app::test::process(
+        continuum ? "continuum_subtraction" : "spectrophotometric_colour_calibration"));
+    REQUIRE(process != nullptr);
+    settle();
+    FloatingProcessWindow* floating = window.floating_window_of(process);
+    REQUIRE(floating != nullptr);
+    const auto show = [&](const std::any& findings) {
+        if (continuum) {
+            process->continuum_panel()->show_findings(findings);
+        } else {
+            process->colour_panel()->show_findings(findings);
+        }
+        settle();
+    };
+    const int opened = floating->height();
+    show(continuum ? continuum_findings() : calibration_findings());
+    const int found = floating->height();
+    REQUIRE(found > opened);
+    CHECK_FALSE(process->form().rows_scroll());
+    // The next run keeps the room of the last findings until it has ended, here with an error.
+    if (continuum) {
+        process->continuum_panel()->clear_findings();
+    } else {
+        process->colour_panel()->clear_findings();
+    }
+    settle();
+    CHECK(floating->height() == found);
+    show(std::any());
+    CHECK(floating->height() == opened);
+    CHECK_FALSE(process->form().rows_scroll());
+}
+
+TEST_CASE("findings room: no scroll bar where the findings fit", "[app][floating][held]") {
+    TestSettings settings(QStringLiteral("findings-room-bar"));
+    const ScreenRoom screen(QRect(0, 0, 1366, 1500));
+    QThreadPool pool;
+    MainWindow window(pool, settings.settings);
+    window.set_confirm_discard(false);
+    window.resize(1366, 1500);
+    window.show();
+    REQUIRE(QTest::qWaitForWindowExposed(&window));
+    ProcessWindow* process = window.open_process_window(
+        starbench::app::test::process("spectrophotometric_colour_calibration"));
+    REQUIRE(process != nullptr);
+    const auto* area = process->form().findChild<QScrollArea*>(QStringLiteral("rows_area"));
+    REQUIRE(area != nullptr);
+    // A bar that is shown for a moment while the window grows makes the texts narrower. Some of
+    // them take one line more then, and must not keep it.
+    for (std::size_t words = 8; words < 68; ++words) {
+        CAPTURE(words);
+        const auto found = std::make_shared<starbench::CatalogueColourCalibration>();
+        found->factors = {1.1, 1.0, 1.3};
+        for (std::size_t i = 0; i < 4; ++i) {
+            std::string warning;
+            for (std::size_t word = 0; word < words + i; ++word) {
+                warning += std::string(2 + (7 * word + 3 * i) % 9, 'e') + ' ';
+            }
+            found->warnings.push_back(warning);
+        }
+        process->colour_panel()->show_findings(
+            std::shared_ptr<const starbench::CatalogueColourCalibration>(found));
+        settle();
+        CHECK_FALSE(process->form().rows_scroll());
+        CHECK_FALSE(area->verticalScrollBar()->isVisible());
+        if (words % 2 == 0) {
+            process->colour_panel()->show_findings(std::any());
+            settle();
+        }
+    }
+}
+
+TEST_CASE("findings room: a window goes back to its place when the workspace is higher again",
+          "[app][floating][held]") {
+    // One that is as high as the workspace, and a low one the user put further down.
+    const bool tall = GENERATE(true, false);
+    CAPTURE(tall);
+    TestSettings settings(QStringLiteral("findings-room-place"));
+    const ScreenRoom screen(QRect(0, 0, 1366, 768));
+    QThreadPool pool;
+    MainWindow window(pool, settings.settings);
+    window.set_confirm_discard(false);
+    window.resize(1366, 768);
+    window.move(0, 0);
+    window.show();
+    REQUIRE(QTest::qWaitForWindowExposed(&window));
+    ProcessWindow* process = window.open_process_window(starbench::app::test::process(
+        tall ? "spectrophotometric_colour_calibration" : "linear_fit"));
+    REQUIRE(process != nullptr);
+    settle();
+    FloatingProcessWindow* floating = window.floating_window_of(process);
+    REQUIRE(floating != nullptr);
+    REQUIRE(floating->held());
+    if (!tall) {
+        floating->move_frame(floating->room().bottomLeft() +
+                             QPoint(40, 1 - floating->height() - 20));
+        settle();
+    }
+    const QRect put = floating->frame();
+    REQUIRE(floating->room().contains(put));
+    REQUIRE(put.top() > floating->room().top());
+    for (const int height : {700, 620, 480}) {
+        CAPTURE(height);
+        window.resize(1366, height);
+        settle();
+        REQUIRE(floating->room().bottom() < put.bottom());
+        const QRect lowered = floating->frame();
+        CHECK(floating->room().contains(lowered));
+        // Lower still and back: it takes the height it gets back on the way.
+        window.resize(1366, 440);
+        settle();
+        window.resize(1366, height);
+        settle();
+        CHECK(floating->frame() == lowered);
+        window.resize(1366, 768);
+        settle();
+        CHECK(floating->frame() == put);
+    }
+}

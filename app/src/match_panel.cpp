@@ -162,7 +162,7 @@ MatchPanel::MatchPanel(QWidget* parent) : QWidget(parent) {
 void MatchPanel::show_findings(const std::any& findings) {
     const auto* found = std::any_cast<std::shared_ptr<const MatchReport>>(&findings);
     if (found == nullptr || *found == nullptr) {
-        clear_findings();
+        drop_findings();
         return;
     }
     findings_ = *found;
@@ -247,6 +247,15 @@ void MatchPanel::clear_findings() {
     if (shown) {
         emit findings_cleared();
     }
+}
+
+void MatchPanel::drop_findings() {
+    clear_findings();
+    // The run has ended without findings: nothing comes into the room of the last ones.
+    for (QWidget* part : std::initializer_list<QWidget*>{table_, summary_, cautions_}) {
+        retain_room(*part, false);
+    }
+    emit size_changed();
 }
 
 } // namespace starbench::app

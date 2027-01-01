@@ -235,6 +235,8 @@ class FloatingProcessWindow : public QWidget {
     [[nodiscard]] QRect workspace_room() const;
     /// Puts the holder at the held place, moved in as far as the visible workspace needs.
     void place_held();
+    /// Fits the window to its contents once their layouts have settled.
+    void queue_fit();
     /// The widget inside that has the keyboard focus, or null.
     [[nodiscard]] QWidget* focus_inside() const;
     /// Gives a widget inside the focus back after a change of state, once the frame is active.
@@ -249,6 +251,8 @@ class FloatingProcessWindow : public QWidget {
     /// workspace's viewport, and the holder's size, to tell a resize from the band from a move.
     QPoint held_place_;
     QSize held_size_;
+    /// Held, while the workspace is too low for the frame where the user put it: its height there.
+    std::optional<int> held_height_;
     /// The frame moves its holder itself.
     bool placing_ = false;
     /// Closed, the frame has closed its holder too (once).
@@ -262,7 +266,7 @@ class FloatingProcessWindow : public QWidget {
     QPoint resize_from_;
     QRect resize_geometry_;
     bool cursor_shown_ = false;
-    /// A fit to the contents is queued after their layout changed.
+    /// A fit to the contents is queued (queue_fit).
     bool fit_queued_ = false;
     /// The place where the window was last kept inside its screen, as high as its contents
     /// allow: a window still there counts as inside even where its least height reaches below.

@@ -241,7 +241,7 @@ ContinuumPanel::ContinuumPanel(QWidget* parent) : QWidget(parent) {
 void ContinuumPanel::show_findings(const std::any& findings) {
     const auto* found = std::any_cast<std::shared_ptr<const ContinuumSubtraction>>(&findings);
     if (found == nullptr || *found == nullptr) {
-        clear_findings();
+        drop_findings();
         return;
     }
     // The room the findings take is theirs again: hidden cautions keep none.
@@ -283,6 +283,15 @@ void ContinuumPanel::clear_findings() {
     if (shown) {
         emit findings_cleared();
     }
+}
+
+void ContinuumPanel::drop_findings() {
+    clear_findings();
+    // The run has ended without findings: nothing comes into the room of the last ones.
+    for (QWidget* part : std::initializer_list<QWidget*>{summary_, cautions_, plot_}) {
+        retain_room(*part, false);
+    }
+    emit size_changed();
 }
 
 const std::shared_ptr<const ContinuumSubtraction>& ContinuumPanel::findings() const {

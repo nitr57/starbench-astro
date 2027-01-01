@@ -39,6 +39,7 @@ class MatchPanel : public QWidget {
     /// What a run found (ExecutionContext::findings, StepResult::findings); anything else, or
     /// nothing, hides the result.
     void show_findings(const std::any& findings);
+    /// Hides the findings and keeps their room, for those of the run that starts.
     void clear_findings();
     [[nodiscard]] const std::shared_ptr<const MatchReport>& findings() const noexcept {
         return findings_;
@@ -58,6 +59,9 @@ class MatchPanel : public QWidget {
     void findings_cleared();
 
   private:
+    /// Hides the findings and the room they had.
+    void drop_findings();
+
     std::shared_ptr<const MatchReport> findings_;
     QLabel* note_ = nullptr;
     QTableWidget* table_ = nullptr;
