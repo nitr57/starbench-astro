@@ -71,6 +71,15 @@ bool same_samples(const Image& a, const Image& b) {
     return identical(x, y);
 }
 
+/// Equal as numbers, NaN to NaN: the renderer leaves out a group in which nothing shows, while
+/// reference_composite mixes what lies below with itself, which turns -0 into 0 at a weight
+/// between 0 and 1.
+bool same_numbers(const Image& a, const Image& b) {
+    return std::ranges::equal(a.samples(), b.samples(), [](float x, float y) {
+        return x == y || (std::isnan(x) && std::isnan(y));
+    });
+}
+
 /// Equal within the rounding of a merge by weights, where the samples are finite.
 bool nearly_same(const Image& a, const Image& b) {
     for (std::size_t i = 0; i < a.sample_count(); ++i) {
@@ -149,7 +158,7 @@ void check_one_step(Document& document, const DocumentSnapshot& before, std::siz
     check_rules(document);
     const DocumentSnapshot after = snapshot(document);
     const Image shown = picture(document);
-    CHECK(same_samples(shown, reference_composite(document)));
+    CHECK(same_numbers(shown, reference_composite(document)));
     DocumentSnapshot expected = before;
     for (auto& layer : expected.layers) {
         layer.mask_enabled = layer.mask_enabled || (document.contains(layer.id) &&
@@ -838,9 +847,13 @@ TEST_CASE("on stacks made at random the steps on several layers keep every rule"
             const std::string name(1, static_cast<char>('A' + n));
             const bool clipped =
                 chance(35) && d.layer_at(d.layer_count() - 1).kind() != LayerKind::group;
+            // One random number after the other: as arguments of a call, compilers would draw them
+            // in different orders and make different stacks.
+            const bool adjusts = chance(25);
+            const double opacity = chance(50) ? 1.0 : 0.5;
+            const BlendMode mode = modes[below(6)];
             const LayerId id =
-                chance(25) ? s.adjustment(name, clipped)
-                           : s.pixels(name, clipped, chance(50) ? 1.0 : 0.5, modes[below(6)]);
+                adjusts ? s.adjustment(name, clipped) : s.pixels(name, clipped, opacity, mode);
             if (chance(20)) {
                 s.mask(id);
                 if (chance(40)) {
