@@ -2784,8 +2784,8 @@
         <translation>Skala einer anderen Bittiefe: das Master-Dark {1}. Bei gleicher Belichtung sind seine heißen Pixel in den Lights {2} ± {3} mal so stark; seine Werte wurden mit {4} multipliziert.</translation>
     </message>
     <message>
-        <source>Perhaps on the scale of another bit depth: the master dark {1}. For the same exposure its hot pixels are {2} ± {3} times as strong in the lights. It is subtracted as it is, because that is certain only with the same exposure, temperature and gain in both headers and a dark that then lies no higher than the lights.</source>
-        <translation>Vielleicht auf der Skala einer anderen Bittiefe: das Master-Dark {1}. Bei gleicher Belichtung sind seine heißen Pixel in den Lights {2} ± {3} mal so stark. Es wird unverändert abgezogen, denn sicher ist das nur, wenn Belichtung, Temperatur und Gain in beiden Headern gleich sind und das Dark danach nicht höher liegt als die Lights.</translation>
+        <source>Perhaps on the scale of another bit depth: the master dark {1}. For the same exposure its hot pixels are {2} ± {3} times as strong in the lights. Its samples are not multiplied, because that is certain only with the same exposure, temperature and gain in both headers and a dark that then lies no higher than the lights.</source>
+        <translation>Vielleicht auf der Skala einer anderen Bittiefe: das Master-Dark {1}. Bei gleicher Belichtung sind seine heißen Pixel in den Lights {2} ± {3} mal so stark. Seine Werte werden nicht multipliziert, denn sicher ist das nur, wenn Belichtung, Temperatur und Gain in beiden Headern gleich sind und das Dark danach nicht höher liegt als die Lights.</translation>
     </message>
     <message>
         <source>On the scale on which the master dark was: the master bias {1}; its samples were multiplied by {2} too.</source>

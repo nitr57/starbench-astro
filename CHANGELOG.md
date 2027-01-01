@@ -38,7 +38,7 @@ Help › What's New.
 - Calibration recognises a master dark free of its bias whose samples are counts up to 65535. Its
   median lies near 0, so it was taken for samples from 0 to 1 and ruined the calibrated lights.
 - Calibration notices a master dark on the scale of another bit depth, such as 12-bit counts for
-  lights that fill 16 bits. Such a dark took off a sixteenth of the dark current, without a warning.
+  lights that fill 16 bits. Such a dark took off a sixteenth of the dark current, often without a warning.
   Its hot pixels now show the factor. With the same exposure, temperature and gain in both headers
   the dark is multiplied by it, and a master bias on the same scale too; otherwise there is only a
   warning.

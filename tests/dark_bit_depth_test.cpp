@@ -20,6 +20,7 @@
 #include <filesystem>
 #include <optional>
 #include <random>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -154,6 +155,26 @@ TEST_CASE("The hot pixels of a dark tell its scale against a light", "[calibrati
     CHECK_FALSE(hot_pixel_strength(Image(width, height, 1), light_frame(), {}));
 }
 
+TEST_CASE("Saturated hot pixels do not crowd out those that tell the scale",
+          "[calibration][bit_depth]") {
+    // 1 pixel in 25 of 160,000 is saturated in the dark, more than are looked up, 1 in 100 is
+    // usable.
+    constexpr std::size_t side = 400;
+    std::mt19937 random(9);
+    Image dark(side, side, 1);
+    Image light(side, side, 1);
+    for (std::size_t i = 0; i < dark.sample_count(); ++i) {
+        const auto pick = random() % 100;
+        const double part = static_cast<double>(random()) / 4294967296.0;
+        const double current = pick < 4 ? 1.0 : pick == 4 ? 0.05 + 0.1 * part : 0.0;
+        dark.samples()[i] = static_cast<float>(std::min(bias + current, 1.0) / 16.0 + 1e-5 * part);
+        light.samples()[i] = static_cast<float>(std::min(bias + sky + current, 1.0) + 1e-3 * part);
+    }
+    const auto strength = hot_pixel_strength(dark, light, {});
+    REQUIRE(strength);
+    CHECK(strength->ratio == Approx(16.0).epsilon(0.02));
+}
+
 TEST_CASE("Calibration takes a dark from the scale of another bit depth to that of the lights",
           "[calibration][bit_depth]") {
     const auto directory = starbench::test::fresh_directory("dark_bit_depth");
@@ -282,6 +303,25 @@ TEST_CASE("Calibration takes a dark from the scale of another bit depth to that 
             output.existing = starbench::ExistingResults::replace;
             CHECK(contains(starbench::calibrate_frames(lights, options, output).warnings, turned));
         }
+    }
+    SECTION("a run that goes on with the rest decides as one that does all") {
+        // Only the first light has the temperature of the dark; its result is there already.
+        const Settings warmer{60.0, -8.5, 100.0};
+        const std::vector<std::filesystem::path> lights{
+            starbench::test::save_frame(light_frame(), directory / "cold.fits"),
+            starbench::test::save_frame(light_frame(1.0, warmer), directory / "warm.fits")};
+        CalibrationOptions options;
+        options.master_dark =
+            starbench::test::save_frame(dark_frame(1.0 / 16.0), directory / "dark.fits");
+        options.clip = false;
+        CalibrationOutput output;
+        output.directory = directory / "rest";
+        output.existing = starbench::ExistingResults::skip;
+        static_cast<void>(starbench::calibrate_frames(std::span(lights).first(1), options, output));
+        const auto rest = starbench::calibrate_frames(lights, options, output);
+        CHECK(rest.kept == 1);
+        CHECK(contains(rest.warnings, turned));
+        CHECK(largest_error(starbench::load_image(rest.frames[1].output)) < 0.006);
     }
     SECTION("a bias on the same scale goes with the dark") {
         // The dark contains the bias, and its current is scaled to the light: both are needed.

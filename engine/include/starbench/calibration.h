@@ -324,8 +324,8 @@ struct CalibrationOptions {
     bool detect_data_numbers = true;
     /// Lights as the camera gave them, for the check of the dark's scale; empty for no check. Those
     /// of the exposure, temperature and gain of the dark are asked first, then those of uncertain
-    /// settings, at most five of each, until one tells. calibrate_frames takes the lights it will
-    /// calibrate if none is given.
+    /// settings, at most five of each, until one tells. calibrate_frames takes all lights it
+    /// is given, also those whose results are kept, if none is given.
     std::vector<std::filesystem::path> scale_lights;
 
     /// Leaves out a light whose finite samples are all 0, or that has no

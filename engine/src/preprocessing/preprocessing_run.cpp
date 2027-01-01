@@ -1269,8 +1269,12 @@ class Runner {
             return;
         }
         std::filesystem::create_directories(step.output, error);
+        // The lights of the whole step decide the scale of the dark, not only those still to be
+        // made.
+        CalibrationOptions options = step.calibration;
+        options.scale_lights = step.inputs;
         const CalibrationReport done =
-            calibrate_frames(inputs, step.calibration, step.calibration_output, context);
+            calibrate_frames(inputs, options, step.calibration_output, context);
         report.frames_done = done.calibrated + taken;
         report.frames_failed = done.frames.size() - done.calibrated;
         report.state = state_of(done.calibrated + taken, done.frames.size() + taken);
