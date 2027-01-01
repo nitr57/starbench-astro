@@ -127,6 +127,7 @@ add_executable(starbench_tests
     line_profile_test.cpp
     local_normalisation_test.cpp
     mask_image_test.cpp
+    master_row_order_test.cpp
     median_transform_test.cpp
     median_wavelet_test.cpp
     memory_allocator_test.cpp

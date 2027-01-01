@@ -173,8 +173,8 @@ Defects of the window, work without the test of the other colours in raw colour 
 
 The functions are those of `engine/src/frames/calibration.cpp`.
 
-1. Each master is taken to 0 to 1, freed of its pedestal and corrected for the overscan
-   (`apply_overscan`). The flat-dark is subtracted from the flat, whose means are taken (`means_of_flat`).
+1. The order of the rows is settled for masters that do not record it (`settle_row_orders`). Each master
+   is taken to 0 to 1, freed of its pedestal and corrected for the overscan (`apply_overscan`). The flat-dark is subtracted from the flat, whose means are taken (`means_of_flat`).
 2. Each light goes through the same step, and the factor of the dark is found (`optimised_dark_scale`).
 3. Bias and dark are subtracted, and the flat divides (`calibrate_row_scalar`).
 4. Defective pixels are replaced, if asked for; then an automatic output pedestal is chosen and added.
@@ -258,6 +258,27 @@ unit. A floating-point bias, dark or flat-dark therefore also gets $s = 1/65535$
 sample in 10,000 lies above 2. From 0 to 1 no sample can lie there, whatever was subtracted, while in data
 numbers the hot pixels and the noise reach it (`dark_level_factor` in
 `engine/src/frames/calibration.cpp`).
+
+**Order of the rows.** A light and its masters must lie the same way up. A FITS file says with `ROWORDER`
+which row it stores first, and is read as it says. Some programs write masters without it. Such a master is
+then turned if the hot pixels of the master dark lie in the light only that way. Each strong hot pixel of the
+dark is looked up in the first light that can be read, at its own place and at the place in the mirrored row,
+against its neighbours. The order for which $n_+$ of $n$ hot pixels stand out more than for the other counts
+if
+
+$$
+\frac{\lvert n_+ - n_- \rvert}{\sqrt{n}} \ge 6, \qquad n = n_+ + n_- \ge 50
+$$
+
+Code: `engine/src/frames/master_row_order.cpp`, function `row_order_by_hot_pixels`.
+Source: [S4] for the sign test; the limits are Starbench's choice: chance alone gets there once in 500
+million cases.
+
+The other masters and the defect map follow the dark if they do not record their order either. Without such a
+dark, or if its hot pixels do not tell, those files are read in the order in which the light is stored: a
+program that does not know the keyword combines the rows as they come. A warning names every file that is
+read from the bottom up, and so does the HISTORY of the results for the masters
+(`settle_row_orders` in `engine/src/frames/calibration.cpp`).
 
 **Input pedestal, $a$.** Pedestals are counted in data numbers of 16 bits (DN); 1 DN is $1/65535$. With
 `keyword` the value of the keyword, PEDESTAL by default, counts without its sign, as DN. If its comment
@@ -446,6 +467,8 @@ The MCP server has the tool `calibrate_frames`; see [Assistants](../user/assista
   ImageCalibration (Pleiades Astrophoto, generated 2023-02-21,
   https://pixinsight.com/doc/tools/ImageCalibration/ImageCalibration.html, read 2026-12-11 in the copy of
   2024-07-25 at https://web.archive.org). Used for: the overscan.
+- [S4] W. J. Dixon and A. M. Mood, "The statistical sign test", Journal of the American Statistical
+  Association 41 (1946), 557-566. Used for: the order of the rows of a master that does not record it.
 - T. Henne, "Bildkalibrierung und Datenreduktion" (2019), [slide 11][henne-cal], shows a threshold
   of 3 with a 1024-pixel window. Starbench uses 3 and the whole frame by default.
 - The place of the cosmetic correction within the run follows Siril (Team free-astro, GPL-3.0-or-later,

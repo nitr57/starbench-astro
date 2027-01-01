@@ -167,6 +167,8 @@ add_library(starbench_engine STATIC
     src/frames/frame_set.cpp
     src/frames/frame_set.h
     src/frames/master_overscan.h
+    src/frames/master_row_order.cpp
+    src/frames/master_row_order.h
     src/frames/integration.cpp
     src/frames/integration_device.cpp
     src/frames/integration_device.h

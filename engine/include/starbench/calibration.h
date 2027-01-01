@@ -361,7 +361,11 @@ struct CalibrationOptions {
     /// It takes the place of defect_map and detect_defects, which must be off with it. Its
     /// line_pattern must be unset: the line pattern is removed by cosmetic_correct_frames.
     std::optional<CosmeticCorrectionOptions> cosmetic_correction;
-    /// Per-run open frames and result destinations (frame_io.h).
+    /// Per-run open frames and result destinations (frame_io.h). calibrate_frames settles the order
+    /// of the rows (io.row_orders) for the masters and defect maps that are FITS files without
+    /// ROWORDER and have no entry there: the order in which the hot pixels of the master dark lie
+    /// as in the first light that can be read, else that in which the light is stored.
+    /// CalibrationMasters alone reads them from the top.
     FrameIO io = {};
 };
 

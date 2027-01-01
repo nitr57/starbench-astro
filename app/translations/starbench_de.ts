@@ -2732,6 +2732,14 @@
 <context>
     <name>starbench::app::CalibrationMessages</name>
     <message>
+        <source>Turned upside down: {1} does not record the order of its rows (ROWORDER). The hot pixels of the master dark lie in the lights that way.</source>
+        <translation>Auf den Kopf gestellt: {1} nennt die Reihenfolge seiner Zeilen nicht (ROWORDER). So liegen die heißen Pixel des Master-Darks in den Lights.</translation>
+    </message>
+    <message>
+        <source>Turned upside down: {1} does not record the order of its rows (ROWORDER). The lights are stored from the bottom up.</source>
+        <translation>Auf den Kopf gestellt: {1} nennt die Reihenfolge seiner Zeilen nicht (ROWORDER). Die Lights sind von unten nach oben gespeichert.</translation>
+    </message>
+    <message>
         <source>May be damaged: the master bias {1}; {2} of {3} samples ({4} %) are infinite or lie far outside its bounds ({5} to {6}), the samples range from {7} to {8}. Write the file again.</source>
         <translation>Womöglich beschädigt: das Master-Bias {1}; {2} von {3} Werten ({4} %) sind unendlich oder liegen weit außerhalb seiner Grenzen ({5} bis {6}), die Werte reichen von {7} bis {8}. Die Datei sollte neu geschrieben werden.</translation>
     </message>
