@@ -93,6 +93,7 @@ add_executable(starbench_app_tests
     layer_from_image_test.cpp
     layer_cache_test.cpp
     layer_device_test.cpp
+    layer_selection_test.cpp
     new_image_from_layer_test.cpp
     open_image_inputs_test.cpp
     layers_test.cpp

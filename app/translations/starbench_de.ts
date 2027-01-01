@@ -12611,6 +12611,30 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Ebene %1 wird dupliziert</translation>
     </message>
     <message>
+        <source>The selected layers hold every pixel layer, and an image needs one.</source>
+        <translation>Unter den ausgewählten Ebenen sind alle Pixelebenen, und ein Bild braucht eine.</translation>
+    </message>
+    <message>
+        <source>Removing %1 layers of %2</source>
+        <translation>%1 Ebenen von %2 werden entfernt</translation>
+    </message>
+    <message>
+        <source>Duplicating %1 layers of %2</source>
+        <translation>%1 Ebenen von %2 werden dupliziert</translation>
+    </message>
+    <message>
+        <source>Grouping %1 layers of %2</source>
+        <translation>%1 Ebenen von %2 werden gruppiert</translation>
+    </message>
+    <message>
+        <source>No layers of %1 were merged.</source>
+        <translation>Die Ebenen von %1 wurden nicht zusammengefügt.</translation>
+    </message>
+    <message>
+        <source>Merging %1 layers of %2</source>
+        <translation>%1 Ebenen von %2 werden zusammengefügt</translation>
+    </message>
+    <message>
         <source>No layer of %1 was renamed.</source>
         <translation>Keine Ebene von %1 wurde umbenannt.</translation>
     </message>
@@ -13992,6 +14016,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Fügt direkt über der aktiven Ebene eine Kopie von ihr hinzu, mit ihrer Maske.</translation>
     </message>
     <message>
+        <source>Adds copies of the selected layers, with their masks and the layers clipped to them, together above the topmost of them. The copies are selected then.</source>
+        <translation>Fügt Kopien der ausgewählten Ebenen mit ihren Masken und den auf sie beschnittenen Ebenen gemeinsam über der obersten von ihnen hinzu. Danach sind die Kopien ausgewählt.</translation>
+    </message>
+    <message>
+        <source>&amp;Duplicate %1 Layers</source>
+        <translation>%1 Ebenen &amp;duplizieren</translation>
+    </message>
+    <message>
         <source>New Image &amp;from Layer</source>
         <translation>Neues Bild aus E&amp;bene</translation>
     </message>
@@ -14010,6 +14042,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Removes the active layer. An image keeps at least one pixel layer.</source>
         <translation>Entfernt die aktive Ebene. Ein Bild behält mindestens eine Pixelebene.</translation>
+    </message>
+    <message>
+        <source>Removes the selected layers. An image keeps at least one pixel layer.</source>
+        <translation>Entfernt die ausgewählten Ebenen. Ein Bild behält mindestens eine Pixelebene.</translation>
+    </message>
+    <message>
+        <source>&amp;Remove %1 Layers</source>
+        <translation>%1 Ebenen &amp;entfernen</translation>
     </message>
     <message>
         <source>Move Layer &amp;Up</source>
@@ -14116,6 +14156,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Fügt die aktive Ebene mit ihrer Deckkraft, Maske und ihrem Mischmodus in die Ebene darunter ein. Das Bild sieht gleich aus.</translation>
     </message>
     <message>
+        <source>Merges the selected layers and the layers clipped to them into the lowest of them, with their opacities, masks and blend modes. The image looks the same.</source>
+        <translation>Fügt die ausgewählten Ebenen und die auf sie beschnittenen Ebenen mit ihrer Deckkraft, ihren Masken und Mischmodi in die unterste von ihnen ein. Das Bild sieht gleich aus.</translation>
+    </message>
+    <message>
+        <source>&amp;Merge %1 Layers</source>
+        <translation>%1 Ebenen &amp;zusammenfügen</translation>
+    </message>
+    <message>
         <source>New &amp;Group</source>
         <translation>Neue &amp;Gruppe</translation>
     </message>
@@ -14130,6 +14178,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Puts the active layer into a new group at its place. The image looks the same.</source>
         <translation>Setzt die aktive Ebene an ihrer Stelle in eine neue Gruppe. Das Bild sieht gleich aus.</translation>
+    </message>
+    <message>
+        <source>Puts the selected layers and the layers clipped to them into a new group at the place of the topmost of them. The image looks the same if they lie directly above each other. A layer clipped to one that is not selected is released.</source>
+        <translation>Setzt die ausgewählten Ebenen und die auf sie beschnittenen Ebenen an der Stelle der obersten von ihnen in eine neue Gruppe. Das Bild sieht gleich aus, wenn sie direkt übereinanderliegen. Eine Ebene, die auf eine nicht ausgewählte beschnitten ist, wird von dieser gelöst.</translation>
+    </message>
+    <message>
+        <source>Group %1 La&amp;yers</source>
+        <translation>%1 Ebenen &amp;gruppieren</translation>
     </message>
     <message>
         <source>Ungr&amp;oup</source>
@@ -14385,6 +14441,18 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <source>Editing pixels</source>
         <translation>Ziel: Pixel</translation>
     </message>
+    <message>
+        <source>Selected together with the active layer.</source>
+        <translation>Zusammen mit der aktiven Ebene ausgewählt.</translation>
+    </message>
+    <message>
+        <source>Active layer</source>
+        <translation>Aktive Ebene</translation>
+    </message>
+    <message>
+        <source>Selected</source>
+        <translation>Ausgewählt</translation>
+    </message>
 </context>
 <context>
     <name>starbench::app::LayersPanel</name>
@@ -14517,8 +14585,8 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Fügt die Maske der aktiven Ebene hinzu, invertiert sie, schaltet sie aus oder entfernt sie.</translation>
     </message>
     <message>
-        <source>Click the layer or mask thumbnail to choose what to edit. Shift+click the mask to switch its effect off or on. Right-click the layer to hide or show the mask overlay. Double-click renames. On an adjustment layer it opens its settings. Drag to reorder, onto a group to put a layer into it. Alt+click the line between two layers to clip the upper one to the lower one. A process dropped on a layer becomes an adjustment layer above it; on the empty part, at the top.</source>
-        <translation>Klicken Sie auf das Miniaturbild der Ebene oder der Maske, um das Bearbeitungsziel zu wählen. Umschalt+Klick auf die Maske schaltet ihre Wirkung aus oder ein. Per Rechtsklick auf die Ebene können Sie die Maskenüberlagerung aus- oder einblenden. Ein Doppelklick benennt die Ebene um oder öffnet bei einer Einstellungsebene deren Einstellungen. Ziehen Sie die Ebene an eine andere Position oder in eine Gruppe. Alt+Klick auf die Linie zwischen zwei Ebenen beschneidet die obere auf die untere. Ziehen Sie einen Prozess auf eine Ebene, um darüber eine Einstellungsebene zu erstellen, oder auf eine freie Stelle, um sie ganz oben einzufügen.</translation>
+        <source>Click the layer or mask thumbnail to choose what to edit. Shift+click the mask to switch its effect off or on. Right-click the layer to hide or show the mask overlay. Double-click renames. On an adjustment layer it opens its settings. Drag to reorder, onto a group to put a layer into it. Alt+click the line between two layers to clip the upper one to the lower one. A process dropped on a layer becomes an adjustment layer above it; on the empty part, at the top. Ctrl+click or Shift+click selects several layers, to duplicate, group, merge or remove them together.</source>
+        <translation>Klicken Sie auf das Miniaturbild der Ebene oder der Maske, um das Bearbeitungsziel zu wählen. Umschalt+Klick auf die Maske schaltet ihre Wirkung aus oder ein. Per Rechtsklick auf die Ebene können Sie die Maskenüberlagerung aus- oder einblenden. Ein Doppelklick benennt die Ebene um oder öffnet bei einer Einstellungsebene deren Einstellungen. Ziehen Sie die Ebene an eine andere Position oder in eine Gruppe. Alt+Klick auf die Linie zwischen zwei Ebenen beschneidet die obere auf die untere. Ziehen Sie einen Prozess auf eine Ebene, um darüber eine Einstellungsebene zu erstellen, oder auf eine freie Stelle, um sie ganz oben einzufügen. Strg+Klick oder Umschalt+Klick wählt mehrere Ebenen aus, um sie gemeinsam zu duplizieren, zu gruppieren, zusammenzufügen oder zu entfernen.</translation>
     </message>
     <message>
         <source>The selection becomes its mask.</source>
@@ -14557,8 +14625,8 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Neue Ebene</translation>
     </message>
     <message>
-        <source>Adds a pixel layer, an adjustment layer or a group above the active one, or duplicates the active one.</source>
-        <translation>Fügt über der aktiven Ebene eine Pixelebene, eine Einstellungsebene oder eine Gruppe hinzu oder dupliziert die aktive.</translation>
+        <source>Adds a pixel layer, an adjustment layer or a group above the active one, or duplicates the selected layers.</source>
+        <translation>Fügt über der aktiven Ebene eine Pixelebene, eine Einstellungsebene oder eine Gruppe hinzu oder dupliziert die ausgewählten Ebenen.</translation>
     </message>
     <message>
         <source>New Adjustment Layer</source>
@@ -14573,8 +14641,8 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Gruppe</translation>
     </message>
     <message>
-        <source>Groups: makes a group, puts the active layer into one, ungroups or merges a group.</source>
-        <translation>Gruppen: erstellt eine Gruppe, setzt die aktive Ebene in eine, hebt eine Gruppierung auf oder fügt eine Gruppe zusammen.</translation>
+        <source>Groups: makes a group, puts the selected layers into one, ungroups or merges a group.</source>
+        <translation>Gruppen: erstellt eine Gruppe, setzt die ausgewählten Ebenen in eine, hebt eine Gruppierung auf oder fügt eine Gruppe zusammen.</translation>
     </message>
     <message>
         <source>1 layer, whose pixels and mask take %1.</source>
@@ -14583,6 +14651,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>%1 layers, whose pixels and masks take %2.</source>
         <translation>%1 Ebenen, deren Pixel und Masken %2 belegen.</translation>
+    </message>
+    <message>
+        <source>%1 of them are selected.</source>
+        <translation>%1 davon sind ausgewählt.</translation>
     </message>
     <message>
         <source>A group has no blend mode: its layers mix with what lies below it as they would without the group, and the group mixes their result by its opacity and mask.</source>

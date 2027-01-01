@@ -263,6 +263,7 @@ class LayerDelegate final : public QStyledItemDelegate {
         painter->save();
         const QRect rect = option.rect;
         const bool active = index.data(LayersModel::active_role).toBool();
+        const bool selected = index.data(LayersModel::selected_role).toBool();
         const bool target = index.data(LayersModel::target_role).toBool();
         const bool visible = index.data(LayersModel::visible_role).toBool();
         // A layer in a hidden group is drawn as hidden, its eye as it is.
@@ -274,14 +275,14 @@ class LayerDelegate final : public QStyledItemDelegate {
         const bool hovered = (option.state & QStyle::State_MouseOver) != 0;
         const RowParts parts = index_parts(index, rect, option.fontMetrics);
 
-        // The row's background as the style draws it: the active layer selected, marked by form
-        // as well as by the fill.
-        draw_panel_row_background(*painter, option, active);
+        // The row's background as the style draws it: the active layer and those selected with it,
+        // marked by form as well as by the fill.
+        draw_panel_row_background(*painter, option, selected);
 
         // The muted text colour keeps its contrast on the panel only; on the hover and the
         // selection fill the quieter parts take the secondary text colour.
-        const bool lit = active || hovered;
-        const QColor text = active ? selected_text_colour() : text_colour();
+        const bool lit = selected || hovered;
+        const QColor text = selected ? selected_text_colour() : text_colour();
         const QColor dim = lit ? secondary_text_colour() : muted_text_colour();
         const QColor ink = visible && shown ? text : dim;
         draw_icon(*painter, visible ? Icon::eye : Icon::eye_closed,
@@ -675,6 +676,8 @@ void LayersModel::set_session(ImageSession* session) {
             connect(session_, &ImageSession::history_changed, this, &LayersModel::refresh));
         connections_.push_back(
             connect(session_, &ImageSession::active_layer_changed, this, &LayersModel::refresh));
+        connections_.push_back(connect(session_, &ImageSession::selected_layers_changed, this,
+                                       &LayersModel::update_rows));
     }
     beginResetModel();
     rows_ = read_rows();
@@ -698,12 +701,14 @@ QImage LayersModel::thumbnail(const std::shared_ptr<const Image>& image, bool st
 std::vector<LayersModel::Row> LayersModel::read_rows() {
     std::vector<Row> rows;
     target_.reset();
+    selected_.clear();
     if (!session_) {
         return rows;
     }
     std::erase_if(thumbnails_, [](const auto& entry) { return entry.second.image.expired(); });
     const Document& document = session_->document();
     active_ = document.active_layer();
+    selected_ = session_->selected_layers();
     mask_selected_ = document.mask_selected();
     active_kind_ = document.layer(active_).kind();
     try {
@@ -712,12 +717,14 @@ std::vector<LayersModel::Row> LayersModel::read_rows() {
         target_.reset();
     }
     std::set<LayerId>& collapsed = collapsed_[session_.data()];
-    // Groups that are gone are forgotten; the groups the active layer is in are expanded, so
-    // that it is always listed.
+    // Groups that are gone are forgotten; the groups the selected layers are in are expanded, so
+    // that the active layer and every other one a command acts on is always listed.
     std::erase_if(collapsed, [&document](LayerId group) { return !document.contains(group); });
-    for (LayerId group = document.layer(active_).parent(); group != LayerId{};
-         group = document.layer(group).parent()) {
-        collapsed.erase(group);
+    for (const LayerId layer : selected_) {
+        for (LayerId group = document.layer(layer).parent(); group != LayerId{};
+             group = document.layer(group).parent()) {
+            collapsed.erase(group);
+        }
     }
     tree_ = false;
     for (std::size_t i = 0; i < document.layer_count(); ++i) {
@@ -769,7 +776,7 @@ std::vector<LayersModel::Row> LayersModel::read_rows() {
     return rows;
 }
 
-void LayersModel::refresh() {
+void LayersModel::update_rows() {
     std::vector<Row> rows = read_rows();
     const bool same = rows.size() == rows_.size() &&
                       std::equal(rows.begin(), rows.end(), rows_.begin(),
@@ -784,6 +791,10 @@ void LayersModel::refresh() {
         rows_ = std::move(rows);
         endResetModel();
     }
+}
+
+void LayersModel::refresh() {
+    update_rows();
     emit refreshed();
 }
 
@@ -869,6 +880,7 @@ QVariant LayersModel::data(const QModelIndex& index, int role) const {
     }
     const Row& row = rows_[static_cast<std::size_t>(index.row())];
     const bool active = row.id == active_;
+    const bool selected = std::ranges::find(selected_, row.id) != selected_.end();
     switch (role) {
     case Qt::DisplayRole:
     case Qt::EditRole:
@@ -886,6 +898,9 @@ QVariant LayersModel::data(const QModelIndex& index, int role) const {
                          ? tr("Processes act on it: the active layer above it is a group.")
                          : tr("Processes act on it: the active layer above it is an adjustment "
                               "layer."));
+        }
+        if (selected && !active) {
+            text += QLatin1Char(' ') + tr("Selected together with the active layer.");
         }
         return text;
     }
@@ -919,11 +934,20 @@ QVariant LayersModel::data(const QModelIndex& index, int role) const {
         }
         return QString();
     case Qt::AccessibleDescriptionRole: {
-        const QString editing = data(index, editing_role).toString();
-        return editing.isEmpty() ? details(row) : editing + QStringLiteral(" · ") + details(row);
+        QStringList parts;
+        if (selected && selected_.size() > 1) {
+            parts << (active ? tr("Active layer") : tr("Selected"));
+        }
+        if (const QString editing = data(index, editing_role).toString(); !editing.isEmpty()) {
+            parts << editing;
+        }
+        parts << details(row);
+        return parts.join(QStringLiteral(" · "));
     }
     case active_role:
         return active;
+    case selected_role:
+        return selected;
     case mask_selected_role:
         return active && mask_selected_;
     case target_role:
@@ -1143,6 +1167,13 @@ void LayerList::mouseMoveEvent(QMouseEvent* event) {
     // Within the list a row moves; dropped on the empty workspace, its layer becomes a new image
     // (MainWindow::new_image_from_layer), a copy.
     drag->exec(Qt::MoveAction | Qt::CopyAction, Qt::MoveAction);
+}
+
+void LayerList::forget_press() { pressed_ = QPersistentModelIndex(); }
+
+void LayerList::mouseReleaseEvent(QMouseEvent* event) {
+    forget_press();
+    QListView::mouseReleaseEvent(event);
 }
 
 void LayerList::set_data_drops(DataDropCheck check, DataDropAction action) {
@@ -1397,7 +1428,7 @@ LayersPanel::LayersPanel(QWidget* parent) : QWidget(parent) {
     QToolButton* new_button =
         menu_button(content_, Icon::plus, tr("New Layer"),
                     tr("Adds a pixel layer, an adjustment layer or a group above the active one, "
-                       "or duplicates the active one."),
+                       "or duplicates the selected layers."),
                     QStringLiteral("layers_new"));
     QMenu* new_menu = new_button->menu();
     new_menu->addAction(actions_->action(QStringLiteral("new_pixel_layer")));
@@ -1427,7 +1458,7 @@ LayersPanel::LayersPanel(QWidget* parent) : QWidget(parent) {
     }
     QToolButton* group_button =
         menu_button(content_, Icon::folder, tr("Group"),
-                    tr("Groups: makes a group, puts the active layer into one, ungroups or "
+                    tr("Groups: makes a group, puts the selected layers into one, ungroups or "
                        "merges a group."),
                     QStringLiteral("layers_group"));
     for (const char* name : {"new_group", "group_layer", "ungroup", "merge_group"}) {
@@ -1542,7 +1573,9 @@ QString LayersPanel::hint_text() {
               "overlay. Double-click renames. On an adjustment layer it opens its "
               "settings. Drag to reorder, onto a group to put a layer into it. Alt+click the line "
               "between two layers to clip the upper one to the lower one. A process dropped on "
-              "a layer becomes an adjustment layer above it; on the empty part, at the top.");
+              "a layer becomes an adjustment layer above it; on the empty part, at the top. "
+              "Ctrl+click or Shift+click selects several layers, to duplicate, group, merge or "
+              "remove them together.");
 }
 
 int LayersPanel::clip_line_at(const QPoint& point) const {
@@ -1590,6 +1623,8 @@ void LayersPanel::set_session(ImageSession* session) {
             connect(session, &ImageSession::file_path_changed, this, &LayersPanel::update_title));
         connections_.push_back(
             connect(session, &ImageSession::name_changed, this, &LayersPanel::update_title));
+        connections_.push_back(connect(session, &ImageSession::selected_layers_changed, this,
+                                       &LayersPanel::update_title));
         connections_.push_back(
             connect(session, &ImageSession::busy_changed, this, &LayersPanel::update_properties));
         connections_.push_back(connect(session, &QObject::destroyed, this, [this] {
@@ -1617,11 +1652,15 @@ void LayersPanel::update_title() {
     const Document& document = current->document();
     const std::size_t count = document.layer_count();
     const QString memory = memory_text(layers_memory(document));
-    title_->setText(QString::number(count) + QStringLiteral(" · ") + memory);
+    const std::size_t selected = current->selected_layers().size();
+    title_->setText((selected > 1 ? QString::number(selected) + QLatin1Char('/') : QString()) +
+                    QString::number(count) + QStringLiteral(" · ") + memory);
     title_->setToolTip(
         subject_tooltip(current->name(), current->file_path()) + QLatin1Char('\n') +
         (count == 1 ? tr("1 layer, whose pixels and mask take %1.").arg(memory)
-                    : tr("%1 layers, whose pixels and masks take %2.").arg(count).arg(memory)));
+                    : tr("%1 layers, whose pixels and masks take %2.").arg(count).arg(memory)) +
+        (selected > 1 ? QLatin1Char('\n') + tr("%1 of them are selected.").arg(selected)
+                      : QString()));
 }
 
 void LayersPanel::update_properties() {
@@ -1726,6 +1765,45 @@ void LayersPanel::choose_row(int row, bool mask) {
     actions_->choose(model_->layer_at(row), mask);
 }
 
+void LayersPanel::toggle_selected(int row) {
+    if (session() == nullptr || row < 0 || row >= model_->rowCount()) {
+        return;
+    }
+    const LayerId layer = model_->layer_at(row);
+    LayerId active = session()->document().active_layer();
+    std::vector<LayerId> selected = session()->selected_layers();
+    if (std::ranges::find(selected, layer) == selected.end()) {
+        selected.push_back(layer);
+    } else if (selected.size() == 1) {
+        return;
+    } else {
+        std::erase(selected, layer);
+        if (layer == active) {
+            // The nearest of the others; of two as near, the upper one.
+            const auto distance = [&](LayerId other) {
+                const int at = model_->row_of(other);
+                return std::pair(std::abs(at - row), at);
+            };
+            active = *std::ranges::min_element(selected, {}, distance);
+        }
+    }
+    show_message(QString(), false);
+    actions_->select(selected, active);
+}
+
+void LayersPanel::select_to(int row) {
+    if (session() == nullptr || row < 0 || row >= model_->rowCount()) {
+        return;
+    }
+    const int active = model_->active_row();
+    std::vector<LayerId> selected;
+    for (int at = std::min(active, row); at <= std::max(active, row); ++at) {
+        selected.push_back(model_->layer_at(at));
+    }
+    show_message(QString(), false);
+    actions_->select(selected, session()->document().active_layer());
+}
+
 void LayersPanel::toggle_visible(int row) {
     if (session() == nullptr || row < 0 || row >= model_->rowCount()) {
         return;
@@ -1806,14 +1884,29 @@ void LayersPanel::set_row_expanded(int row, bool expanded) {
     }
     const LayerId group = model_->layer_at(row);
     if (!expanded) {
-        // The active layer stays listed: folding the group it is in makes the group active.
+        // What a command acts on stays listed: folding takes the layers in the group out of the
+        // selection, and if the active one was among them, the group is active and selected.
         const Document& document = session()->document();
-        for (LayerId inside = document.layer(document.active_layer()).parent(); inside != LayerId{};
-             inside = document.layer(inside).parent()) {
-            if (inside == group) {
-                choose_row(row);
-                break;
+        const auto inside = [&document, group](LayerId layer) {
+            for (LayerId at = document.layer(layer).parent(); at != LayerId{};
+                 at = document.layer(at).parent()) {
+                if (at == group) {
+                    return true;
+                }
             }
+            return false;
+        };
+        LayerId active = document.active_layer();
+        std::vector<LayerId> selected = session()->selected_layers();
+        if (std::erase_if(selected, inside) > 0) {
+            if (inside(active)) {
+                active = group;
+                if (std::ranges::find(selected, group) == selected.end()) {
+                    selected.push_back(group);
+                }
+            }
+            show_message(QString(), false);
+            actions_->select(selected, active);
         }
     }
     model_->set_expanded(group, expanded);
@@ -2013,7 +2106,16 @@ bool LayersPanel::drop_mask(const ImageWindow& source, int row) {
 
 std::unique_ptr<QMenu> LayersPanel::context_menu(int row) {
     if (row >= 0 && row < model_->rowCount()) {
-        choose_row(row, model_->index(row).data(LayersModel::mask_selected_role).toBool());
+        const QModelIndex index = model_->index(row);
+        const std::vector<LayerId> selected =
+            session() != nullptr ? session()->selected_layers() : std::vector<LayerId>{};
+        if (selected.size() > 1 && index.data(LayersModel::selected_role).toBool()) {
+            // The menu is for all of them, and for this one where it is for one.
+            show_message(QString(), false);
+            actions_->select(selected, model_->layer_at(row));
+        } else {
+            choose_row(row, index.data(LayersModel::mask_selected_role).toBool());
+        }
     }
     auto menu = std::make_unique<QMenu>(this);
     menu->setObjectName(QStringLiteral("layers_context_menu"));
@@ -2037,6 +2139,8 @@ bool LayersPanel::eventFilter(QObject* watched, QEvent* event) {
         case QEvent::MouseButtonPress:
         case QEvent::MouseButtonDblClick: {
             const auto* mouse = static_cast<QMouseEvent*>(event);
+            // Only a press that gets to the list can start a drag.
+            list_->forget_press();
             const QModelIndex index = list_->indexAt(mouse->position().toPoint());
             if (mouse->button() != Qt::LeftButton || !index.isValid()) {
                 break;
@@ -2065,10 +2169,18 @@ bool LayersPanel::eventFilter(QObject* watched, QEvent* event) {
                 set_row_expanded(index.row(), !index.data(LayersModel::expanded_role).toBool());
                 return true;
             }
-            if ((mouse->modifiers() & Qt::ShiftModifier) != 0 && !parts.mask.isNull() &&
-                parts.mask.contains(point)) {
-                // And every Shift+click on a mask, which switches it off or on again.
-                toggle_mask(index.row());
+            if ((mouse->modifiers() & Qt::ControlModifier) != 0) {
+                // Every Ctrl+click selects the row too or takes it out, on its mask as well.
+                toggle_selected(index.row());
+                return true;
+            }
+            if ((mouse->modifiers() & Qt::ShiftModifier) != 0) {
+                if (!parts.mask.isNull() && parts.mask.contains(point)) {
+                    // Every Shift+click on a mask switches it off or on again.
+                    toggle_mask(index.row());
+                } else {
+                    select_to(index.row());
+                }
                 return true;
             }
             if (event->type() == QEvent::MouseButtonDblClick) {

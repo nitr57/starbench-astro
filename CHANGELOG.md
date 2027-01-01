@@ -17,6 +17,10 @@ Help › What's New.
 - Edit › Settings › Tool Panel chooses which processes the tool panel at the left lists. Remove
   the tick of a process, or of a whole group, to hide it there. The search of the panel and the
   menus still have it.
+- In the Layers panel, Ctrl+click and Shift+click select several layers. Duplicate, Group, Merge
+  and Remove then act on all of them in one step; processes and painting still act on the active
+  layer alone. The copies are selected afterwards, so Ctrl+J and Ctrl+E make one layer of the
+  background and the stars to write on, and the originals stay.
 
 ### Changed
 

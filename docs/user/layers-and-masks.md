@@ -29,15 +29,36 @@ image window name the layer that is acted on.
 
 The top of the panel says how many layers there are and how much memory they take.
 
+### Several layers at once
+
+Ctrl+click on a row selects its layer as well, or takes it out again. Shift+click selects the rows
+from the active layer to the one you click, in place of what was selected; on a mask thumbnail it
+still switches the mask. With three of five layers selected, the top of the panel says "3/5". A
+plain click goes back to one layer.
+
+Duplicate, Remove, Group and Merge act on all selected layers, and one undo takes that back. Their
+menu entries say how many layers they act on. Everything else acts only on the active layer, the one
+with its name in bold: processes, painting, opacity, Hide Layer, moving and dragging. The frame
+around a picture shows what processes act on, as with one layer.
+
+- The copies lie together above the topmost selected layer, and they are selected then. So Ctrl+J
+  followed by Ctrl+E turns copies of the background and the stars into one layer that you can write
+  on, for example with Annotation, while the originals stay. For a layer with everything the image
+  shows, New Pixel Layer from Image is shorter.
+- Merging puts the layers into the lowest of them. They must lie directly above each other; see
+  [Merge, group and clip](#merge-group-and-clip).
+- Folding a group away takes the layers in it out of the selection. If the active layer was one of
+  them, the group is active and selected instead.
+
 ## Add, copy and remove layers
 
 | Command | Key | What it does |
 |---|---|---|
 | New Pixel Layer from Image | Ctrl+Shift+N | a pixel layer with what the image shows |
 | New Empty Pixel Layer | | a black layer; it covers what lies below until you lower its opacity or give it a mask |
-| Duplicate Layer | Ctrl+J | a copy of the layer or group |
+| Duplicate Layer | Ctrl+J | a copy of the layer or group, or of all selected layers |
 | Rename Layer… | | |
-| Remove Layer, Remove Group | | a group goes with all its layers; greyed out if it would remove the last pixel layer |
+| Remove Layer, Remove Group | | removes the layer or all selected ones; a group goes with all its layers; greyed out if it would remove the last pixel layer |
 | Move Layer Up, Move Layer Down | Ctrl+], Ctrl+[ | moves the layer; a group moves as a whole |
 | Hide Layer, Show Layer | | the same as the eye |
 
@@ -86,8 +107,9 @@ Adjustment Layer** too.
 | Command | Key | What it does |
 |---|---|---|
 | Merge Down | Ctrl+E | joins the layer with the one below; refused where the result would look different or the two cannot be joined |
+| Merge 2 Layers (or more) | Ctrl+E | with several layers selected: joins them into the lowest |
 | Flatten Image | Ctrl+Shift+E | keeps one pixel layer of what you see; hidden layers are dropped |
-| Group Layer | Ctrl+G | puts the layer into a new group |
+| Group Layer | Ctrl+G | puts the layer, or all selected ones, into a new group |
 | Ungroup | Ctrl+Shift+G | removes the group; its opacity and mask are lost, so what the group hid or dimmed shows fully |
 | New Group | | an empty group above the active layer |
 | Merge Group | | joins the layers of a group into one |
@@ -99,6 +121,17 @@ a base layer that a clipped layer is merged into. If the lower of two unclipped 
 something show through, Merge Down gives the merged layer an opacity or a mask made from both. A
 mask that is switched off counts as no mask and is dropped. Merge Group and Flatten Image drop
 hidden layers. Flatten Adjustment Layer can merge several layers below into one.
+
+Merging several selected layers never takes in what lies below them. So one of them must cover what
+is below it: a pixel layer with the mode Normal, full opacity and no mask. Without such a layer only
+normal pixel layers can be merged, or a pixel layer with layers clipped to it. Otherwise the entry
+is greyed out, and its tooltip says why. To merge them all the same, group them and use Merge Group,
+which takes in what shows from below.
+
+When several layers are copied, grouped or merged, the layers clipped to them come along. A clipped
+layer that goes into a group without the layer it is clipped to is no longer clipped, so it then
+acts on everything below it. So does its copy, unless all selected layers are clipped to the same
+one.
 
 Alt+click on the line between two rows clips and releases too. A group cannot be clipped. A layer
 cannot be clipped to a group or at the bottom of its group. Hiding a base layer hides the layers
