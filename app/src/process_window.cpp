@@ -81,6 +81,7 @@
 #include <initializer_list>
 #include <optional>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -1060,14 +1061,25 @@ ProcessWindow::ProcessWindow(const Process& process, ComputeDevices& devices, QW
                 &ProcessWindow::show_explanation);
     }
     layout->addWidget(form_, resizable_ && header_editor_ == nullptr ? 1 : 0);
+    // What a run found can be higher than a low workspace: it scrolls with the settings, so that
+    // the message and the buttons stay in sight, and comes into view once the window has its new
+    // height.
+    const auto add_findings_panel = [this](auto* panel) {
+        using Panel = std::remove_pointer_t<decltype(panel)>;
+        form_->set_trailing_part(panel);
+        connect(panel, &Panel::size_changed, this, &ProcessWindow::size_hint_changed);
+        connect(panel, &Panel::findings_shown, form_, &ParameterForm::show_trailing_part,
+                Qt::QueuedConnection);
+        // Rather the settings in view than the room of the last findings while the next run goes
+        // on.
+        connect(panel, &Panel::findings_cleared, form_, &ParameterForm::show_first_row);
+    };
     if (has_colour_calibration_panel(declaration.identifier)) {
         // What the header suggests, the import of curves and what the latest run found.
         colour_panel_ = new ColourCalibrationPanel(*form_, this);
-        layout->addWidget(colour_panel_);
+        add_findings_panel(colour_panel_);
         connect(this, &ProcessWindow::target_changed, colour_panel_,
                 &ColourCalibrationPanel::set_target);
-        connect(colour_panel_, &ColourCalibrationPanel::size_changed, this,
-                &ProcessWindow::size_hint_changed);
     }
     if (is_geometry_process(declaration.identifier)) {
         // The size of the result, and for crop the frame on the image.
@@ -1095,19 +1107,12 @@ ProcessWindow::ProcessWindow(const Process& process, ComputeDevices& devices, QW
     if (declaration.identifier == continuum_subtraction_identifier) {
         // What the latest run measured from the stars.
         continuum_panel_ = new ContinuumPanel(this);
-        layout->addWidget(continuum_panel_);
-        connect(continuum_panel_, &ContinuumPanel::size_changed, this,
-                &ProcessWindow::size_hint_changed);
+        add_findings_panel(continuum_panel_);
     }
     if (declaration.identifier == match_fields_identifier) {
         // What the latest run found about the fields and their overlaps.
-        // With many fields they are higher than a low workspace: they scroll with the settings,
-        // and come into view once the window has its new height.
         match_panel_ = new MatchPanel(this);
-        form_->set_trailing_part(match_panel_);
-        connect(match_panel_, &MatchPanel::size_changed, this, &ProcessWindow::size_hint_changed);
-        connect(match_panel_, &MatchPanel::findings_shown, form_,
-                &ParameterForm::show_trailing_part, Qt::QueuedConnection);
+        add_findings_panel(match_panel_);
     }
     if (declaration.identifier == "faint_stars") {
         faint_star_panel_ = new FaintStarPanel(*this);

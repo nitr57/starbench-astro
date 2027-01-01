@@ -41,6 +41,7 @@
 #include <QResizeEvent>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QShowEvent>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
@@ -1079,16 +1080,55 @@ void ParameterForm::set_trailing_part(QWidget* part) {
     part->setParent(rows_);
     rows_stack_->addWidget(part);
     rows_changed();
+    // The area scrolls to what Tab reaches within it.
+    QWidget* last = nullptr;
+    std::vector<QWidget*> parts;
+    for (QWidget* widget = nextInFocusChain(); widget != this;
+         widget = widget->nextInFocusChain()) {
+        if ((widget->focusPolicy() & Qt::TabFocus) == 0) {
+            continue;
+        }
+        if (part->isAncestorOf(widget)) {
+            parts.push_back(widget);
+        } else if (rows_->isAncestorOf(widget)) {
+            last = widget;
+        }
+    }
+    for (QWidget* widget : parts) {
+        if (last != nullptr) {
+            setTabOrder(last, widget);
+        }
+        last = widget;
+    }
 }
 
-void ParameterForm::show_trailing_part() {
-    if (trailing_part_ == nullptr) {
+void ParameterForm::show_trailing_part(QWidget* from) {
+    if (trailing_part_ == nullptr || from == nullptr) {
         return;
     }
-    area_->ensureWidgetVisible(trailing_part_, 0, 0);
-    // A part higher than the area: from its top.
+    if (!isVisible()) {
+        awaited_part_ = from;
+        return;
+    }
     QScrollBar& bar = *area_->verticalScrollBar();
-    bar.setValue(std::min(bar.value(), trailing_part_->mapTo(rows_, QPoint(0, 0)).y()));
+    const int end = trailing_part_->mapTo(rows_, QPoint(0, trailing_part_->height())).y();
+    const int start = from->mapTo(rows_, QPoint(0, 0)).y();
+    bar.setValue(std::min(std::max(bar.value(), end - area_->viewport()->height()), start));
+}
+
+void ParameterForm::show_first_row() {
+    awaited_part_ = nullptr;
+    area_->verticalScrollBar()->setValue(0);
+}
+
+void ParameterForm::showEvent(QShowEvent* event) {
+    QWidget::showEvent(event);
+    if (awaited_part_ != nullptr) {
+        // Once the window has the height its host gives it.
+        QMetaObject::invokeMethod(
+            this, [this] { show_trailing_part(std::exchange(awaited_part_, nullptr)); },
+            Qt::QueuedConnection);
+    }
 }
 
 void ParameterForm::measure_unfolded_width() {

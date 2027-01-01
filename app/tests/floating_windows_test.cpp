@@ -840,7 +840,7 @@ TEST_CASE("floating windows: the findings of Match Fields scroll where they do n
           "[app][floating][held]") {
     // Many fields with long texts below their table, in a low workspace and on a low screen.
     const bool held = GENERATE(true, false);
-    const std::size_t fields = GENERATE(3U, 12U, 20U);
+    const std::size_t fields = GENERATE(2U, 12U, 20U);
     CAPTURE(held, fields);
     Fixture fixture("match-fields", QRect(0, 0, 1366, 768));
     MainWindow& window = *fixture.window;
@@ -906,9 +906,13 @@ TEST_CASE("floating windows: the findings of Match Fields scroll where they do n
     const auto in_view = [&](const QWidget& part, int y) {
         return part.mapTo(area->viewport(), QPoint(0, y)).y();
     };
-    CHECK(form.rows_scroll() == (held || fields > 3));
+    CHECK(form.rows_scroll() == (held || fields > 2));
     CHECK((panel.table()->verticalScrollBar()->maximum() > 0) == (fields > 12));
     CHECK(in_view(panel, 0) >= 0);
+    if (fields > 2) {
+        // Higher than the area: from their top on.
+        CHECK(in_view(panel, 0) == 0);
+    }
     CHECK(in_view(*panel.table(), panel.table()->horizontalHeader()->height()) <
           area->viewport()->height());
     QScrollBar& bar = *area->verticalScrollBar();
@@ -917,11 +921,28 @@ TEST_CASE("floating windows: the findings of Match Fields scroll where they do n
     bar.setValue(0);
     CHECK(in_view(*area->widget(), 0) == 0);
 
-    // The next run clears them without moving the buttons under the pointer.
+    // A main window that gets lower and higher again keeps the window within the workspace.
+    if (held) {
+        for (const int height : {738, 690, 768}) {
+            CAPTURE(height);
+            window.resize(1366, height);
+            CHECK(wait_until([&] {
+                settle();
+                return fits();
+            }));
+        }
+    }
+
+    // The next run clears them without moving the buttons under the pointer, also where it clears
+    // them for each of several images.
     const QRect before = floating.frame();
     panel.clear_findings();
     settle();
+    panel.clear_findings();
+    settle();
     CHECK(floating.frame() == before);
+    // Tab leaves the table for what follows it.
+    CHECK_FALSE(panel.table()->tabKeyNavigation());
 }
 
 TEST_CASE("floating windows: moved by the bar, they lie where the pointer puts them and snap to "

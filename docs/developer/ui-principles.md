@@ -890,10 +890,11 @@ told by its size and ring, so the accent is kept there.
   workspace, while it is in the workspace, or of the screen it is on, while it floats. Where its
   contents need more, a plot gives way first, down to its least height; then the settings below
   it scroll, with a scroll bar of their own, while the plot above them and the target line and
-  buttons below them stay in sight. What a run found that can be as long as its list of images
-  (the fields of Match Fields) stands below the settings and scrolls with them. A section unfolded
-  by the user, and new findings, are scrolled into view. Where everything fits there is no scroll
-  bar and the window looks as it would without this rule. A window resized by hand can likewise be
+  buttons below them stay in sight. What a run found that can be higher than a low workspace
+  (the fields of Match Fields, the figures, warnings and plots of the colour calibrations and of
+  Continuum Subtraction) stands below the settings and scrolls with them. A section unfolded by
+  the user, and new findings, are scrolled into view. Where everything fits there is no scroll bar
+  and the window looks as it would without this rule. A window resized by hand can likewise be
   made lower than its settings, which then scroll.
 - Every image window has a strip along its left edge: the **name tab** with the image's name, and
   small buttons for Fit Window to Image, Zoom to Fit, Zoom to Whole-Ratio Fit and Actual Pixels,

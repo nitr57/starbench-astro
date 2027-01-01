@@ -136,6 +136,8 @@ MatchPanel::MatchPanel(QWidget* parent) : QWidget(parent) {
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
     table_->setSelectionMode(QAbstractItemView::SingleSelection);
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    // Tab goes on to the buttons, the arrow keys through the rows.
+    table_->setTabKeyNavigation(false);
     table_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     table_->horizontalHeader()->setStretchLastSection(true);
     table_->setToolTip(
@@ -221,14 +223,19 @@ void MatchPanel::show_findings(const std::any& findings) {
     cautions_->setText(cautions.join(QLatin1Char('\n')));
     cautions_->setVisible(!cautions.isEmpty());
     emit size_changed();
-    emit findings_shown();
+    emit findings_shown(this);
 }
 
 void MatchPanel::clear_findings() {
     // Findings shown before keep their room while the next run goes on, so that the window does
     // not shrink and move its buttons under the pointer when Apply starts the run.
+    bool shown = false;
     for (QWidget* part : std::initializer_list<QWidget*>{table_, summary_, cautions_}) {
-        retain_room(*part, !part->isHidden());
+        // Hidden already, it keeps what room it has: Apply to several images clears for each.
+        if (!part->isHidden()) {
+            retain_room(*part, true);
+            shown = true;
+        }
     }
     findings_.reset();
     table_->setRowCount(0);
@@ -237,6 +244,9 @@ void MatchPanel::clear_findings() {
     summary_->hide();
     cautions_->hide();
     emit size_changed();
+    if (shown) {
+        emit findings_cleared();
+    }
 }
 
 } // namespace starbench::app

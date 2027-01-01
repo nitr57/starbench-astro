@@ -654,7 +654,8 @@ void FloatingProcessWindow::fit_to_contents() {
     const int for_width = heightForWidth(width);
     const int wanted = for_width > 0 ? for_width : sizeHint().height();
     QRect frame(now.topLeft(), QSize(width, 0));
-    const bool inside = now.bottom() <= room.bottom() || kept_inside_ == now.topLeft();
+    // The workspace moves a window it holds when it gets lower, which the place kept does not know.
+    const bool inside = held() || now.bottom() <= room.bottom() || kept_inside_ == now.topLeft();
     // A window that would grow beyond the lower edge of its room stays where it is and gets no
     // higher than the room below its top, as far as its contents can give way (settings scroll,
     // a plot gets lower): it does not move over what lies above it.

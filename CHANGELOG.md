@@ -50,8 +50,9 @@ Help › What's New.
 - The message over an image when a step or a preview fails is no longer cut off without a sign:
   it ends with Show All too, opens whole with a click, and breaks a long path instead of letting
   it run out of the box.
-- After a run with many fields, the window of Match Fields no longer grows beyond the workspace or
-  the screen with its buttons out of sight. Its findings scroll with its settings.
+- After a run, the windows of Match Fields, Continuum Subtraction and the colour calibrations no
+  longer grow beyond the workspace or the screen with their buttons out of sight, or cut off what
+  they found. In a low window the findings scroll with the settings.
 
 ## [0.2.8] - 2026-12-28
 

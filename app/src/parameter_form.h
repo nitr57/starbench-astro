@@ -118,6 +118,7 @@
 
 #include <starbench/image.h>
 
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QWidget>
@@ -291,10 +292,14 @@ class ParameterForm : public QWidget {
     /// line of a process window). The form takes it over.
     void set_leading_line(QWidget* line);
     /// The same below the rows, for what a window shows of its own below its settings and that can
-    /// be higher than the window has room for (the findings of Match Fields).
+    /// be higher than the window has room for (what a run of a colour calibration or of Match
+    /// Fields found). Tab goes from the last row to the part.
     void set_trailing_part(QWidget* part);
-    /// Scrolls the rows so that as much of the part below them is in view as fits, its top first.
-    void show_trailing_part();
+    /// Scrolls the rows so that as much of the part below them is in view as fits, from one of its
+    /// widgets on; while the form is hidden (a minimised window), once it is shown.
+    void show_trailing_part(QWidget* from);
+    /// Scrolls back to the first row.
+    void show_first_row();
 
     /// Adds a row of the window's own, such as a choice that is not a parameter, at the end of
     /// the rows that are shown at first (the last section that starts unfolded, or the rows
@@ -339,6 +344,7 @@ class ParameterForm : public QWidget {
   protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
   private:
     struct Control;
@@ -416,6 +422,8 @@ class ParameterForm : public QWidget {
     QVBoxLayout* rows_stack_ = nullptr;
     QScrollArea* area_ = nullptr;
     QWidget* trailing_part_ = nullptr;
+    /// Where the part is to come into view from once the form is shown.
+    QPointer<QWidget> awaited_part_;
     /// The height transition of folding over the rows in view.
     FoldTransition* transition_ = nullptr;
     /// Whether the rows may scroll (allow_scrolling).

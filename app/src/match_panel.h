@@ -52,8 +52,10 @@ class MatchPanel : public QWidget {
   signals:
     /// The panel shows more or less: the window may need another height.
     void size_changed();
-    /// New findings are shown, after size_changed.
-    void findings_shown();
+    /// New findings are shown, from this widget on, after size_changed.
+    void findings_shown(QWidget* from);
+    /// Findings that were shown are not any more, and leave their room empty.
+    void findings_cleared();
 
   private:
     std::shared_ptr<const MatchReport> findings_;

@@ -32,7 +32,8 @@ mosaic, and only one filter at a time.
 After a run the table below the settings lists for each field its gain with the error in percent,
 the stars that gave it, the offset, the slopes held at 0, the noise after the correction and the
 misfit. The console holds the full report with every overlap. The [Report](#report) says how to read
-these figures.
+these figures. In a low window the table scrolls together with the settings and comes into view
+after the run: scroll up for the settings.
 
 ### Which background
 
