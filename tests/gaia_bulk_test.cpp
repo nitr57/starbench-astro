@@ -417,6 +417,19 @@ TEST_CASE("A file of gaia_source in another form is refused", "[catalogue]") {
         ContainsSubstring("outside the pixels of the file"));
 }
 
+TEST_CASE("The files for bulk download are asked for where ESA keeps those of Gaia DR3",
+          "[catalogue]") {
+    CHECK(detail::bulk_folder_url(BulkTable::sources) ==
+          "https://cdn.gea.esac.esa.int/Gaia/gdr3/gaia_source/");
+    CHECK(detail::bulk_index_url(BulkTable::sources) ==
+          "https://cdn.gea.esac.esa.int/Gaia/gdr3/gaia_source/_MD5SUM.txt");
+    CHECK(detail::bulk_folder_url(BulkTable::spectra) ==
+          "https://cdn.gea.esac.esa.int/Gaia/gdr3/Spectroscopy/xp_sampled_mean_spectrum/");
+    CHECK(detail::bulk_index_url(BulkTable::spectra) ==
+          "https://cdn.gea.esac.esa.int/Gaia/gdr3/Spectroscopy/xp_sampled_mean_spectrum/"
+          "_MD5SUM.txt");
+}
+
 TEST_CASE("A file of xp_sampled_mean_spectrum gives VizieR's spectrum", "[catalogue]") {
     const std::string text = read_data("gaia_bulk_spectra.csv");
     const auto spectra = read_spectra(text);

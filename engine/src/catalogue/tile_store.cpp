@@ -60,6 +60,7 @@
 
 #include "catalogue/tile_store.h"
 
+#include "catalogue/gaia_release.h"
 #include "catalogue/healpix.h"
 #include "frames/acquisition.h"
 
@@ -83,7 +84,6 @@ constexpr std::size_t tile_header_size = 64;
 constexpr std::size_t tile_record_size = 52;
 constexpr std::size_t spectra_header_size = 32;
 constexpr std::size_t spectra_record_size = 8 + 2 * 4 * SampledSpectrum::samples;
-constexpr std::uint32_t gaia_dr3 = 1;
 constexpr std::string_view tile_magic = "SBSTARS1";
 constexpr std::string_view spectra_magic = "SBSPECT1";
 
@@ -221,8 +221,8 @@ std::optional<TileSummary> parse_summary(const Bytes& data, std::int64_t index) 
     summary.fetched = reader.i64();
     const std::uint32_t catalogue = reader.u32();
     const std::uint32_t origin = reader.u32();
-    if (summary.index != index || epoch != gaia_dr3_epoch || catalogue != gaia_dr3 ||
-        !std::isfinite(summary.complete_through)) {
+    if (summary.index != index || epoch != gaia_sources.epoch ||
+        catalogue != gaia_sources.tile_code || !std::isfinite(summary.complete_through)) {
         return std::nullopt;
     }
     summary.origin = origin <= static_cast<std::uint32_t>(DataOrigin::gaia_bulk)
@@ -288,8 +288,8 @@ void TileStore::write_marker() const {
         return;
     }
     const std::string text = "Starbench star catalogue\nformat " +
-                             std::to_string(catalogue_format_version) +
-                             "\ncatalogue Gaia DR3\ntiles HEALPix nested order 6\n";
+                             std::to_string(catalogue_format_version) + "\ncatalogue " +
+                             std::string(gaia_sources.name) + "\ntiles HEALPix nested order 6\n";
     write_file(marker, Bytes(text.begin(), text.end()));
 }
 
@@ -361,9 +361,9 @@ void TileStore::write_tile(const StoredTile& tile) const {
     writer.i64(tile.index);
     writer.u64(sources.size());
     writer.f64(tile.complete_through);
-    writer.f64(gaia_dr3_epoch);
+    writer.f64(gaia_sources.epoch);
     writer.i64(tile.fetched != 0 ? tile.fetched : seconds_now());
-    writer.u32(gaia_dr3);
+    writer.u32(gaia_sources.tile_code);
     writer.u32(static_cast<std::uint32_t>(tile.origin));
     for (const CatalogueSource& source : sources) {
         writer.i64(source.source_id);

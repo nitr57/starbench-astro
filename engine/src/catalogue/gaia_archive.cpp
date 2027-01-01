@@ -4,6 +4,7 @@
 
 #include "catalogue/csv.h"
 #include "catalogue/fits_table.h"
+#include "catalogue/gaia_release.h"
 #include "io/header_text.h"
 #include "text/number_text.h"
 
@@ -38,7 +39,7 @@ constexpr std::array<std::string_view, 10> source_columns{"source_id",
                                                           "phot_g_mean_mag",
                                                           "phot_bp_mean_mag",
                                                           "phot_rp_mean_mag",
-                                                          "has_xp_sampled"};
+                                                          gaia_sources.spectrum_column};
 
 /// What an error page of the archive says went wrong: the text between "Message:" and the
 /// request it repeats, without the page's markup and cut to a line's length; empty if the page
@@ -265,8 +266,9 @@ std::vector<CatalogueSource> csv_sources(const HttpResponse& response) {
         if (flag == "true" || flag == "t" || flag == "1") {
             source.has_spectrum = true;
         } else if (!(flag == "false" || flag == "f" || flag == "0" || flag.empty())) {
-            malformed(what, "the value '" + std::string(field(9)) +
-                                "' of has_xp_sampled is not true or false");
+            malformed(what, "the value '" + std::string(field(9)) + "' of " +
+                                std::string(gaia_sources.spectrum_column) +
+                                " is not true or false");
         }
         add_source(sources, source, what);
     }
@@ -339,8 +341,8 @@ std::string tile_query(const std::vector<SourceRange>& ranges, double limit, std
     if (ranges.size() > 1) {
         where = "(" + where + ")";
     }
-    return "SELECT TOP " + std::to_string(rows) + " " + columns +
-           " FROM gaiadr3.gaia_source WHERE " + where +
+    return "SELECT TOP " + std::to_string(rows) + " " + columns + " FROM " +
+           std::string(gaia_sources.archive_table) + " WHERE " + where +
            " AND phot_g_mean_mag <= " + shortest_real_text(limit) +
            " ORDER BY phot_g_mean_mag ASC, source_id ASC";
 }
@@ -362,8 +364,8 @@ HttpRequest spectrum_request(const std::vector<std::int64_t>& source_ids) {
     }
     HttpRequest request;
     request.url = std::string(gaia_datalink_url);
-    request.body = "RETRIEVAL_TYPE=XP_SAMPLED&ID=" + form_encode(ids) +
-                   "&RELEASE=" + form_encode("Gaia DR3") +
+    request.body = "RETRIEVAL_TYPE=" + std::string(gaia_spectra.retrieval_type) +
+                   "&ID=" + form_encode(ids) + "&RELEASE=" + form_encode(gaia_spectra.name) +
                    "&FORMAT=CSV&DATA_STRUCTURE=DATAMODEL_GAIA";
     return request;
 }

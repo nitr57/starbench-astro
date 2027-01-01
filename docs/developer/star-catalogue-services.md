@@ -482,6 +482,37 @@ otherwise its host is also written to `bulk_host`. `host` is the first of `hosts
 question to the user from the notice (`app/src/catalogue_settings.cpp`). `fetch_survey_cutout` makes a notice
 of its own, with the hosts of `survey_cutout_hosts` and the name of the survey.
 
+**Another release of Gaia.** The names and numbers by which the services and the stored files tell a release
+from another stand in `engine/src/catalogue/gaia_release.h`, for the sources in `gaia_sources` and for the
+spectra in `gaia_spectra`. Changing them is not enough. These belong to the release too:
+
+| What | Where |
+|---|---|
+| Columns, units and form of the files for bulk download, their number and sizes | `gaia_bulk.cpp`, `star_catalogue.cpp` |
+| The grid of the sampled spectra | `SampledSpectrum`, the `.spectra` files, `SPECTRUM_WAVELENGTHS` in Python |
+| The number of stars by magnitude | `sky_density.h` |
+| The zero points of G, BP and RP, and the flux excess of a star without trouble | `star_colour.h`, `star_colour.cpp` |
+| Names that carry the release or its epoch | `gaia_dr3_epoch`, `flux_catalogue_name`, `ra_2016` and `dec_2016` in Python, `has_xp_sampled` in the CSV of the command line |
+| The texts of the program, the acknowledgement and the citations | [Licensing](../licensing.md), the README |
+
+Gaia DR4, of 2 December 2026, differs in more than names:
+
+- **No sampled spectra.** It [publishes mean spectra as coefficients only](https://arxiv.org/abs/2612.06191).
+  Starbench would have to compute the sampled ones, or keep those of DR3.
+- **Other source identifiers.** They are independent of those of DR3, and the table `dr3_neighbourhood` links
+  the two. Spectra of DR3 cannot be found by the identifiers of DR4.
+- **The epoch** is [J2017.5](https://www.cosmos.esa.int/web/gaia/dr4).
+- **`gaia_source` is a selection** of the sources, by the quality of their astrometry and by their photometry.
+  The number of stars by magnitude changes with it.
+- **The files for bulk download** are [Parquet](https://arxiv.org/abs/2612.02808), not CSV.
+- Not known yet: whether `gaia_source` has a column like `has_xp_sampled`, the tables at VizieR, and the zero
+  points for `star_colour.h`.
+
+A folder with the stars of another release needs `format 2` in its marker and a place of its own beside the
+folder of DR3. Versions of Starbench that know format 1 only refuse such a folder. They would not notice another
+release in format 1: they read the format of the marker but not its line `catalogue`, and would replace the
+tiles by those of DR3.
+
 **A survey.** Add an entry to `sky_surveys` in `engine/src/catalogue/sky_survey.cpp`.
 Another HiPS survey is another entry of `sky_surveys()`: its HiPS, unit, resolutions, band and
 credits.

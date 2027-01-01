@@ -546,6 +546,25 @@ TEST_CASE("The catalogue format keeps tiles and spectra exactly", "[catalogue]")
     CHECK(store.spectrum_count(463) == 2);
     CHECK(std::filesystem::file_size(store.spectra_path(463)) == 32 + 2 * 2752);
 
+    // The release the folder and its tiles say they are of, byte for byte: files written before
+    // must stay readable. Bytes 40 to 47 are 2016.0, 56 to 59 the number of the release, and the
+    // origin follows.
+    CHECK(starbench::test::read_file(folder / "starbench-catalogue.txt") ==
+          "Starbench star catalogue\nformat 1\ncatalogue Gaia DR3\ntiles HEALPix nested order 6\n");
+    const std::string bytes = starbench::test::read_file(store.tile_path(463));
+    CHECK(bytes.substr(40, 8) == std::string("\0\0\0\0\0\x80\x9f\x40", 8));
+    CHECK(bytes.substr(56, 4) == std::string("\x01\0\0\0", 4));
+    // A tile of another release or epoch counts as missing.
+    for (const std::size_t at : {std::size_t{46}, std::size_t{56}}) {
+        std::string other_release = bytes;
+        other_release[at] = static_cast<char>(other_release[at] + 1);
+        starbench::test::write_file(store.tile_path(463), other_release);
+        CHECK_FALSE(store.read_summary(463));
+        CHECK_FALSE(store.read_tile(463));
+    }
+    starbench::test::write_file(store.tile_path(463), bytes);
+    CHECK(store.read_tile(463));
+
     // A damaged file counts as missing.
     std::filesystem::resize_file(store.tile_path(463), 64 + 52 + 10);
     CHECK_FALSE(store.read_tile(463));
