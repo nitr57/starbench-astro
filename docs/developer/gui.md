@@ -796,7 +796,8 @@ which may ask before going online).
 
 ## Tool panel and process list
 
-Files: `app/src/tool_panel.{h,cpp}`, `app/src/process_catalogue.{h,cpp}`.
+Files: `app/src/tool_panel.{h,cpp}`, `app/src/tool_panel_settings.{h,cpp}`,
+`app/src/process_catalogue.{h,cpp}`.
 
 `app/src/process_catalogue.cpp` holds the table of groups. The tool panel, the Process menu and the
 search all read it through `catalogue_groups`. A process that no group names appears under Other,
@@ -809,11 +810,15 @@ MCP server do not contain it. No command has the identifier of a process, which 
 `on_image` says that its row can be dropped on an image, and `search_words` gives further words to
 find it by.
 
-`FavouriteProcesses` and `RecentProcesses` keep identifiers in the settings. An identifier that
-this version does not know is skipped. A row of a process, or of a command whose settings an icon
-can keep, becomes a process icon with default settings when it is dropped on the workspace. A
-process dropped on an image window opens its process window pinned to that image. One without
-parameters is applied to the image at once (`applies_at_once`).
+`FavouriteProcesses`, `RecentProcesses` and `HiddenProcesses` keep identifiers in the settings. An
+identifier that this version does not know is skipped. `HiddenProcesses` keeps what the user hid
+from the tool panel on the page `ToolPanelSettings` of the settings, not what is shown, so a new
+process shows. Only the panel without a search leaves the hidden entries out.
+
+A row of a process, or of a command whose settings an icon can keep, becomes a process icon with
+default settings when it is dropped on the workspace. A process dropped on an image window opens
+its process window pinned to that image. One without parameters is applied to the image at once
+(`applies_at_once`).
 
 ## Layers panel and history panel
 

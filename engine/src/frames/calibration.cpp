@@ -66,6 +66,7 @@
 #include "frames/calibration_vector.h"
 #include "frames/frame_memory.h"
 #include "frames/frame_set.h"
+#include "frames/master_row_order.h"
 #include "multiscale/noise_estimate.h"
 #include "multiscale/plane_filters.h"
 #include "process/first_failure.h"
@@ -599,6 +600,23 @@ double data_number_factor(const Image& image, const ImageFileInfo* file,
     // The rule of opening a file (starbench/data_numbers.h).
     const Counts counts = count_samples(image.samples(), 0.0, 1.0, context);
     return data_numbers_by_count(counts.finite, counts.above) ? 1.0 / data_number_full_scale : 1.0;
+}
+
+/// data_number_factor for a master of bias or dark current. Without its bias a dark in data numbers
+/// lies around 0, so its median does not show the unit; its hot pixels and its noise do. A sample
+/// of 0 to 1 cannot lie above 1 whatever was subtracted from it, so some samples well above that
+/// are enough here: more than one finite sample in dark_level_share above dark_level_limit.
+double dark_level_factor(const Image& image, const ImageFileInfo* file,
+                         const ExecutionContext& context) {
+    const double factor = data_number_factor(image, file, context);
+    if (factor != 1.0 || (file != nullptr && file->sample_format != SampleFormat::float32 &&
+                          file->sample_format != SampleFormat::float64)) {
+        return factor;
+    }
+    constexpr double dark_level_limit = 2.0;
+    constexpr std::uint64_t dark_level_share = 10000;
+    const Counts counts = count_samples(image.samples(), 0.0, dark_level_limit, context);
+    return counts.above * dark_level_share > counts.finite ? 1.0 / data_number_full_scale : 1.0;
 }
 
 /// What a light needs checked before it is calibrated, found in one pass.
@@ -1332,8 +1350,9 @@ CalibrationMasters::CalibrationMasters(CalibrationOptions options, const Executi
         check_series_defects(series_options(options_));
     }
     if (options_.cosmetic_correction) {
-        auto& sources = options_.cosmetic_correction->io.images;
-        sources.insert(options_.io.images.begin(), options_.io.images.end());
+        auto& sources = options_.cosmetic_correction->io;
+        sources.images.insert(options_.io.images.begin(), options_.io.images.end());
+        sources.row_orders.insert(options_.io.row_orders.begin(), options_.io.row_orders.end());
         check_cosmetic_sources(*options_.cosmetic_correction);
     }
 
@@ -1358,7 +1377,10 @@ CalibrationMasters::CalibrationMasters(CalibrationOptions options, const Executi
         const std::string name = std::string("the ") + kind + " " + detail::path_text(*path);
         std::vector<std::string> notes;
         if (options_.detect_data_numbers) {
-            const double factor = data_number_factor(image, &info, quiet);
+            // A flat has a level of its own; its median shows the unit.
+            const double factor = std::string_view(kind) == "master flat"
+                                      ? data_number_factor(image, &info, quiet)
+                                      : dark_level_factor(image, &info, quiet);
             check_range(image, factor, name, quiet);
             if (factor != 1.0) {
                 multiply(image, factor);
@@ -1366,6 +1388,10 @@ CalibrationMasters::CalibrationMasters(CalibrationOptions options, const Executi
                                     detail::number_text(factor));
                 notes.push_back("in data numbers, multiplied by " + detail::number_text(factor));
             }
+        }
+        if (const auto order = options_.io.row_orders.find(*path);
+            order != options_.io.row_orders.end() && order->second == RowOrder::bottom_up) {
+            notes.emplace_back("rows read from the bottom up");
         }
         const PedestalReading reading = input_pedestal_of(image.metadata(), options_);
         if (reading.samples != 0.0) {
@@ -3023,6 +3049,81 @@ std::string sample_format_text(SampleFormat format) {
     }
 }
 
+/// Settles in which order the rows of the masters are read whose files do not record it (FITS files
+/// without ROWORDER, as some programs write them), in options.io.row_orders, and says so in
+/// warnings where it is not from the top. A master the wrong way up subtracts its hot pixels and
+/// divides by its dust shadows at mirrored places. The hot pixels of the dark decide, looked up in
+/// the first light that can be read (row_order_by_hot_pixels); the other masters without a record
+/// follow it, as they are most likely of the same program. Where they do not tell, the masters are
+/// taken to be stored as the lights are: a program that does not know the keyword combines the
+/// rows as they come. lights are those that will be calibrated.
+void settle_row_orders(CalibrationOptions& options, std::span<const std::filesystem::path> lights,
+                       std::vector<std::string>& warnings, const ExecutionContext& context) {
+    std::vector<std::filesystem::path> unrecorded;
+    const auto look_at = [&](const std::optional<std::filesystem::path>& path) {
+        if (!path || options.io.row_orders.contains(*path) ||
+            std::find(unrecorded.begin(), unrecorded.end(), *path) != unrecorded.end()) {
+            return false;
+        }
+        try {
+            if (options.io.inspect(*path).row_order) {
+                return false;
+            }
+        } catch (const ImageIoError&) {
+            return false; // Loading the master says what is wrong with it.
+        }
+        unrecorded.push_back(*path);
+        return true;
+    };
+    const bool dark_unrecorded = look_at(options.master_dark);
+    for (const auto* master : {&options.master_bias, &options.master_flat,
+                               &options.master_flat_dark, &options.defect_map}) {
+        look_at(*master);
+    }
+    if (options.cosmetic_correction) {
+        look_at(options.cosmetic_correction->master_dark);
+        look_at(options.cosmetic_correction->defect_map);
+    }
+    if (unrecorded.empty()) {
+        return;
+    }
+    const ExecutionContext quiet = detail::reading_context(context);
+    std::optional<Image> dark;
+    if (dark_unrecorded) {
+        try {
+            dark = options.io.load(*options.master_dark, quiet);
+        } catch (const ImageIoError&) {
+            return; // Loading the masters says what is wrong with it.
+        }
+    }
+    for (const std::filesystem::path& light : lights) {
+        std::optional<RowOrder> stored;
+        std::optional<RowOrder> measured;
+        try {
+            stored = options.io.inspect(light).row_order;
+            if (dark) {
+                Image frame;
+                measured = detail::row_order_by_hot_pixels(
+                    *dark, options.io.read(light, frame, quiet), quiet);
+            }
+        } catch (const ImageIoError&) {
+            continue; // Reported with its frame.
+        }
+        const RowOrder order = measured.value_or(stored.value_or(RowOrder::top_down));
+        for (const std::filesystem::path& path : unrecorded) {
+            options.io.row_orders[path] = order;
+            if (order == RowOrder::bottom_up) {
+                warnings.push_back(
+                    "the rows of " + detail::path_text(path) + " are read from the bottom up" +
+                    (measured ? ", as the hot pixels of the master dark lie in the lights"
+                              : ", as those of the lights are stored") +
+                    ": the file does not record their order (ROWORDER)");
+            }
+        }
+        return;
+    }
+}
+
 } // namespace
 
 std::size_t calibration_memory_budget(std::size_t physical_memory) noexcept {
@@ -3104,10 +3205,22 @@ calibrate_frames(std::span<const std::filesystem::path> lights, const Calibratio
     if (context.cancel_requested()) {
         throw ProcessCancelled();
     }
-    CalibrationMasters masters(options, context);
+    CalibrationOptions prepared = options;
+    std::vector<std::filesystem::path> to_calibrate;
+    for (std::size_t i = 0; i < lights.size(); ++i) {
+        // A light whose result is kept is not opened.
+        std::error_code ignored;
+        if (!io.write_files || output.existing == ExistingResults::replace ||
+            !std::filesystem::exists(report.frames[i].output, ignored)) {
+            to_calibrate.push_back(lights[i]);
+        }
+    }
+    settle_row_orders(prepared, to_calibrate, report.warnings, context);
+    CalibrationMasters masters(std::move(prepared), context);
     report.flat_normalisation = masters.flat_normalisation();
     report.flat_means = masters.flat_means();
-    report.warnings = masters.warnings();
+    report.warnings.insert(report.warnings.end(), masters.warnings().begin(),
+                           masters.warnings().end());
     report.cosmetic_sources = masters.cosmetic_sources();
     report.dark_includes_bias = masters.dark_includes_bias();
     report.dark_bias_evidence = masters.dark_bias_evidence();
@@ -3515,6 +3628,11 @@ namespace {
 
 // The forms of calibration_message_forms, in the order of the code that writes them.
 constexpr auto message_forms = std::to_array<std::string_view>({
+    // The masters before they are loaded.
+    "the rows of {1} are read from the bottom up, as the hot pixels of the master dark lie in the "
+    "lights: the file does not record their order (ROWORDER)",
+    "the rows of {1} are read from the bottom up, as those of the lights are stored: the file does "
+    "not record their order (ROWORDER)",
     // The masters as they are loaded.
     "the master bias {1}: {2} of {3} samples ({4} %) are infinite or lie far outside the bounds "
     "of the file ({5} to {6}), and the samples range from {7} to {8}; the file may be damaged and "

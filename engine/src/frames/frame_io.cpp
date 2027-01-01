@@ -18,6 +18,15 @@ const Image& pixels(const FrameImage& frame) {
     return *frame.pixels;
 }
 
+LoadOptions options_for(const std::map<std::filesystem::path, RowOrder>& row_orders,
+                        const std::filesystem::path& key) {
+    LoadOptions options;
+    if (const auto it = row_orders.find(key); it != row_orders.end()) {
+        options.default_row_order = it->second;
+    }
+    return options;
+}
+
 class MemoryRows final : public detail::RowAccess {
   public:
     explicit MemoryRows(std::shared_ptr<const Image> image) : image_(std::move(image)) {}
@@ -49,7 +58,11 @@ void FrameIO::check_destination() const {
 ImageFileInfo FrameIO::inspect(const std::filesystem::path& key) const {
     const auto it = images.find(key);
     if (it == images.end()) {
-        return inspect_image(key);
+        ImageFileInfo info = inspect_image(key);
+        if (const auto order = row_orders.find(key); !info.row_order && order != row_orders.end()) {
+            info.row_order = order->second;
+        }
+        return info;
     }
     const auto& image = pixels(it->second);
     ImageFileInfo info{};
@@ -67,7 +80,7 @@ Image FrameIO::load(const std::filesystem::path& key, const ExecutionContext& co
     }
     const auto it = images.find(key);
     if (it == images.end()) {
-        return load_image(key, {}, context);
+        return load_image(key, options_for(row_orders, key), context);
     }
     Image image = pixels(it->second);
     image.metadata() = it->second.metadata;
@@ -82,7 +95,7 @@ const Image& FrameIO::read(const std::filesystem::path& key, Image& storage,
     if (const auto it = images.find(key); it != images.end()) {
         return pixels(it->second);
     }
-    storage = load_image(key, {}, context);
+    storage = load_image(key, options_for(row_orders, key), context);
     return storage;
 }
 
@@ -90,7 +103,7 @@ ImageRowReader FrameIO::rows(const std::filesystem::path& key) const {
     if (const auto it = images.find(key); it != images.end()) {
         return ImageRowReader(key, inspect(key), std::make_unique<MemoryRows>(it->second.pixels));
     }
-    return ImageRowReader(key);
+    return ImageRowReader(key, options_for(row_orders, key));
 }
 
 } // namespace starbench

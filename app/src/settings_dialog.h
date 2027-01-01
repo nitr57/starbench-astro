@@ -2,8 +2,9 @@
 
 // The dialog of Edit › Settings: the history folder, the memory budget and the disk budget of
 // the history, and below them the memory budget of the layer composites of all open images
-// (render_cache_budget.h), each with one sentence that says what it does, and the accent colour
-// of the look on a tab of its own (appearance_panel.h).
+// (render_cache_budget.h), each with one sentence that says what it does, and on tabs of their
+// own what the tool panel lists (tool_panel_settings.h) and the accent colour of the look
+// (appearance_panel.h).
 
 #pragma once
 

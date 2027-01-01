@@ -703,6 +703,45 @@ TEST_CASE("Inputs in data numbers are taken back to 0 to 1", "[calibration]") {
         static_cast<void>(masters.calibrate(image, "light"));
         CHECK(largest_difference(image, reference) < 1e-4); // whole data numbers
     }
+    SECTION("a master dark in data numbers without its bias, which lies around 0") {
+        // The dark current less its own typical level: more than half of the samples are at or
+        // below 0 in either unit, and only the hot pixels lie above 1 data number.
+        const Image bias = starbench::load_image(paths.bias);
+        Image current = starbench::load_image(paths.dark);
+        std::uint64_t above = 0;
+        for (std::size_t i = 0; i < current.sample_count(); ++i) {
+            current.samples()[i] -= bias.samples()[i] + static_cast<float>(2e-5 * 120.0);
+            above += current.samples()[i] > 1.0F / 65535.0F ? 1U : 0U;
+        }
+        REQUIRE(above > 0);
+        REQUIRE(2 * above < current.sample_count());
+        options.dark_includes_bias = false;
+        options.master_dark = starbench::test::save_frame(current, directory / "current.fits");
+        const CalibrationMasters plain(options);
+        CHECK_FALSE(any_contains(plain.warnings(), "in data numbers"));
+        Image expected = light;
+        static_cast<void>(plain.calibrate(expected, "light"));
+
+        options.master_dark =
+            starbench::test::save_frame(scaled(current, 65535.0), directory / "current_dn.fits");
+        const CalibrationMasters masters(options);
+        CHECK(any_contains(masters.warnings(), "current_dn.fits was in data numbers"));
+        CHECK_FALSE(any_contains(masters.warnings(), "seems to contain the bias"));
+        Image image = light;
+        static_cast<void>(masters.calibrate(image, "light"));
+        CHECK(largest_difference(image, expected) < 2e-6);
+
+        options.detect_data_numbers = false;
+        CHECK_FALSE(any_contains(CalibrationMasters(options).warnings(), "in data numbers"));
+    }
+    SECTION("a master dark of 0 to 1 whose hot pixels are clipped is not in data numbers") {
+        Image dark = starbench::load_image(paths.dark);
+        for (std::size_t i = 0; i < dark.sample_count(); i += 97) {
+            dark.samples()[i] = 1.0F;
+        }
+        options.master_dark = starbench::test::save_frame(dark, directory / "clipped.fits");
+        CHECK_FALSE(any_contains(CalibrationMasters(options).warnings(), "in data numbers"));
+    }
     SECTION("a light in data numbers") {
         Image image = scaled(light, 65535.0);
         const auto report = CalibrationMasters(options).calibrate(image, "light");

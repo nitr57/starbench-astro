@@ -14,6 +14,9 @@ Help › What's New.
 - Duo Narrowband Calibration in the Colour group balances linear OSC images of H-alpha and O III
   using the sensor and filter curves, optionally with Gaia photometry. Keep a physical reference
   or balance the red and cyan contrasts of the nebula while retaining all three RGB channels.
+- Edit › Settings › Tool Panel chooses which processes the tool panel at the left lists. Remove
+  the tick of a process, or of a whole group, to hide it there. The search of the panel and the
+  menus still have it.
 
 ### Changed
 
@@ -22,6 +25,18 @@ Help › What's New.
   with Preview off, as before, use the switch in Edit › Settings › Workspace.
 - In Curves, the diagonal on which nothing changes is a yellow dashed line instead of a grey one.
 - On the empty workspace, the images under Recently opened are listed in larger type.
+
+### Fixed
+
+- Calibration no longer applies a master upside down when its FITS file does not say in which order
+  its rows are stored. Such masters left the hot pixels in the lights and added mirrored ones,
+  without a warning. The hot pixels of the master dark now show which way up it lies, and a warning
+  names every master that is turned.
+- Calibration recognises a master dark free of its bias whose samples are counts up to 65535. Its
+  median lies near 0, so it was taken for samples from 0 to 1 and ruined the calibrated lights.
+- The blinking lights of an aircraft and the pieces of a bright trail no longer count as stars in
+  the PSF signal weight. They could give one frame several times the weight of the others. Frames
+  calibrated before keep the values in their headers; calibrate them again to renew them.
 
 ## [0.2.8] - 2026-12-28
 

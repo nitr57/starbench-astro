@@ -2732,6 +2732,14 @@
 <context>
     <name>starbench::app::CalibrationMessages</name>
     <message>
+        <source>Turned upside down: {1} does not record the order of its rows (ROWORDER). The hot pixels of the master dark lie in the lights that way.</source>
+        <translation>Auf den Kopf gestellt: {1} nennt die Reihenfolge seiner Zeilen nicht (ROWORDER). So liegen die heißen Pixel des Master-Darks in den Lights.</translation>
+    </message>
+    <message>
+        <source>Turned upside down: {1} does not record the order of its rows (ROWORDER). The lights are stored from the bottom up.</source>
+        <translation>Auf den Kopf gestellt: {1} nennt die Reihenfolge seiner Zeilen nicht (ROWORDER). Die Lights sind von unten nach oben gespeichert.</translation>
+    </message>
+    <message>
         <source>May be damaged: the master bias {1}; {2} of {3} samples ({4} %) are infinite or lie far outside its bounds ({5} to {6}), the samples range from {7} to {8}. Write the file again.</source>
         <translation>Womöglich beschädigt: das Master-Bias {1}; {2} von {3} Werten ({4} %) sind unendlich oder liegen weit außerhalb seiner Grenzen ({5} bis {6}), die Werte reichen von {7} bis {8}. Die Datei sollte neu geschrieben werden.</translation>
     </message>
@@ -24776,6 +24784,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <source>The image then shows at once what the process would do; nothing changes until Apply. An image has one preview at a time, so the window opened last takes it over. Crop opens without it, since its frame is dragged on the image itself, and so do your scripts and a step opened from the history, whose effect the image shows already. Switched off, every window waits for its Preview switch.</source>
         <translation>Das Bild zeigt dann sofort, was der Prozess bewirken würde; bis zum Anwenden ändert sich nichts. Ein Bild hat immer nur eine Vorschau, daher übernimmt sie das zuletzt geöffnete Fenster. Zuschneiden öffnet sich ohne Vorschau, weil sein Rahmen auf dem Bild selbst gezogen wird, ebenso Ihre Skripte und ein aus dem Protokoll geöffneter Schritt, dessen Wirkung das Bild schon zeigt. Ausgeschaltet bleibt die Vorschau jedes Fensters aus, bis Sie sie einschalten.</translation>
     </message>
+    <message>
+        <source>Tool Panel</source>
+        <translation>Werkzeugbereich</translation>
+    </message>
 </context>
 <context>
     <name>starbench::app::ShapeTool</name>
@@ -26810,8 +26822,12 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Suche leeren</translation>
     </message>
     <message>
-        <source>Clears the search, so that every process is listed again (Esc).</source>
-        <translation>Leert die Suche, sodass wieder jeder Prozess aufgelistet wird (Esc).</translation>
+        <source>Clears the search and lists the groups again (Esc).</source>
+        <translation>Leert die Suche und listet wieder die Gruppen auf (Esc).</translation>
+    </message>
+    <message>
+        <source>All processes are hidden. Edit › Settings › Tool Panel lists them again.</source>
+        <translation>Alle Prozesse sind ausgeblendet. Bearbeiten › Einstellungen › Werkzeugbereich zeigt sie wieder.</translation>
     </message>
     <message>
         <source>Searches for the name that is one typing mistake away.</source>
@@ -26916,6 +26932,25 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>External Tools</source>
         <translation>Externe Programme</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::ToolPanelSettings</name>
+    <message>
+        <source>The tool panel lists the processes with a tick, also under Favourites and Recently used. The others stay within reach through its search and the menus.</source>
+        <translation>Der Werkzeugbereich listet die Prozesse mit Häkchen auf, auch unter Favoriten und Zuletzt verwendet. Die übrigen bleiben über seine Suche und die Menüs erreichbar.</translation>
+    </message>
+    <message>
+        <source>The box shows or hides the whole group.</source>
+        <translation>Das Kästchen blendet die ganze Gruppe ein oder aus.</translation>
+    </message>
+    <message>
+        <source>Show All</source>
+        <translation>Alle anzeigen</translation>
+    </message>
+    <message>
+        <source>Ticks every process, so that the tool panel lists them all again.</source>
+        <translation>Setzt bei jedem Prozess das Häkchen, sodass der Werkzeugbereich wieder alle auflistet.</translation>
     </message>
 </context>
 <context>

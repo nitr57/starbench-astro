@@ -127,6 +127,7 @@ add_executable(starbench_tests
     line_profile_test.cpp
     local_normalisation_test.cpp
     mask_image_test.cpp
+    master_row_order_test.cpp
     median_transform_test.cpp
     median_wavelet_test.cpp
     memory_allocator_test.cpp
@@ -163,6 +164,7 @@ add_executable(starbench_tests
     sha256_test.cpp
     sky_mosaic_test.cpp
     sky_survey_test.cpp
+    source_rows_test.cpp
     spectral_calibration_test.cpp
     spectral_curve_collection_test.cpp
     spectral_curves_test.cpp

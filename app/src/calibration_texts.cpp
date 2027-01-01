@@ -28,6 +28,17 @@ struct Form {
 };
 
 constexpr auto forms = std::to_array<Form>({
+    // The masters before they are loaded.
+    {"the rows of {1} are read from the bottom up, as the hot pixels of the master dark lie in the "
+     "lights: the file does not record their order (ROWORDER)",
+     QT_TRANSLATE_NOOP("starbench::app::CalibrationMessages",
+                       "Turned upside down: {1} does not record the order of its rows (ROWORDER). "
+                       "The hot pixels of the master dark lie in the lights that way.")},
+    {"the rows of {1} are read from the bottom up, as those of the lights are stored: the file "
+     "does not record their order (ROWORDER)",
+     QT_TRANSLATE_NOOP("starbench::app::CalibrationMessages",
+                       "Turned upside down: {1} does not record the order of its rows (ROWORDER). "
+                       "The lights are stored from the bottom up.")},
     // The masters as they are loaded.
     {"the master bias {1}: {2} of {3} samples ({4} %) are infinite or lie far outside the bounds "
      "of the file ({5} to {6}), and the samples range from {7} to {8}; the file may be damaged and "
