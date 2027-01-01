@@ -15,6 +15,10 @@ Help › What's New.
   using the sensor and filter curves, optionally with Gaia photometry. Keep a physical reference
   or balance the red and cyan contrasts of the nebula while retaining all three RGB channels.
 
+### Changed
+
+- In Curves, the diagonal on which nothing changes is a yellow dashed line instead of a grey one.
+
 ## [0.2.8] - 2026-12-28
 
 ### Changed

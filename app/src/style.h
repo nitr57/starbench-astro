@@ -83,6 +83,8 @@ struct ThemeTones {
     QRgb knob_rim;
     QRgb knob_rim_hover;
     QRgb knob_rim_disabled;
+    /// The line of no change in a plot, a yellow (guide_colour), at 3:1 or more on the fields.
+    QRgb guide;
     /// The red, green and blue of channels in plots, at 3:1 or more on the fields they are drawn
     /// on.
     std::array<QRgb, 3> channels;
@@ -277,6 +279,11 @@ void set_accent_scheme(AccentScheme scheme);
 /// Text colour of problems and failures. Problems are also marked by words, never by colour
 /// alone.
 [[nodiscard]] QColor problem_colour();
+
+/// The line of no change in the plot of a curve, where output equals input: a yellow, so that it
+/// is told from the grey grid, from the curve in the text colour and from the red, green and blue
+/// of the channels. At least 3:1 against the fields the plots are drawn on.
+[[nodiscard]] QColor guide_colour();
 
 /// The fill of selected rows: the tint of the scheme over the given surface, opaque, a little
 /// stronger under the pointer. Text on it in selected_text_colour() keeps at least 4.5:1.

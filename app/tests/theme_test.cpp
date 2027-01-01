@@ -191,6 +191,7 @@ std::vector<std::pair<const char*, std::function<QColor()>>> named_colours() {
         {"slider knob under the pointer", [] { return slider_knob_colour(true, true); }},
         {"slider knob disabled", [] { return slider_knob_colour(false, false); }},
         {"slider knob rim", [] { return slider_knob_rim_colour(true, false); }},
+        {"line of no change", guide_colour},
         {"red", [] { return channel_colour(0); }},
         {"green", [] { return channel_colour(1); }},
         {"blue", [] { return channel_colour(2); }},
@@ -490,7 +491,8 @@ TEST_CASE("themes: every named colour has a value in both themes, the workspace 
                               g.muted_text,
                               g.disabled_text,
                               g.disabled_selected_text,
-                              g.problem};
+                              g.problem,
+                              g.guide};
         for (const AccentScheme scheme : both_schemes) {
             const AccentTones& a = accent_tones(scheme, chosen);
             for (const QRgb tone : {a.accent, a.hover, a.pressed, a.focus, a.muted,
@@ -603,6 +605,7 @@ TEST_CASE("themes: contrast in both themes and both accent schemes", "[app][styl
                 INFO("surface " << describe(surface));
                 CHECK(contrast_ratio(muted_text_colour(), surface) >= 4.5);
                 CHECK(contrast_ratio(problem_colour(), surface) >= 4.5);
+                CHECK(contrast_ratio(guide_colour(), surface) >= 3.0);
                 CHECK(contrast_ratio(channel_colour(0), surface) >= 3.0);
                 CHECK(contrast_ratio(channel_colour(1), surface) >= 3.0);
                 CHECK(contrast_ratio(channel_colour(2), surface) >= 3.0);

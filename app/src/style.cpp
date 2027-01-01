@@ -64,6 +64,7 @@ constexpr QRgb muted_grey = 0x8e8e8e;
 constexpr QRgb disabled_grey = 0x7c7c7c;
 constexpr QRgb disabled_selected_grey = 0x8c8c8c;
 constexpr QRgb problem_orange = 0xff9e80;
+constexpr QRgb guide_yellow = 0xd9b830;
 
 constexpr ThemeTones dark_tones{
     .workspace = workspace_grey,
@@ -96,6 +97,7 @@ constexpr ThemeTones dark_tones{
     .knob_rim = divider_grey,
     .knob_rim_hover = divider_grey,
     .knob_rim_disabled = divider_grey,
+    .guide = guide_yellow,
     .channels = {0xe85050, 0x3caf55, 0x5a87fa},
     .palette_light = separator_grey,
     .palette_shadow = 0x000000,
@@ -147,6 +149,7 @@ constexpr ThemeTones light_tones{
     .knob_rim = 0x6b6b6b,
     .knob_rim_hover = 0x1a1a1a,
     .knob_rim_disabled = 0xb4b4b4,
+    .guide = 0x8a6a00,
     .channels = {0xc62828, 0x2e7d32, 0x1e5fd6},
     .palette_light = 0xffffff,
     .palette_shadow = 0x6b6b6b,
@@ -655,6 +658,7 @@ QColor disabled_text_colour() { return QColor(greys().disabled_text); }
 QColor disabled_selected_text_colour() { return QColor(greys().disabled_selected_text); }
 QColor workspace_text_colour() { return QColor(greys().workspace_text); }
 QColor problem_colour() { return QColor(greys().problem); }
+QColor guide_colour() { return QColor(greys().guide); }
 
 const AccentTones& accent_tones(AccentScheme scheme) { return accent_tones(scheme, theme_in_use); }
 
