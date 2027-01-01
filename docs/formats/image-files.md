@@ -139,8 +139,8 @@ data. The keywords come from the header of this image alone.
 - Two axes, or three with the channels as the third. Further axes of length 1 are ignored.
 - `ROWORDER` with `BOTTOM-UP` [S2] turns the rows round, and the astrometric solution with them. A solution
   that cannot be read is then removed. Without `ROWORDER`, or with another value, the first row of the
-  file is the top row. Calibration finds the order of such a master itself; see
-  [Calibration](../procedures/calibration.md#inputs).
+  file is the top row. Calibration, the combination of masters and Cosmetic Correction find the order
+  of such a master themselves; see [Calibration](../procedures/calibration.md#inputs).
 
 **What is refused.**
 

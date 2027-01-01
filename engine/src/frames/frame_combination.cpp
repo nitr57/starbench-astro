@@ -22,6 +22,7 @@
 #include "frames/integration_frames.h"
 #include "frames/large_scale_area.h"
 #include "frames/master_overscan.h"
+#include "frames/master_row_order.h"
 #include "frames/pixel_rejection.h"
 #include "io/format.h"
 #include "process/parallel.h"
@@ -340,8 +341,9 @@ std::vector<std::string> history(const FrameCombinationOptions& options,
         entries.emplace_back("overscan correction before combination (SBOV fields)");
     }
     if (options.subtract) {
-        entries.push_back("subtracted from every frame: " +
-                          detail::path_text(options.subtract->filename()));
+        entries.push_back(
+            "subtracted from every frame: " + detail::path_text(options.subtract->filename()) +
+            detail::row_order_note(options.io, *options.subtract));
     }
     return entries;
 }
@@ -432,9 +434,10 @@ FrameRejection automatic_frame_rejection(std::size_t frame_count,
 }
 
 FrameCombination combine_frames(std::span<const std::filesystem::path> paths,
-                                const FrameCombinationOptions& options,
+                                const FrameCombinationOptions& given,
                                 const ExecutionContext& context) {
-    check_options(options);
+    check_options(given);
+    FrameCombinationOptions options = given;
     if (context.cancel_requested()) {
         throw ProcessCancelled();
     }
@@ -511,6 +514,13 @@ FrameCombination combine_frames(std::span<const std::filesystem::path> paths,
 
     Subtraction subtraction;
     if (options.subtract) {
+        const detail::MasterRows rows{options.subtract, "the master to subtract"};
+        if (const auto settled = detail::settle_row_orders(
+                options.io, std::span(&rows, 1), paths, detail::HotPixelsIn::raw_frames, context)) {
+            for (std::string& warning : detail::row_order_warnings(*settled, "the frames")) {
+                report.warnings.push_back(std::move(warning));
+            }
+        }
         subtraction.master = options.io.load(*options.subtract, detail::reading_context(context));
         if (overscan) {
             subtraction.master = detail::correct_master_frame(std::move(*subtraction.master),

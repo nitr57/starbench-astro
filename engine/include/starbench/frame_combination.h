@@ -138,7 +138,9 @@ struct FrameCombinationOptions {
     /// it; 0 or more.
     double percentile_low = default_percentile_low;
     double percentile_high = default_percentile_high;
-    /// Per-run open frames and result destinations (frame_io.h).
+    /// Per-run open frames and result destinations (frame_io.h). A master to subtract that is a
+    /// FITS file without ROWORDER and has no entry in io.row_orders is read in the order in which
+    /// its hot pixels lie as in the frames, else in that in which the first frame is stored.
     FrameIO io = {};
     /// Multiplicative flat scaling uses independent medians for the four Bayer sites.
     bool cfa_sites = true;

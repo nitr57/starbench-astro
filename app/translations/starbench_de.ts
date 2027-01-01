@@ -2736,6 +2736,10 @@
         <translation>Auf den Kopf gestellt: {1} nennt die Reihenfolge seiner Zeilen nicht (ROWORDER). So liegen die heißen Pixel des Master-Darks in den Lights.</translation>
     </message>
     <message>
+        <source>Turned upside down: {1} does not record the order of its rows (ROWORDER). The hot pixels of the defect map lie in the lights that way.</source>
+        <translation>Auf den Kopf gestellt: {1} nennt die Reihenfolge seiner Zeilen nicht (ROWORDER). So liegen die heißen Pixel der Defektkarte in den Lights.</translation>
+    </message>
+    <message>
         <source>Turned upside down: {1} does not record the order of its rows (ROWORDER). The lights are stored from the bottom up.</source>
         <translation>Auf den Kopf gestellt: {1} nennt die Reihenfolge seiner Zeilen nicht (ROWORDER). Die Lights sind von unten nach oben gespeichert.</translation>
     </message>

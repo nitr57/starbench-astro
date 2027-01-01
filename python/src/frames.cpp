@@ -916,8 +916,7 @@ py::tuple cosmetic_image(const ImageObject& image_object,
         const ImageLock lock(source);
         run_engine_call(bridge, [&] {
             result = *source.storage;
-            sources = cosmetic_defects(options, result.width(), result.height(), result.channels(),
-                                       context.part(0.0, 0.2));
+            sources = cosmetic_defects(options, result, context.part(0.0, 0.2));
             correction =
                 cosmetic_correct_image(result, sources.map.empty() ? nullptr : &sources.map,
                                        options, nullptr, context.part(0.2, 1.0));
