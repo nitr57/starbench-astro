@@ -313,6 +313,8 @@ add_library(starbench_engine STATIC
     src/sampling/clamped_light.cpp
     src/sampling/clamped_light.h
     src/sampling/interpolation.h
+    src/stars/source_rows.cpp
+    src/stars/source_rows.h
     src/stars/star_detection.cpp
     src/stars/star_field.cpp
     src/stars/star_detection.h

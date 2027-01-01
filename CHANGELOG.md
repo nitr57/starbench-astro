@@ -15,6 +15,12 @@ Help › What's New.
   using the sensor and filter curves, optionally with Gaia photometry. Keep a physical reference
   or balance the red and cyan contrasts of the nebula while retaining all three RGB channels.
 
+### Fixed
+
+- The blinking lights of an aircraft and the pieces of a bright trail no longer count as stars in
+  the PSF signal weight. They could give one frame several times the weight of the others. Frames
+  calibrated before keep the values in their headers; calibrate them again to renew them.
+
 ## [0.2.8] - 2026-12-28
 
 ### Changed

@@ -163,6 +163,7 @@ add_executable(starbench_tests
     sha256_test.cpp
     sky_mosaic_test.cpp
     sky_survey_test.cpp
+    source_rows_test.cpp
     spectral_calibration_test.cpp
     spectral_curve_collection_test.cpp
     spectral_curves_test.cpp

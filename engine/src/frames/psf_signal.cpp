@@ -44,6 +44,11 @@
 // rejection on the ratio of the measured to the fitted flux it still switched between no star
 // and a seventh of the stars, a fifth of the light. Without it the weights of one scene agree
 // within 2 %; measure_stars has already left out hot pixels, cosmic ray hits and failed fits.
+//
+// Sources in a row across the image do not count (stars/source_rows.h). The flashes of an aircraft
+// and the pieces of a trail with steep sides are fitted as stars, often as the brightest of the
+// frame. Counted, 48 flashes gave one of six frames 6.3 times the weight of the others, and the
+// pieces of one trail in a small field 16 times.
 
 #include <starbench/psf_signal.h>
 
@@ -51,6 +56,7 @@
 #include "frames/frame_memory.h"
 #include "frames/normalisation_model.h"
 #include "io/header_text.h"
+#include "stars/source_rows.h"
 #include "stars/star_detection.h"
 #include "stars/star_fit.h"
 #include "statistics_range.h"
@@ -81,6 +87,10 @@ constexpr double noise_per_deviation = 2.48308;
 
 /// The exponent of the Moffat profile fitted.
 constexpr double moffat_beta = 4.0;
+
+/// Sources in a row lie within half the median FWHM of their line, or this many pixels if that is
+/// more.
+constexpr double least_row_distance = 1.5;
 
 /// The semi-axis of the ellipse at a tenth of the maximum over half the FWHM, for a Moffat
 /// profile of exponent beta.
@@ -152,9 +162,16 @@ PsfSignalChannel channel_signal(const Image& plane, const PsfSignalOptions& opti
         level *= static_cast<double>(highest);
     }
 
-    std::size_t measured = 0;
+    // The light of the stars measured, the brightest first, and where they lie.
+    struct Light {
+        double flux = 0.0;
+        double mean_flux = 0.0;
+    };
+    std::vector<Light> lights;
+    std::vector<float> widths;
+    std::vector<detail::SourcePlace> places;
     for (const MeasuredStar& star : found.stars) {
-        if (measured >= options.most_stars) {
+        if (lights.size() >= options.most_stars) {
             break;
         }
         if (star.saturated || star.edge) {
@@ -203,11 +220,21 @@ PsfSignalChannel channel_signal(const Image& plane, const PsfSignalOptions& opti
         if (saturated || !(flux > 0.0)) {
             continue;
         }
-        ++measured;
-        channel.flux += flux;
-        channel.mean_flux += flux / (std::numbers::pi * major * minor);
+        lights.push_back({flux, flux / (std::numbers::pi * major * minor)});
+        widths.push_back(static_cast<float>(star.fwhm));
+        places.push_back({star.x, star.y});
     }
-    channel.stars = measured;
+    // The blinking lights of an aircraft and the pieces of a trail are no stars.
+    const std::vector<char> in_row =
+        detail::sources_in_rows(places, static_cast<double>(width), static_cast<double>(height),
+                                std::max(least_row_distance, 0.5 * median_of(widths)));
+    for (std::size_t n = 0; n < lights.size(); ++n) {
+        if (in_row[n] == 0) {
+            ++channel.stars;
+            channel.flux += lights[n].flux;
+            channel.mean_flux += lights[n].mean_flux;
+        }
+    }
 
     const std::vector<float> distances = detail::below_background_distances(
         samples, detail::PlaneSize{.width = width, .height = height}, context.part(0.7, 0.9));

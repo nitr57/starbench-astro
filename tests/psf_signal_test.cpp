@@ -261,6 +261,34 @@ TEST_CASE("The PSF signal weights agree beside bright pairs and on a sloping sky
     }
 }
 
+TEST_CASE("The lights of an aircraft do not raise the PSF signal weight", "[psf_signal]") {
+    // Flashes along a straight path, each like a bright star: they are in one frame of a night
+    // only. Counted as stars they give it 1.7 to 7 times its weight.
+    const Conditions conditions;
+    const double plain = weight(frame(conditions), conditions);
+    const auto with_flashes = [&](double flux, double blink) {
+        std::vector<FieldStar> field = stars();
+        for (double x = 8.0; x < static_cast<double>(side) - 8.0; x += blink) {
+            field.push_back({x, 40.0 + 0.7 * x, flux});
+        }
+        FrameSettings settings;
+        settings.width = side;
+        settings.height = side;
+        settings.fwhm = conditions.fwhm;
+        settings.noise = conditions.noise;
+        settings.sky = conditions.sky;
+        settings.seed = conditions.seed;
+        return weight(starbench::test::render_frame(field, settings), conditions);
+    };
+    for (const double flux : {6.0, 20.0}) {
+        for (const double blink : {12.0, 20.0}) {
+            CAPTURE(flux, blink, plain);
+            // The field stars near the path do not count either, so a little less is right.
+            CHECK_THAT(with_flashes(flux, blink), WithinRel(plain, 0.15));
+        }
+    }
+}
+
 TEST_CASE("The PSF signal is the same with any number of threads", "[psf_signal]") {
     const Image image = frame({});
     ExecutionContext one;
