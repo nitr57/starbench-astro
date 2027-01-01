@@ -10,6 +10,7 @@
 #include "image_session.h"
 #include "image_view.h"
 #include "image_window.h"
+#include "line_profile_window.h"
 #include "main_window.h"
 #include "process_window.h"
 #include "selection_menu.h"
@@ -87,6 +88,24 @@ StepMark::Timings quick_timings() {
     return StepMark::Timings{
         .show_delay = 50ms, .ending_shown = 120ms, .fade = 80ms, .flash = 100ms};
 }
+
+/// Keeps the release of a mouse button from every widget.
+class ReleaseDropper : public QObject {
+  public:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        return watched->isWidgetType() && event->type() == QEvent::MouseButtonRelease;
+    }
+};
+
+/// Counts how often a widget paints.
+class PaintCounter : public QObject {
+  public:
+    int count = 0;
+    bool eventFilter(QObject* /*watched*/, QEvent* event) override {
+        count += event->type() == QEvent::Paint ? 1 : 0;
+        return false;
+    }
+};
 
 /// Waits for the time given while events are handled.
 void wait(std::chrono::milliseconds time) { QTest::qWait(static_cast<int>(time.count())); }
@@ -384,6 +403,54 @@ TEST_CASE("step feedback: dragging the image from a message that is cut", "[app]
     settle();
     CHECK(view.origin() == before);
 
+    // The second press of a double click starts a drag too, and the message of an applied step
+    // fades away during it.
+    const int interval = QApplication::doubleClickInterval();
+    const auto restore =
+        qScopeGuard([interval] { QApplication::setDoubleClickInterval(interval); });
+    QApplication::setDoubleClickInterval(60000);
+    emit window->session().step_started(&owner, QStringLiteral("Denoise is running on CPU"));
+    emit window->session().step_finished(&owner, result(StepResult::Kind::applied, text));
+    settle();
+    REQUIRE(message->isVisible());
+    QTest::mousePress(host, Qt::MiddleButton, Qt::NoModifier, at(start));
+    QTest::mouseRelease(host, Qt::MiddleButton, Qt::NoModifier, at(start));
+    QTest::mousePress(host, Qt::MiddleButton, Qt::NoModifier, at(start));
+    REQUIRE(QTest::qWaitFor([&] {
+        settle();
+        return view.step_mark().state() == StepMark::State::hidden;
+    }));
+    settle();
+    before = view.origin();
+    // The other way, since the first drag reached the edge of the image.
+    QTest::mouseMove(host, at(start + QPoint(30, 20)));
+    settle();
+    CHECK(view.origin() != before);
+    QTest::mouseRelease(host, Qt::MiddleButton, Qt::NoModifier, at(start + QPoint(30, 20)));
+    settle();
+    CHECK(message->isHidden());
+    before = view.origin();
+    QTest::mouseMove(host, at(start + QPoint(50, 40)));
+    settle();
+    CHECK(view.origin() == before);
+    QApplication::setDoubleClickInterval(interval);
+
+    // A release the view does not get, as with a dialog that opened: the pointer without a button
+    // ends the drag.
+    const QPoint beside = view.rect().center();
+    QTest::mousePress(host, Qt::MiddleButton, Qt::NoModifier, at(beside));
+    CHECK(view.cursor().shape() == Qt::ClosedHandCursor);
+    {
+        ReleaseDropper dropper;
+        qApp->installEventFilter(&dropper);
+        QTest::mouseRelease(host, Qt::MiddleButton, Qt::NoModifier, at(beside));
+    }
+    before = view.origin();
+    QTest::mouseMove(host, at(beside + QPoint(20, 10)));
+    settle();
+    CHECK(view.origin() == before);
+    CHECK(view.cursor().shape() != Qt::ClosedHandCursor);
+
     // The next message takes clicks again, also below something a tool lays over the view later.
     fail();
     REQUIRE(message->isVisible());
@@ -431,6 +498,28 @@ TEST_CASE("step feedback: a message over the image opens while a selection tool 
     CHECK(popup->text() == text);
     popup->close();
     CHECK_FALSE(image->session().document().selection());
+
+    // The line of Line Profile puts itself in front of everything over the view: the message does
+    // not answer that, or both would go on for ever and the view would never stop painting.
+    auto* profile = window->open_line_profile_window();
+    REQUIRE(profile != nullptr);
+    view.update();
+    wait(100ms);
+    REQUIRE(message->isVisible());
+    PaintCounter paints;
+    view.installEventFilter(&paints);
+    wait(200ms);
+    CHECK(paints.count < 5);
+    // What another tool lays over the view meanwhile is not in front for good.
+    QWidget overlay(&view);
+    overlay.setGeometry(view.rect());
+    overlay.show();
+    view.update();
+    wait(50ms);
+    profile->close();
+    view.update();
+    wait(50ms);
+    CHECK(view.childAt(message->geometry().center()) == message);
 }
 
 TEST_CASE("step feedback: a process window's time, title progress and applied state",
