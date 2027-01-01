@@ -2,7 +2,8 @@
 
 // The tool panel: the groups from the table with the commands on channels in a group of their
 // own and "Other" for every process the table does not name, the search, the entries used last,
-// the favourites, opening a process or a command from the panel, dragging a process out of it
+// the favourites, the entries hidden in the settings and the tab that hides them, opening a
+// process or a command from the panel, dragging a process out of it
 // and no command, folding the panel and its groups, the measures and the look of the rows, the
 // title that stays at the top, bridges whose program is not found, the search without a match,
 // the keyboard, the help of a process from the menu and F1, and the width the workspace keeps at
@@ -18,8 +19,10 @@
 #include "process_icon_layer.h"
 #include "process_icons.h"
 #include "process_window.h"
+#include "settings_dialog.h"
 #include "style.h"
 #include "tool_panel.h"
+#include "tool_panel_settings.h"
 
 #include <starbench/external_tools.h>
 
@@ -31,6 +34,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QContextMenuEvent>
+#include <QDialogButtonBox>
 #include <QHoverEvent>
 #include <QImage>
 #include <QKeyEvent>
@@ -41,11 +45,15 @@
 #include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QSplitter>
+#include <QStyle>
+#include <QStyleOptionViewItem>
+#include <QTabWidget>
 #include <QThreadPool>
 #include <QTimer>
 #include <QTreeWidget>
@@ -62,6 +70,7 @@
 using starbench::Process;
 using starbench::app::CatalogueEntry;
 using starbench::app::CatalogueGroup;
+using starbench::app::HiddenProcesses;
 using starbench::app::MainWindow;
 using starbench::app::to_qstring;
 using starbench::app::ToolPanel;
@@ -925,6 +934,315 @@ TEST_CASE("tool panel: the keyboard makes a favourite through the context menu",
     CHECK(panel.current() == process("crop"));
     REQUIRE(panel.tree()->currentItem()->parent() != nullptr);
     CHECK(panel.tree()->currentItem()->parent()->text(0) == QStringLiteral("Favourites"));
+}
+
+TEST_CASE("tool panel: hidden entries are left out, a search finds them", "[app][tool_panel]") {
+    TestSettings settings(QStringLiteral("tool-panel-hidden"));
+    // Of a script that is not loaded now.
+    settings.store.setValue(QStringLiteral("tool_panel/hidden"),
+                            QStringList{QStringLiteral("script_of_yesterday")});
+    HiddenProcesses hidden(settings.store);
+    CHECK(hidden.entries().empty());
+    ToolPanel panel(settings.store);
+    const std::size_t all = panel.listed().size();
+    CHECK(all == entry_count());
+    panel.add_favourite(process("invert"));
+    panel.add_favourite(process("curves"));
+    panel.add_favourite(process("crop"));
+    panel.note_used(process("rotate"));
+    panel.note_used(command("split_channels"));
+
+    // The whole group Geometry, a favourite and the command used last.
+    for (const char* identifier : {"crop", "rotate", "resample", "curves"}) {
+        hidden.set_hidden(process(identifier), true);
+    }
+    hidden.set_hidden(command("split_channels"), true);
+    CHECK(hidden.contains(process("curves")));
+    CHECK_FALSE(hidden.contains(process("invert")));
+    panel.refresh_availability();
+    CHECK_FALSE(panel.group_titles().contains(QStringLiteral("Geometry")));
+    CHECK_FALSE(panel.group_titles().contains(QStringLiteral("Recently used")));
+    CHECK(panel.favourites() == std::vector<CatalogueEntry>{process("invert")});
+    CHECK_FALSE(panel.is_favourite(process("curves")));
+    const std::vector<CatalogueEntry> listed = panel.listed();
+    CHECK(listed.size() == all - 5 + 1);
+    for (const CatalogueEntry& entry : hidden.entries()) {
+        INFO(entry.identifier());
+        CHECK(std::find(listed.begin(), listed.end(), entry) == listed.end());
+    }
+    // The Process menu lists the ones used last from here, hidden or not.
+    CHECK(panel.recent().front() == command("split_channels"));
+
+    // A search finds them, and Enter opens them.
+    std::vector<CatalogueEntry> opened;
+    QObject::connect(&panel, &ToolPanel::open_requested,
+                     [&](const CatalogueEntry& chosen) { opened.push_back(chosen); });
+    panel.set_search(QStringLiteral("resample"));
+    CHECK(panel.current() == process("resample"));
+    send_key(*panel.search_field(), Qt::Key_Return);
+    CHECK(opened == std::vector<CatalogueEntry>{process("resample")});
+    panel.set_search(QString());
+
+    // Using one does not bring it back.
+    panel.note_used(process("resample"));
+    CHECK_FALSE(panel.group_titles().contains(QStringLiteral("Recently used")));
+
+    // A place among the listed favourites counts without the hidden ones, which keep theirs:
+    // Curves is still behind Invert once it is shown again.
+    panel.add_favourite(process("neutral_background"), 0);
+    hidden.set_hidden(process("curves"), false);
+    panel.refresh_availability();
+    CHECK(panel.favourites() == std::vector<CatalogueEntry>{process("neutral_background"),
+                                                            process("invert"), process("curves")});
+
+    // Making a hidden entry a favourite shows it again.
+    panel.add_favourite(process("rotate"), 1);
+    CHECK_FALSE(hidden.contains(process("rotate")));
+    CHECK(panel.favourites() == std::vector<CatalogueEntry>{process("neutral_background"),
+                                                            process("rotate"), process("invert"),
+                                                            process("curves")});
+    CHECK(row_of(panel, QStringLiteral("Geometry"), CatalogueEntry(process("rotate")).label()) !=
+          nullptr);
+
+    // Kept for the next start; what is unknown now stays kept too.
+    CHECK(settings.store.value(QStringLiteral("tool_panel/hidden")).toStringList() ==
+          QStringList{QStringLiteral("script_of_yesterday"), QStringLiteral("crop"),
+                      QStringLiteral("resample"), QStringLiteral("split_channels")});
+}
+
+TEST_CASE("tool panel: hidden favourites keep their places among the others", "[app][tool_panel]") {
+    TestSettings settings(QStringLiteral("tool-panel-hidden-favourites"));
+    HiddenProcesses hidden(settings.store);
+    ToolPanel panel(settings.store);
+    using Entries = std::vector<CatalogueEntry>;
+    const CatalogueEntry crop = process("crop");
+    const CatalogueEntry curves = process("curves");
+    const CatalogueEntry invert = process("invert");
+    const CatalogueEntry rotate = process("rotate");
+    // The favourites in this order, those of the second list hidden.
+    const auto begin = [&](const Entries& favourites, const Entries& without) {
+        for (const CatalogueEntry& entry : hidden.entries()) {
+            hidden.set_hidden(entry, false);
+        }
+        settings.store.remove(QStringLiteral("tool_panel/favourites"));
+        for (const CatalogueEntry& entry : favourites) {
+            panel.add_favourite(entry);
+        }
+        for (const CatalogueEntry& entry : without) {
+            hidden.set_hidden(entry, true);
+        }
+        panel.refresh_availability();
+    };
+    // All favourites, once the hidden ones are shown again.
+    const auto all = [&] {
+        for (const CatalogueEntry& entry : hidden.entries()) {
+            hidden.set_hidden(entry, false);
+        }
+        return panel.favourites();
+    };
+    const auto choose = [&](const CatalogueEntry& entry, const char* name) {
+        const std::unique_ptr<QMenu> menu = panel.context_menu(entry);
+        auto* action = menu->findChild<QAction*>(QString::fromLatin1(name));
+        REQUIRE(action != nullptr);
+        REQUIRE(action->isEnabled());
+        action->trigger();
+    };
+    const auto enabled = [&](const CatalogueEntry& entry, const char* name) {
+        const std::unique_ptr<QMenu> menu = panel.context_menu(entry);
+        const auto* action = menu->findChild<QAction*>(QString::fromLatin1(name));
+        return action != nullptr && action->isEnabled();
+    };
+
+    // A place counts the listed ones, also behind a hidden one.
+    begin({crop, invert, curves}, {crop});
+    panel.add_favourite(rotate, 1);
+    CHECK(panel.favourites() == Entries{invert, rotate, curves});
+    CHECK(all() == Entries{crop, invert, rotate, curves});
+
+    // Move Down and Move Up pass the listed neighbour, whether hidden ones lie between...
+    begin({invert, curves, rotate}, {curves});
+    CHECK_FALSE(enabled(invert, "tool_panel_move_up"));
+    CHECK_FALSE(enabled(rotate, "tool_panel_move_down"));
+    choose(invert, "tool_panel_move_down");
+    CHECK(panel.favourites() == Entries{rotate, invert});
+    CHECK(all() == Entries{curves, rotate, invert});
+    // ... or behind it: those are not passed.
+    begin({invert, curves, crop}, {crop});
+    choose(invert, "tool_panel_move_down");
+    CHECK(all() == Entries{curves, invert, crop});
+    begin({crop, rotate, invert, curves}, {rotate});
+    choose(curves, "tool_panel_move_up");
+    CHECK(all() == Entries{crop, rotate, curves, invert});
+
+    // Made a favourite again, a hidden one is shown in the place it kept.
+    begin({crop, invert, curves}, {crop});
+    CHECK_FALSE(enabled(crop, "tool_panel_remove_favourite"));
+    choose(crop, "tool_panel_add_favourite");
+    CHECK_FALSE(hidden.contains(crop));
+    CHECK(panel.favourites() == Entries{crop, invert, curves});
+}
+
+TEST_CASE("tool panel: with every entry hidden the panel says where to show them",
+          "[app][tool_panel]") {
+    ShownPanel shown("tool-panel-all-hidden", QSize(ToolPanelMeasures::default_width, 600));
+    ToolPanel& panel = shown.panel;
+    const auto* text = panel.findChild<QLabel*>(QStringLiteral("tool_panel_all_hidden"));
+    REQUIRE(text != nullptr);
+    CHECK(text->isHidden());
+    HiddenProcesses hidden(shown.settings.store);
+    const std::vector<CatalogueEntry> all = panel.listed();
+    for (const CatalogueEntry& entry : all) {
+        hidden.set_hidden(entry, true);
+    }
+    panel.refresh_availability();
+    CHECK(panel.listed().empty());
+    CHECK(text->isVisible());
+    CHECK(panel.tree()->isHidden());
+    CHECK(panel.no_match()->isHidden());
+    // The search finds them, or says that it finds nothing.
+    panel.set_search(QStringLiteral("resample"));
+    CHECK(text->isHidden());
+    CHECK(panel.tree()->isVisible());
+    CHECK(panel.current() == process("resample"));
+    panel.set_search(QStringLiteral("no such process"));
+    CHECK(text->isHidden());
+    CHECK(panel.no_match()->isVisible());
+    panel.set_search(QString());
+    CHECK(text->isVisible());
+    CHECK(panel.no_match()->isHidden());
+    // One shown again brings the list back.
+    hidden.set_hidden(process("curves"), false);
+    panel.refresh_availability();
+    CHECK(text->isHidden());
+    CHECK(panel.tree()->isVisible());
+    CHECK(panel.listed() == std::vector<CatalogueEntry>{process("curves")});
+}
+
+TEST_CASE("tool panel: the tab of Edit > Settings hides entries",
+          "[app][tool_panel][settings][main_window]") {
+    QThreadPool pool;
+    TestSettings settings(QStringLiteral("tool-panel-settings"));
+    MainWindow window(pool, settings.settings);
+    window.show();
+    ToolPanel& panel = window.tool_panel();
+    const std::size_t all = panel.listed().size();
+    const HiddenProcesses hidden(settings.store);
+
+    QPointer<starbench::app::SettingsDialog> dialog;
+    QTreeWidget* list = nullptr;
+    const auto open = [&] {
+        dialog = window.open_settings();
+        REQUIRE(dialog != nullptr);
+        auto* part = dialog->findChild<starbench::app::ToolPanelSettings*>();
+        REQUIRE(part != nullptr);
+        list = part->findChild<QTreeWidget*>(QStringLiteral("tool_panel_shown"));
+        REQUIRE(list != nullptr);
+    };
+    const auto close = [&](QDialogButtonBox::StandardButton button) {
+        dialog->findChild<QDialogButtonBox*>()->button(button)->click();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        REQUIRE(dialog == nullptr);
+    };
+    const auto row = [&](const QString& label) {
+        const QList<QTreeWidgetItem*> found =
+            list->findItems(label, Qt::MatchExactly | Qt::MatchRecursive);
+        REQUIRE(found.size() == 1);
+        return found.front();
+    };
+    const QString crop = CatalogueEntry(process("crop")).label();
+
+    // Every entry of the panel in its groups, all with a tick.
+    open();
+    QStringList titles;
+    int rows = 0;
+    for (int i = 0; i < list->topLevelItemCount(); ++i) {
+        titles << list->topLevelItem(i)->text(0);
+        rows += list->topLevelItem(i)->childCount();
+        CHECK(list->topLevelItem(i)->checkState(0) == Qt::Checked);
+    }
+    CHECK(titles == panel.group_titles());
+    CHECK(static_cast<std::size_t>(rows) == all);
+
+    // Cancel drops the choice.
+    row(crop)->setCheckState(0, Qt::Unchecked);
+    CHECK(row(QStringLiteral("Geometry"))->checkState(0) == Qt::PartiallyChecked);
+    close(QDialogButtonBox::Cancel);
+    CHECK(hidden.entries().empty());
+    CHECK(panel.listed().size() == all);
+
+    // OK hides the entry; the title of a group hides all of it.
+    open();
+    CHECK(row(crop)->checkState(0) == Qt::Checked);
+    row(crop)->setCheckState(0, Qt::Unchecked);
+    QTreeWidgetItem* external = row(QStringLiteral("External Tools"));
+    const auto bridges = static_cast<std::size_t>(external->childCount());
+    external->setCheckState(0, Qt::Unchecked);
+    close(QDialogButtonBox::Ok);
+    CHECK(hidden.contains(process("crop")));
+    CHECK(panel.listed().size() == all - bridges - 1);
+    CHECK_FALSE(panel.group_titles().contains(QStringLiteral("External Tools")));
+    CHECK(row_of(panel, QStringLiteral("Geometry"), crop) == nullptr);
+    // The Process menu keeps it.
+    CHECK(window.process_menu()->findChild<QAction*>(QStringLiteral("crop")) != nullptr);
+
+    // The user's click and the space bar on a box, of an entry and of a title; a command too.
+    open();
+    const QString split = command("split_channels").label();
+    auto* tabs = dialog->findChild<QTabWidget*>();
+    REQUIRE(tabs != nullptr);
+    for (int i = 0; i < tabs->count(); ++i) {
+        if (tabs->widget(i)->isAncestorOf(list)) {
+            tabs->setCurrentIndex(i);
+        }
+    }
+    QApplication::processEvents();
+    const auto click_box = [&](QTreeWidgetItem* item) {
+        list->scrollToItem(item);
+        QStyleOptionViewItem option;
+        option.initFrom(list);
+        option.rect = list->visualItemRect(item);
+        option.features = QStyleOptionViewItem::HasCheckIndicator;
+        const QPointF at =
+            list->style()
+                ->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &option, list)
+                .center();
+        QWidget& viewport = *list->viewport();
+        for (const QEvent::Type type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
+            QMouseEvent event(type, at, viewport.mapToGlobal(at), Qt::LeftButton,
+                              type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton,
+                              Qt::NoModifier);
+            QApplication::sendEvent(&viewport, &event);
+        }
+    };
+    click_box(row(split));
+    CHECK(row(split)->checkState(0) == Qt::Unchecked);
+    QTreeWidgetItem* geometry = row(QStringLiteral("Geometry"));
+    CHECK(geometry->checkState(0) == Qt::PartiallyChecked);
+    click_box(geometry);
+    CHECK(geometry->checkState(0) == Qt::Checked);
+    CHECK(row(crop)->checkState(0) == Qt::Checked);
+    list->setCurrentItem(geometry);
+    send_key(*list, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
+    CHECK(row(crop)->checkState(0) == Qt::Unchecked);
+    list->setCurrentItem(row(crop));
+    send_key(*list, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
+    CHECK(row(crop)->checkState(0) == Qt::Checked);
+    close(QDialogButtonBox::Ok);
+    CHECK(hidden.contains(command("split_channels")));
+    CHECK(hidden.contains(process("resample")));
+    CHECK_FALSE(hidden.contains(process("crop")));
+
+    // Show All ticks every entry again, also one stored twice.
+    settings.store.setValue(QStringLiteral("tool_panel/hidden"),
+                            settings.store.value(QStringLiteral("tool_panel/hidden")).toStringList()
+                                << QStringLiteral("crop") << QStringLiteral("crop"));
+    open();
+    CHECK(row(crop)->checkState(0) == Qt::Unchecked);
+    CHECK(row(QStringLiteral("External Tools"))->checkState(0) == Qt::Unchecked);
+    dialog->findChild<QPushButton*>(QStringLiteral("tool_panel_show_all"))->click();
+    close(QDialogButtonBox::Ok);
+    CHECK(hidden.entries().empty());
+    CHECK(panel.listed().size() == all);
 }
 
 TEST_CASE("tool panel: folded groups stay folded", "[app][tool_panel]") {

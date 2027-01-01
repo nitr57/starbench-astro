@@ -409,6 +409,8 @@ add_library(starbench_app_core STATIC
     src/title_bar_contents.h
     src/tool_panel.cpp
     src/tool_panel.h
+    src/tool_panel_settings.cpp
+    src/tool_panel_settings.h
     src/tutorial_image.cpp
     src/tutorial_image.h
     src/tutorial_mark.h

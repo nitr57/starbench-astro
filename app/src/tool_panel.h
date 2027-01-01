@@ -24,6 +24,11 @@
 // group; it stops being one through the context menu, and moves within the group by dragging or
 // with Move Up and Move Down. Both lists and the folded groups are kept in the settings.
 //
+// Entries that the user hid in Edit › Settings › Tool Panel (tool_panel_settings.h) are left out
+// of the groups and of both lists at the top. A search finds them all the same, so that none is
+// ever out of reach. A hidden favourite keeps its place for when it is shown again, and making a
+// hidden entry a favourite shows it.
+//
 // Enter or a double-click asks the main window to open the entry: a process window, or what the
 // command does. Dragging a process onto the workspace keeps it as a process icon with its default
 // parameters, and the image of the drag is that icon; dragging it onto an image opens its window
@@ -104,7 +109,7 @@ class ToolPanel : public QWidget {
     Q_OBJECT
 
   public:
-    /// store keeps the processes used last, the favourites and the folded groups.
+    /// store keeps the processes used last, the favourites, the hidden ones and the folded groups.
     explicit ToolPanel(QSettings& store, QWidget* parent = nullptr);
     ~ToolPanel() override;
 
@@ -132,12 +137,13 @@ class ToolPanel : public QWidget {
     /// lists them.
     [[nodiscard]] std::vector<CatalogueEntry> recent() const { return recent_.entries(); }
 
-    /// The favourites in their order.
-    [[nodiscard]] std::vector<CatalogueEntry> favourites() const { return favourites_.entries(); }
+    /// The favourites in their order, as listed: without the hidden ones.
+    [[nodiscard]] std::vector<CatalogueEntry> favourites() const;
     [[nodiscard]] bool is_favourite(const CatalogueEntry& entry) const {
-        return favourites_.contains(entry);
+        return favourites_.contains(entry) && !hidden_.contains(entry);
     }
-    /// Makes the entry a favourite at the place (the end for -1), or moves it there.
+    /// Makes the entry a favourite at the place among those listed (the end for -1), or moves it
+    /// there. A hidden entry is shown again, for -1 in the place it kept if it was a favourite.
     void add_favourite(const CatalogueEntry& entry, int place = -1);
     void remove_favourite(const CatalogueEntry& entry);
 
@@ -221,7 +227,7 @@ class ToolPanel : public QWidget {
     friend class ToolPanelTree;
 
     void rebuild();
-    /// Shows the state of a search without a match, or the list.
+    /// Shows the state of a search without a match, or hides it for an empty text.
     void show_no_match(const QString& search);
     void update_explanation();
     /// Says what letting go of a dragged entry does (empty: the drag ended).
@@ -240,6 +246,7 @@ class ToolPanel : public QWidget {
     QSettings& store_;
     RecentProcesses recent_;
     FavouriteProcesses favourites_;
+    HiddenProcesses hidden_;
     std::vector<CatalogueGroup> groups_;
     /// The keys of the folded groups (CatalogueGroup::key, "Favourites", "Recently used").
     QStringList folded_;
@@ -258,6 +265,8 @@ class ToolPanel : public QWidget {
     FoldTransition* transition_ = nullptr;
     QWidget* no_match_;
     SteadyText* no_match_text_;
+    /// What the panel says in place of the list while every entry is hidden.
+    QLabel* all_hidden_;
     QPushButton* suggestion_;
     /// What the panel says for the status line, and its tooltip off the rows.
     QString explanation_;

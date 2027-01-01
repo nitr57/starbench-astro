@@ -280,15 +280,22 @@ constexpr std::array<std::string_view, 1> shared_parameters{"result"};
 
 const QString recent_key = QStringLiteral("tool_panel/recent");
 const QString favourites_key = QStringLiteral("tool_panel/favourites");
+const QString hidden_key = QStringLiteral("tool_panel/hidden");
+
+/// The entry of a stored identifier, as it is listed (listed_entry); empty for one of neither a
+/// process nor a command.
+CatalogueEntry stored_entry(const QString& identifier) {
+    const QByteArray bytes = identifier.toUtf8();
+    return listed_entry(
+        find_entry(std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size()))));
+}
 
 /// The entries of the identifiers stored under the key, each once, as they are listed
 /// (listed_entry); identifiers of neither a process nor a command are skipped.
 std::vector<CatalogueEntry> stored_entries(const QSettings& store, const QString& key) {
     std::vector<CatalogueEntry> list;
     for (const QString& identifier : store.value(key).toStringList()) {
-        const QByteArray bytes = identifier.toUtf8();
-        const CatalogueEntry entry = listed_entry(find_entry(
-            std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size()))));
+        const CatalogueEntry entry = stored_entry(identifier);
         if (entry && std::find(list.begin(), list.end(), entry) == list.end()) {
             list.push_back(entry);
         }
@@ -635,6 +642,37 @@ void FavouriteProcesses::store(const std::vector<CatalogueEntry>& list) {
         identifiers << to_qstring(entry.identifier());
     }
     store_.setValue(favourites_key, identifiers);
+}
+
+HiddenProcesses::HiddenProcesses(QSettings& store) : store_(store) {}
+
+std::vector<CatalogueEntry> HiddenProcesses::entries() const {
+    return stored_entries(store_, hidden_key);
+}
+
+bool HiddenProcesses::contains(const CatalogueEntry& entry) const {
+    const std::vector<CatalogueEntry> list = entries();
+    return std::find(list.begin(), list.end(), listed_entry(entry)) != list.end();
+}
+
+void HiddenProcesses::set_hidden(const CatalogueEntry& given, bool hidden) {
+    const CatalogueEntry entry = listed_entry(given);
+    if (!entry || contains(entry) == hidden) {
+        return;
+    }
+    // The identifiers as stored, also those unknown now.
+    QStringList identifiers = store_.value(hidden_key).toStringList();
+    if (hidden) {
+        identifiers << to_qstring(entry.identifier());
+    } else {
+        identifiers.removeIf(
+            [&](const QString& identifier) { return stored_entry(identifier) == entry; });
+    }
+    if (identifiers.isEmpty()) {
+        store_.remove(hidden_key);
+    } else {
+        store_.setValue(hidden_key, identifiers);
+    }
 }
 
 } // namespace starbench::app

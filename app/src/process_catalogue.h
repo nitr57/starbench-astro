@@ -36,9 +36,10 @@
 // that acts on the active image (CatalogueCommand::on_image) is opened with that image made the
 // active one.
 //
-// The user's favourites and the entries used last are kept in the program's settings by
-// identifier, so that both survive a restart and a change of language. A process that shares the
-// window of another (WindowMethod) is listed, kept and found as that one's entry.
+// The user's favourites, the entries used last and those hidden from the tool panel are kept in
+// the program's settings by identifier, so that they survive a restart and a change of language. A
+// process that shares the window of another (WindowMethod) is listed, kept and found as that one's
+// entry.
 
 #pragma once
 
@@ -237,6 +238,24 @@ class FavouriteProcesses {
   private:
     void store(const std::vector<CatalogueEntry>& list);
 
+    QSettings& store_;
+};
+
+/// The entries the user hid from the tool panel (tool_panel_settings.h), kept in the program's
+/// settings by identifier. An entry is shown unless it is hidden, so that a new process of the
+/// engine appears; an identifier that is unknown now, such as that of a script that is not
+/// loaded, stays kept.
+class HiddenProcesses {
+  public:
+    explicit HiddenProcesses(QSettings& store);
+
+    /// The hidden entries; identifiers of neither a process nor a command are skipped.
+    [[nodiscard]] std::vector<CatalogueEntry> entries() const;
+    [[nodiscard]] bool contains(const CatalogueEntry& entry) const;
+    /// Hides the entry, or shows it again.
+    void set_hidden(const CatalogueEntry& entry, bool hidden);
+
+  private:
     QSettings& store_;
 };
 

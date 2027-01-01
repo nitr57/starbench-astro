@@ -24764,6 +24764,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <source>History Folder</source>
         <translation>Protokollordner</translation>
     </message>
+    <message>
+        <source>Tool Panel</source>
+        <translation>Werkzeugbereich</translation>
+    </message>
 </context>
 <context>
     <name>starbench::app::ShapeTool</name>
@@ -26798,8 +26802,12 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Suche leeren</translation>
     </message>
     <message>
-        <source>Clears the search, so that every process is listed again (Esc).</source>
-        <translation>Leert die Suche, sodass wieder jeder Prozess aufgelistet wird (Esc).</translation>
+        <source>Clears the search and lists the groups again (Esc).</source>
+        <translation>Leert die Suche und listet wieder die Gruppen auf (Esc).</translation>
+    </message>
+    <message>
+        <source>All processes are hidden. Edit › Settings › Tool Panel lists them again.</source>
+        <translation>Alle Prozesse sind ausgeblendet. Bearbeiten › Einstellungen › Werkzeugbereich zeigt sie wieder.</translation>
     </message>
     <message>
         <source>Searches for the name that is one typing mistake away.</source>
@@ -26904,6 +26912,25 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>External Tools</source>
         <translation>Externe Programme</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::ToolPanelSettings</name>
+    <message>
+        <source>The tool panel lists the processes with a tick, also under Favourites and Recently used. The others stay within reach through its search and the menus.</source>
+        <translation>Der Werkzeugbereich listet die Prozesse mit Häkchen auf, auch unter Favoriten und Zuletzt verwendet. Die übrigen bleiben über seine Suche und die Menüs erreichbar.</translation>
+    </message>
+    <message>
+        <source>The box shows or hides the whole group.</source>
+        <translation>Das Kästchen blendet die ganze Gruppe ein oder aus.</translation>
+    </message>
+    <message>
+        <source>Show All</source>
+        <translation>Alle anzeigen</translation>
+    </message>
+    <message>
+        <source>Ticks every process, so that the tool panel lists them all again.</source>
+        <translation>Setzt bei jedem Prozess das Häkchen, sodass der Werkzeugbereich wieder alle auflistet.</translation>
     </message>
 </context>
 <context>
