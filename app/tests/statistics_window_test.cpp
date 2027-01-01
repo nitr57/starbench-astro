@@ -22,7 +22,9 @@
 #include "process_catalogue.h"
 #include "small_widgets.h"
 #include "statistics_window.h"
+#include "steady_text.h"
 #include "test_support.h"
+#include "text_popup.h"
 
 #include <starbench/image_io.h>
 #include <starbench/selection_shape.h>
@@ -455,6 +457,23 @@ TEST_CASE("statistics window: copy as text and save as CSV", "[app][statistics_w
     CHECK(QString::fromUtf8(saved.readAll()) == csv);
     CHECK(statistics.status_label()->text().contains(QStringLiteral("saved.csv")));
     CHECK(one->session().document().history_position() == 0);
+    {
+        // A problem longer than the status line opens whole, with the markup of a file's name.
+        const QString name =
+            QStringLiteral("M 31 <b> ") + QString(200, QLatin1Char('x')) + QStringLiteral(".csv");
+        CHECK_FALSE(
+            statistics.save_csv(QString::fromStdString((files.directory / "missing").string()) +
+                                QLatin1Char('/') + name));
+        settle(statistics);
+        auto* status = qobject_cast<starbench::app::SteadyText*>(statistics.status_label());
+        REQUIRE(status != nullptr);
+        CHECK(status->cut());
+        starbench::app::TextPopup* popup = status->show_all();
+        REQUIRE(popup != nullptr);
+        CHECK(popup->text() == status->text());
+        CHECK(popup->text().startsWith(name));
+        popup->close();
+    }
     {
         // Save as CSV asks for a CSV file beside the image, and the next time in the folder
         // chosen; a cancel writes nothing.

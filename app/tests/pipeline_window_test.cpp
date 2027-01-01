@@ -423,6 +423,17 @@ TEST_CASE("preprocessing window: the findings are at their places, and lead ther
     QTest::mouseClick(window.problem_line(), Qt::LeftButton);
     CHECK(window.page() == Page::check);
 
+    // Also one that is cut, which offers no Show All: Check shows it whole.
+    auto* problem = window.problem_line();
+    window.show_page(Page::frames);
+    problem->setText(QStringLiteral("A problem with many words. ").repeated(60));
+    QCoreApplication::processEvents();
+    REQUIRE(problem->cut());
+    CHECK(problem->show_all_rect().isEmpty());
+    QTest::mouseClick(problem, Qt::LeftButton);
+    CHECK(window.page() == Page::check);
+    CHECK(problem->cursor().shape() == Qt::PointingHandCursor);
+
     // Every form of the plan's messages has the window's words. The engine's list is longer
     // than its forms: its last entry is empty.
     std::size_t forms = 0;

@@ -236,7 +236,7 @@ icons. Closing several goes through `MainWindow::confirm_discard`, which asks on
 Files: `app/src/style.{h,cpp}`, `app/src/style_controls.{h,cpp}`, `app/src/style_windows.cpp`,
 `app/src/spacing.h`, `app/src/form_layout.h`, `app/src/icons.{h,cpp}`,
 `app/src/process_symbols.{h,cpp}`, `app/src/section_title.{h,cpp}`, `app/src/list_rows.{h,cpp}`,
-`app/src/steady_text.{h,cpp}`, `app/src/help_tip.{h,cpp}`.
+`app/src/steady_text.{h,cpp}`, `app/src/text_popup.{h,cpp}`, `app/src/help_tip.{h,cpp}`.
 
 The style is a `QProxyStyle` over Fusion that draws all controls, menus and window bars itself. Its
 colours come from a theme (`Theme`: dark or light, values in `ThemeTones`) and an accent scheme
@@ -269,8 +269,11 @@ off.
 **Texts that change.** A text that changes while a window is in use is a `SteadyText`: a label
 whose size does not depend on its text. It keeps the room of a stated number of lines or of its
 longest possible text (`set_possible_texts`) and cuts a longer one with an ellipsis, whole in the
-tooltip. `SteadyTextPlace` gives several texts that come and go one such place. So no window moves
-its buttons when a message appears.
+tooltip. A click on a cut text opens a `TextPopup` with the whole text to read and copy
+(`SteadyText::show_all`), except where a click on the place has a meaning of its own
+(`set_opens_whole`): the problem line of Preprocessing opens Check. `SteadyTextPlace` gives
+several texts that come and go one such place. So no window moves its buttons when a message
+appears.
 
 **Explanations.** `HelpTip` answers the tooltips of a window. It shows the widget's own tooltip
 first and the explanation of the control below it. During a drag there is no tooltip, and over the
@@ -387,7 +390,9 @@ runs, the windows show the last render and the GUI thread may read the history.
 
 **Progress.** `app/src/step_feedback.h` holds how a running step and its end look: the ring in the
 title bar of a process window, and the mark on the image, which appears only for a step that takes
-longer than a moment. `StepActivity` (`app/src/step_activity.{h,cpp}`) shows the running step in
+longer than a moment. The message of its end, and the reason of a failed preview in the mark above
+it, is cut after three lines like a `SteadyText` (`CutText`); a click on it opens it whole and
+leaves the mark. `StepActivity` (`app/src/step_activity.{h,cpp}`) shows the running step in
 the status line with a button that cancels it.
 
 What a process reads besides its image comes through sources that the main window sets: the star

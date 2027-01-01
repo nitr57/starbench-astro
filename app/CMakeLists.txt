@@ -405,6 +405,8 @@ add_library(starbench_app_core STATIC
     src/style_windows.cpp
     src/target_line.cpp
     src/target_line.h
+    src/text_popup.cpp
+    src/text_popup.h
     src/title_bar_contents.cpp
     src/title_bar_contents.h
     src/tool_panel.cpp

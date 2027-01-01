@@ -10,16 +10,20 @@
 #include "icons.h"
 
 #include <QColor>
+#include <QCursor>
+#include <QFont>
+#include <QFontMetrics>
 #include <QLabel>
 #include <QStringList>
+#include <QTextLayout>
 #include <QWidget>
 
 #include <optional>
 #include <vector>
 
-class QFont;
-
 namespace starbench::app {
+
+class TextPopup;
 
 /// The room a changing text keeps: at least a number of lines and, where the texts it can show
 /// are known up front, the lines the tallest of them takes, counted at the width of the place,
@@ -39,13 +43,50 @@ struct TextReserve {
 /// The lines a text takes wrapped to a width, as `SteadyText` wraps it.
 [[nodiscard]] int wrapped_line_count(const QString& text, const QFont& font, int width);
 
+/// A text wrapped to a width and cut after a number of lines, as `SteadyText` shows it, also for
+/// what paints its words itself (the marks over an image). The last line of a cut text ends with
+/// an ellipsis, and with "Show All" after it where a click opens the text.
+class CutText {
+  public:
+    CutText(const QString& text, const QFont& font, int width, int most_lines);
+
+    /// Whether the lines do not show the whole text.
+    [[nodiscard]] bool cut() const noexcept { return cut_; }
+    /// The size the shown lines take, at most the width given.
+    [[nodiscard]] QSize size() const;
+    /// Where "Show All" stands in a cut text, from the top left of the text; empty for one that
+    /// is whole, and where the line is too short for the words beside it.
+    [[nodiscard]] QRect show_all_rect() const;
+    /// Paints the lines with their top left at a point; "Show All" in the colour of the link, none
+    /// without one.
+    void paint(QPainter& painter, const QPoint& at, const QColor& ink,
+               const std::optional<QColor>& link) const;
+
+  private:
+    /// What the last line shows of a text that needs more lines: all from its start, in one line.
+    [[nodiscard]] QString rest() const;
+
+    QString shown_;
+    QFont font_;
+    QFontMetrics metrics_;
+    int width_;
+    int spacing_;
+    QTextLayout layout_;
+    /// The lines shown, of those the layout has.
+    int lines_ = 0;
+    bool cut_ = false;
+};
+
 /// A text that changes without moving anything. It keeps its place once: it takes the width its
 /// layout gives it and is as high as its `TextReserve` at that width, measured again when the
 /// width, the font or the style changes and never when the text does, so that its size hints
 /// do not depend on the text. The text wraps at words, and within a word longer than a line
 /// (a path); a text that needs more room than the place keeps is cut at the end of the last line
-/// that fits, with an ellipsis, and is whole in the tooltip. A text that fits stays selectable
-/// where its owner made it so.
+/// that fits, with an ellipsis, and is whole in the tooltip. "Show All" stands after the ellipsis,
+/// and a click anywhere on the cut text opens it whole in front of the window (text_popup.h), to
+/// read and copy: a window of a fixed size cannot be made larger for it. A text that fits stays
+/// selectable where its owner made it so. The text is plain text, shown with its markup, unless
+/// the owner sets another format.
 class SteadyText : public QLabel {
     Q_OBJECT
 
@@ -79,8 +120,19 @@ class SteadyText : public QLabel {
     /// and at most 16 pixels, and the room after it.
     [[nodiscard]] static int symbol_room_width(const QFont& font);
 
-    /// Whether the text shown is cut, so that it is whole only in the tooltip.
+    /// Whether a click on a cut text opens it whole, the default. Not where a click on the text
+    /// has a meaning of its own, which leads to the whole text: the place then offers no
+    /// "Show All" and leaves the click and the pointer to its owner.
+    void set_opens_whole(bool opens);
+    [[nodiscard]] bool opens_whole() const noexcept { return opens_whole_; }
+
+    /// Whether the text shown is cut, so that the place does not show it whole.
     [[nodiscard]] bool cut() const;
+    /// Where "Show All" stands at the end of a cut text; empty for a text a click does not open,
+    /// and where the line is too short for the words beside it (a click opens it all the same).
+    [[nodiscard]] QRect show_all_rect() const;
+    /// Opens the whole text in front of the window, where a click does; else nothing.
+    TextPopup* show_all();
     /// The text as plain text, also where it is rich text.
     [[nodiscard]] QString plain_text() const;
 
@@ -101,9 +153,19 @@ class SteadyText : public QLabel {
     void changeEvent(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseDoubleClickEvent(QMouseEvent* event) override;
 
   private:
     void remeasure();
+    /// Whether a click opens the text now: it is cut, and the place enabled.
+    [[nodiscard]] bool click_opens() const;
+    /// The text cut to the lines the place has now.
+    [[nodiscard]] CutText cut_text() const;
+    /// The hand of a link over a text a click opens, else the pointer the place had before.
+    void update_pointer();
     /// Whether QLabel draws the text whole in the place (else this widget draws it).
     [[nodiscard]] bool label_draws() const;
     [[nodiscard]] int frame_height() const;
@@ -118,6 +180,12 @@ class SteadyText : public QLabel {
     int kept_ = -1;
     std::optional<Icon> symbol_;
     QColor symbol_colour_;
+    bool opens_whole_ = true;
+    /// Whether the pointer shows the hand, and the owner's pointer it stands for, if any.
+    bool hand_ = false;
+    std::optional<QCursor> owners_pointer_;
+    /// Whether the left button went down on a text a click opens.
+    bool pressed_ = false;
 };
 
 /// One place of a fixed height for several steady texts that come and go, such as a window's

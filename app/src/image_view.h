@@ -34,6 +34,8 @@
 // the preview's mark, and a line along the top edge that grows with its share done; its end shows
 // there too: applied with a check and a short light of the frame, failed with the reason until
 // the next click or wheel turn in the view, cancelled quietly (step_feedback.h, StepMark).
+// A message or the reason of a failed preview that needs more than three lines is cut as a
+// SteadyText cuts it (steady_text.h): a click on it opens it whole and leaves the mark.
 
 #pragma once
 
@@ -44,10 +46,13 @@
 #include <QImage>
 #include <QPoint>
 #include <QPointF>
+#include <QRect>
 #include <QSize>
 #include <QString>
 #include <QWidget>
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -59,6 +64,8 @@ class QPainter;
 
 namespace starbench::app {
 
+class CutText;
+class MarkText;
 class StepMark;
 
 /// The whole ratio next to a zoom: of the zooms n:1 and 1:n (n = 1, 2, 3 ...) the smallest above
@@ -365,6 +372,11 @@ class ImageView : public QWidget {
     /// Paints the line of a running step along the top edge, the light of the frame after an
     /// applied one, and the step's mark with its top at top (StepMark).
     void paint_step_mark(QPainter& painter, int top);
+    /// Paints a text of a mark with its top left at a point, and notes where a click opens it.
+    void paint_mark_text(QPainter& painter, const CutText& shown, const QPoint& at,
+                         const QColor& ink, const QString& text, std::size_t which);
+    /// Puts the places of clicks where the texts were painted last.
+    void place_mark_texts();
     /// Repaints what the step's mark changed.
     void step_mark_changed();
     void set_scale(double scale, QPointF device_anchor);
@@ -430,6 +442,19 @@ class ImageView : public QWidget {
     QRect step_box_;
     int step_words_ = 0;
     int step_state_ = 0;
+
+    /// The texts of the marks that are cut, as painted last, and the widgets over them that take
+    /// the clicks: the reason of a failed preview, and the message of a step's end.
+    struct CutMark {
+        QRect rect;
+        QString text;
+        bool operator==(const CutMark&) const = default;
+    };
+    static constexpr std::size_t preview_reason = 0;
+    static constexpr std::size_t step_message = 1;
+    std::array<CutMark, 2> cut_marks_;
+    std::array<CutMark, 2> placed_marks_;
+    std::array<MarkText*, 2> mark_texts_{};
 
     bool dragging_ = false;
     QPointF drag_start_;

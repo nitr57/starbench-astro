@@ -10,6 +10,7 @@
 #include "numbers.h"
 #include "small_widgets.h"
 #include "spacing.h"
+#include "steady_text.h"
 #include "style.h"
 
 #include <starbench/data_numbers.h>
@@ -1378,10 +1379,11 @@ FieldIlluminationWindow::FieldIlluminationWindow(
     form_layout::set_row(*bottom);
     busy_ = new BusyIndicator(this);
     busy_->setObjectName(QStringLiteral("field_illumination_busy"));
-    status_ = new ElidedLabel(this);
+    // One line; a click opens a longer problem whole (steady_text.h).
+    status_ = new SteadyText(this);
     status_->setObjectName(QStringLiteral("field_illumination_status"));
     status_->setMinimumWidth(0);
-    status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     background_button_ = new QPushButton(tr("New Background"), this);
     background_button_->setObjectName(QStringLiteral("field_illumination_new_background"));
     background_button_->setStatusTip(

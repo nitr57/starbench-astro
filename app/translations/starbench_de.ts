@@ -26368,6 +26368,13 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     </message>
 </context>
 <context>
+    <name>starbench::app::SteadyText</name>
+    <message>
+        <source>Show All</source>
+        <translation>Alles anzeigen</translation>
+    </message>
+</context>
+<context>
     <name>starbench::app::StepActivity</name>
     <message>
         <source>Cancel</source>
@@ -26721,6 +26728,13 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Sets the stretch of %1 back to its defaults.</source>
         <translation>Setzt den Stretch von %1 auf seine Standardwerte zurück.</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::TextPopup</name>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
     </message>
 </context>
 <context>

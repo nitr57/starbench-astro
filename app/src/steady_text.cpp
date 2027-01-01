@@ -2,10 +2,14 @@
 
 #include "steady_text.h"
 
+#include "style.h"
+#include "text_popup.h"
+
 #include <QEvent>
 #include <QFont>
 #include <QFontMetrics>
 #include <QHelpEvent>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QRegularExpression>
 #include <QTextDocument>
@@ -13,6 +17,7 @@
 #include <QToolTip>
 
 #include <algorithm>
+#include <cmath>
 
 namespace starbench::app {
 
@@ -21,6 +26,10 @@ namespace {
 /// The width of the narrowest readable line, in average characters: what a steady text asks
 /// for across, so that a long text never makes its window wider.
 constexpr int least_characters = 16;
+
+/// What the last line of a cut text keeps of the text beside "Show All", in average characters;
+/// a shorter line is left to the text.
+constexpr int least_beside_show_all = 8;
 
 /// Lays out a text wrapped to a width as a steady text shows it: at words, and within a word
 /// longer than a line; a line break in the text starts a new line. The lines lie a line spacing
@@ -61,6 +70,71 @@ int wrapped_line_count(const QString& text, const QFont& font, int width) {
     return layout.lineCount();
 }
 
+// --- CutText --------------------------------------------------------------------------------
+
+CutText::CutText(const QString& text, const QFont& font, int width, int most_lines)
+    : shown_(for_layout(text)), font_(font), metrics_(font), width_(std::max(1, width)),
+      spacing_(std::max(1, metrics_.lineSpacing())), layout_(shown_, font) {
+    lay_out(layout_, width_, spacing_);
+    const int fit = std::max(1, most_lines);
+    lines_ = std::min(layout_.lineCount(), fit);
+    // Short lines that the last line shows one after the other are all in sight.
+    cut_ = layout_.lineCount() > fit && metrics_.horizontalAdvance(rest()) > width_;
+}
+
+QString CutText::rest() const {
+    QString rest = shown_.mid(layout_.lineAt(lines_ - 1).textStart());
+    rest.replace(QChar::LineSeparator, QLatin1Char(' '));
+    return rest.simplified();
+}
+
+QSize CutText::size() const {
+    double widest = 0.0;
+    for (int i = 0; i < lines_; ++i) {
+        widest = std::max(widest, layout_.lineAt(i).naturalTextWidth());
+    }
+    if (lines_ < layout_.lineCount()) {
+        widest = std::max(widest, static_cast<double>(metrics_.horizontalAdvance(rest())));
+    }
+    // One pixel more than the advance: lines are measured with fractional advances.
+    return {std::min(static_cast<int>(std::ceil(widest)) + 1, width_), lines_ * spacing_};
+}
+
+QRect CutText::show_all_rect() const {
+    const int words = metrics_.horizontalAdvance(SteadyText::tr("Show All"));
+    if (!cut_ || width_ - words < metrics_.averageCharWidth() * least_beside_show_all) {
+        return {};
+    }
+    return {width_ - words, (lines_ - 1) * spacing_, words, spacing_};
+}
+
+void CutText::paint(QPainter& painter, const QPoint& at, const QColor& ink,
+                    const std::optional<QColor>& link) const {
+    painter.save();
+    painter.setFont(font_);
+    painter.setPen(ink);
+    const QRect show_all = link ? show_all_rect() : QRect();
+    const int last_width =
+        show_all.isEmpty() ? width_ : show_all.left() - metrics_.averageCharWidth();
+    constexpr int flags = static_cast<int>(Qt::AlignLeft | Qt::AlignTop) | Qt::TextSingleLine;
+    for (int i = 0; i < lines_; ++i) {
+        if (i == lines_ - 1 && lines_ < layout_.lineCount()) {
+            painter.drawText(QRect(at.x(), at.y() + i * spacing_, last_width, spacing_), flags,
+                             metrics_.elidedText(rest(), Qt::ElideRight, last_width));
+        } else {
+            layout_.lineAt(i).draw(&painter, QPointF(at));
+        }
+    }
+    if (!show_all.isEmpty()) {
+        QFont underlined = font_;
+        underlined.setUnderline(true);
+        painter.setFont(underlined);
+        painter.setPen(*link);
+        painter.drawText(show_all.translated(at), flags, SteadyText::tr("Show All"));
+    }
+    painter.restore();
+}
+
 int TextReserve::height(const QFont& font, int width) const {
     int lines = std::max(1, least_lines);
     const int most = most_lines > 0 ? std::max(lines, most_lines) : 0;
@@ -80,11 +154,15 @@ SteadyText::SteadyText(QWidget* parent) : SteadyText(QString(), parent) {}
 
 SteadyText::SteadyText(const QString& text, QWidget* parent) : QLabel(text, parent) {
     setWordWrap(true);
+    // A message can name a file or quote a program: nothing in it is markup.
+    setTextFormat(Qt::PlainText);
     setAlignment(Qt::AlignLeft | Qt::AlignTop);
     // As wide as the layout makes it, as high as it keeps: never higher, never lower.
     QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     policy.setHeightForWidth(true);
     setSizePolicy(policy);
+    // Told where the pointer is without tracking the mouse, for the hand over a cut text.
+    setAttribute(Qt::WA_Hover);
 }
 
 void SteadyText::set_least_lines(int lines) {
@@ -175,13 +253,30 @@ QString SteadyText::plain_text() const {
     return text();
 }
 
-bool SteadyText::cut() const {
+void SteadyText::set_opens_whole(bool opens) {
+    opens_whole_ = opens;
+    update();
+}
+
+CutText SteadyText::cut_text() const {
     const QRect area = contentsRect();
-    if (text().isEmpty() || area.width() <= 0) {
-        return false;
-    }
-    const int fit = std::max(1, area.height() / std::max(1, fontMetrics().lineSpacing()));
-    return wrapped_line_count(plain_text(), font(), area.width()) > fit;
+    const int spacing = std::max(1, fontMetrics().lineSpacing());
+    return CutText(plain_text(), font(), area.width(), area.height() / spacing);
+}
+
+bool SteadyText::cut() const {
+    return !text().isEmpty() && contentsRect().width() > 0 && cut_text().cut();
+}
+
+bool SteadyText::click_opens() const { return opens_whole_ && isEnabled() && cut(); }
+
+QRect SteadyText::show_all_rect() const {
+    return click_opens() ? cut_text().show_all_rect().translated(contentsRect().topLeft())
+                         : QRect();
+}
+
+TextPopup* SteadyText::show_all() {
+    return click_opens() ? TextPopup::open(plain_text(), *this) : nullptr;
 }
 
 bool SteadyText::label_draws() const {
@@ -229,18 +324,88 @@ void SteadyText::changeEvent(QEvent* event) {
         apply_symbol_room();
         remeasure();
     }
+    if (event->type() == QEvent::EnabledChange) {
+        pressed_ = false;
+    }
 }
 
 bool SteadyText::event(QEvent* event) {
     if (event->type() == QEvent::ToolTip && cut()) {
-        // The whole text, where the place cuts it.
-        QToolTip::showText(static_cast<QHelpEvent*>(event)->globalPos(), plain_text(), this);
+        // The whole text, where the place cuts it; a tooltip would take markup in it as such.
+        const QString whole = plain_text();
+        QToolTip::showText(static_cast<QHelpEvent*>(event)->globalPos(),
+                           Qt::mightBeRichText(whole) ? Qt::convertFromPlainText(whole) : whole,
+                           this);
         return true;
+    }
+    if (event->type() == QEvent::HoverEnter || event->type() == QEvent::HoverMove) {
+        update_pointer();
+    }
+    if (event->type() == QEvent::Hide) {
+        // No release comes for a button that went down before.
+        pressed_ = false;
     }
     return QLabel::event(event);
 }
 
+void SteadyText::update_pointer() {
+    const bool hand = click_opens();
+    if (hand == hand_) {
+        return;
+    }
+    hand_ = hand;
+    if (hand) {
+        owners_pointer_ =
+            testAttribute(Qt::WA_SetCursor) ? std::optional<QCursor>(cursor()) : std::nullopt;
+        setCursor(Qt::PointingHandCursor);
+    } else if (owners_pointer_) {
+        setCursor(*owners_pointer_);
+    } else {
+        unsetCursor();
+    }
+}
+
+void SteadyText::mousePressEvent(QMouseEvent* event) {
+    pressed_ = false;
+    if (event->button() != Qt::LeftButton || !click_opens()) {
+        QLabel::mousePressEvent(event);
+        return;
+    }
+    // Not the label's, which would select in the text as it would lie without the cut. What lies
+    // below still gets the press where the text is not selectable, as before: it brings the
+    // window to the front.
+    pressed_ = true;
+    event->setAccepted((textInteractionFlags() & Qt::TextSelectableByMouse) != 0);
+}
+
+void SteadyText::mouseMoveEvent(QMouseEvent* event) {
+    if (!pressed_) {
+        QLabel::mouseMoveEvent(event);
+    }
+}
+
+void SteadyText::mouseReleaseEvent(QMouseEvent* event) {
+    if (!pressed_ || event->button() != Qt::LeftButton) {
+        QLabel::mouseReleaseEvent(event);
+        return;
+    }
+    pressed_ = false;
+    if (rect().contains(event->position().toPoint())) {
+        show_all();
+    }
+}
+
+void SteadyText::mouseDoubleClickEvent(QMouseEvent* event) {
+    if (event->button() != Qt::LeftButton || !click_opens()) {
+        QLabel::mouseDoubleClickEvent(event);
+    }
+}
+
 void SteadyText::paintEvent(QPaintEvent* event) {
+    if (underMouse()) {
+        // The text can change under a pointer that rests.
+        update_pointer();
+    }
     if (label_draws()) {
         QLabel::paintEvent(event);
         if (symbol_) {
@@ -250,31 +415,13 @@ void SteadyText::paintEvent(QPaintEvent* event) {
         return;
     }
     // Wrapped also within long words, and cut with an ellipsis at the end of the last line that
-    // fits.
+    // fits, before "Show All".
     QPainter painter(this);
-    painter.setPen(
-        palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, foregroundRole()));
-    const QRect area = contentsRect();
-    const QFontMetrics metrics = fontMetrics();
-    const int spacing = std::max(1, metrics.lineSpacing());
-    const QString shown = for_layout(plain_text());
-    QTextLayout layout(shown, font());
-    lay_out(layout, area.width(), spacing);
-    const int count = layout.lineCount();
-    const int fit = std::max(1, area.height() / spacing);
-    const int lines = std::min(count, fit);
-    for (int i = 0; i < lines; ++i) {
-        const QTextLine line = layout.lineAt(i);
-        if (i == lines - 1 && lines < count) {
-            QString rest = shown.mid(line.textStart());
-            rest.replace(QChar::LineSeparator, QLatin1Char(' '));
-            painter.drawText(QRect(area.left(), area.top() + i * spacing, area.width(), spacing),
-                             static_cast<int>(Qt::AlignLeft | Qt::AlignTop) | Qt::TextSingleLine,
-                             metrics.elidedText(rest.simplified(), Qt::ElideRight, area.width()));
-        } else {
-            line.draw(&painter, QPointF(area.topLeft()));
-        }
-    }
+    const QColor ink =
+        palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, foregroundRole());
+    const QColor link = underMouse() ? accent_hover_colour() : accent_colour();
+    cut_text().paint(painter, contentsRect().topLeft(), ink,
+                     click_opens() ? std::optional<QColor>(link) : std::nullopt);
     paint_symbol(painter);
 }
 
