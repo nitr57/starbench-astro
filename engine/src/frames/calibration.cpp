@@ -66,6 +66,7 @@
 #include "frames/calibration_vector.h"
 #include "frames/frame_memory.h"
 #include "frames/frame_set.h"
+#include "frames/hot_pixel_strength.h"
 #include "frames/master_row_order.h"
 #include "multiscale/noise_estimate.h"
 #include "multiscale/plane_filters.h"
@@ -163,6 +164,19 @@ constexpr double least_dark_scale_error_limit = 0.025;
 // this many standard errors and this distance (dark_scale_differs_clearly).
 constexpr double clear_dark_scale_errors = 3.0;
 constexpr double clear_dark_scale_distance = 0.1;
+
+// The scale of another bit depth: the steps between 10, 12, 14 and 16 bits, how far the strength of
+// the hot pixels may lie from a step (as a share of it: the dark current changes by about 12 % with
+// temperature_tolerance), and the largest standard error of the strength, as a share of it.
+constexpr std::array<double, 3> bit_depth_steps{4.0, 16.0, 64.0};
+constexpr double bit_depth_tolerance = 0.15;
+constexpr double largest_strength_error = 0.05;
+// The median of the dark on the scale of the light, at most, as a share of the light's.
+constexpr double largest_dark_level = 1.1;
+// The lights looked at until one tells the scale of the dark.
+constexpr std::size_t most_scale_lights = 5;
+// A bias lies no higher than this share of a dark that contains it.
+constexpr double bias_above_dark = 1.05;
 
 // The 8 neighbours of a pixel, as steps in x and y, in the order of their bits.
 constexpr std::array<std::array<std::ptrdiff_t, 2>, 8> ring_offsets{
@@ -618,6 +632,136 @@ double dark_level_factor(const Image& image, const ImageFileInfo* file,
     const Counts counts = count_samples(image.samples(), 0.0, dark_level_limit, context);
     return counts.above * dark_level_share > counts.finite ? 1.0 / data_number_full_scale : 1.0;
 }
+
+/// A number above 0 with three significant digits.
+std::string three_digits_text(double value) {
+    const double unit = std::pow(10.0, std::floor(std::log10(value)) - 2.0);
+    return detail::number_text(std::round(value / unit) * unit);
+}
+
+double largest_of(const Image& image) {
+    float largest = 0.0F;
+    for (const float sample : image.samples()) {
+        if (std::isfinite(sample)) {
+            largest = std::max(largest, sample);
+        }
+    }
+    return largest;
+}
+
+/// A master dark on the scale of another bit depth than the lights.
+struct BitDepthStep {
+    /// The factor that takes it to the scale of the lights.
+    double factor = 1.0;
+    /// How many times as strong its hot pixels are in the light, allowing for the exposures.
+    detail::HotPixelStrength strength;
+    /// Whether exposure, temperature and gain are recorded in both and the same, and the level of
+    /// the dark fits, so that nothing else explains it.
+    bool certain = false;
+};
+
+/// Whether the hot pixels of a dark are as strong in a light by the settings of the two.
+enum class SettingsMatch {
+    /// Exposure, temperature and gain are recorded in both and the same.
+    same,
+    /// One of them is missing, or the exposures differ, which can be allowed for.
+    uncertain,
+    /// Another temperature or gain, which make hot pixels stronger or weaker by an unknown factor.
+    other,
+};
+
+SettingsMatch settings_match(const ImageMetadata& dark, const ImageMetadata& light) {
+    const detail::AcquisitionSettings of_dark = detail::acquisition_settings(dark);
+    const detail::AcquisitionSettings of_light = detail::acquisition_settings(light);
+    if ((of_dark.temperature && of_light.temperature &&
+         std::abs(*of_dark.temperature - *of_light.temperature) > detail::temperature_tolerance) ||
+        (of_dark.gain && of_light.gain && *of_dark.gain != *of_light.gain)) {
+        return SettingsMatch::other;
+    }
+    const bool recorded = of_dark.exposure && of_light.exposure && of_dark.temperature &&
+                          of_light.temperature && of_dark.gain && of_light.gain;
+    return recorded && std::abs(*of_dark.exposure - *of_light.exposure) <=
+                           detail::exposure_tolerance * std::abs(*of_light.exposure)
+               ? SettingsMatch::same
+               : SettingsMatch::uncertain;
+}
+
+/// Finds whether a master dark is on the scale of another bit depth than the lights
+/// (CalibrationOptions::detect_data_numbers). The dark and the lights are on 0 to 1; pedestals are
+/// those of their own files.
+class BitDepthCheck {
+  public:
+    BitDepthCheck(const Image& dark, double pedestal, const ExecutionContext& context)
+        : dark_(dark), pedestal_(pedestal), context_(context), largest_(largest_of(dark)) {}
+
+    /// Looks at a light. False if it tells nothing and the next one is to be asked: without hot
+    /// pixels that can be measured.
+    bool look_at(const Image& light, double light_pedestal) {
+        // The samples of the smaller scale reach no further than its bit depth does.
+        constexpr double whole = 1.0 + 1e-3;
+        const double light_largest = largest_of(light);
+        if (largest_ * bit_depth_steps.front() > whole &&
+            light_largest * bit_depth_steps.front() > whole) {
+            return true;
+        }
+        if (!hot_) {
+            hot_ = detail::dark_hot_pixels(dark_, context_);
+        }
+        const auto measured = detail::hot_pixel_strength(*hot_, light);
+        if (!measured || !(measured->ratio > 0.0) ||
+            !(measured->error <= largest_strength_error * measured->ratio)) {
+            return !hot_->enough; // No light tells then.
+        }
+        const SettingsMatch match = settings_match(dark_.metadata(), light.metadata());
+        BitDepthStep found;
+        found.strength = *measured;
+        if (match == SettingsMatch::uncertain) {
+            const auto dark_time = detail::acquisition_settings(dark_.metadata()).exposure;
+            const auto light_time = detail::acquisition_settings(light.metadata()).exposure;
+            if (dark_time && light_time && *dark_time > 0.0 && *light_time > 0.0) {
+                const double longer = *light_time / *dark_time;
+                // Hot pixels of the same strength in spite of other exposures: the header of the
+                // dark gives the total of its frames, or these pixels do not grow with the time.
+                // The dark fits.
+                if (std::abs(measured->ratio - 1.0) <= bit_depth_tolerance) {
+                    return true;
+                }
+                found.strength.ratio /= longer;
+                found.strength.error /= longer;
+            }
+        }
+        const double ratio = found.strength.ratio;
+        const bool smaller = ratio > 1.0;
+        for (const double step : bit_depth_steps) {
+            const double factor = smaller ? step : 1.0 / step;
+            if (std::abs(ratio / factor - 1.0) > bit_depth_tolerance ||
+                (smaller ? largest_ : light_largest) * step > whole) {
+                continue;
+            }
+            // A light holds all that its dark holds, so the dark cannot lie above it.
+            const bool level_fits = (median_of(dark_) - pedestal_) * factor <=
+                                    largest_dark_level * (median_of(light) - light_pedestal);
+            if (level_fits || match == SettingsMatch::same) {
+                found.factor = factor;
+                found.certain = level_fits && match == SettingsMatch::same;
+                step_ = found;
+            }
+            break;
+        }
+        return true;
+    }
+
+    /// What the last light told; nothing where the scale is the same.
+    [[nodiscard]] const std::optional<BitDepthStep>& step() const { return step_; }
+
+  private:
+    const Image& dark_;
+    double pedestal_;
+    const ExecutionContext& context_;
+    double largest_;
+    std::optional<detail::DarkHotPixels> hot_;
+    std::optional<BitDepthStep> step_;
+};
 
 /// What a light needs checked before it is calibrated, found in one pass.
 struct LightScan {
@@ -1360,6 +1504,51 @@ CalibrationMasters::CalibrationMasters(CalibrationOptions options, const Executi
     // bias and the dark are subtracted in the arithmetic of every sample; those of the flat and
     // the flat-dark here.
     const ExecutionContext quiet = detail::reading_context(context);
+    // Whether the dark is on the scale of another bit depth than the lights.
+    const auto measure_bit_depth_step = [&](const Image& dark, double pedestal,
+                                            const ExecutionContext& reading) {
+        // By the headers alone: the lights of the settings of the dark first, then those of
+        // uncertain ones.
+        std::vector<std::filesystem::path> lights;
+        std::vector<std::filesystem::path> uncertain;
+        for (const std::filesystem::path& path : options_.scale_lights) {
+            if (lights.size() == most_scale_lights) {
+                break;
+            }
+            try {
+                const SettingsMatch match =
+                    settings_match(dark.metadata(), options_.io.inspect(path).metadata);
+                if (match == SettingsMatch::same) {
+                    lights.push_back(path);
+                } else if (match == SettingsMatch::uncertain &&
+                           uncertain.size() < most_scale_lights) {
+                    uncertain.push_back(path);
+                }
+            } catch (const ImageIoError&) {
+                continue; // Reported with its frame.
+            }
+        }
+        lights.insert(lights.end(), uncertain.begin(), uncertain.end());
+        BitDepthCheck check(dark, pedestal, reading);
+        for (const std::filesystem::path& path : lights) {
+            try {
+                const ImageFileInfo info = options_.io.inspect(path);
+                Image light = options_.io.load(path, reading);
+                if (const double factor = data_number_factor(light, &info, reading);
+                    factor != 1.0) {
+                    multiply(light, factor);
+                }
+                if (check.look_at(light, input_pedestal_of(light.metadata(), options_).samples)) {
+                    break;
+                }
+            } catch (const ImageIoError&) {
+                continue; // Reported with its frame.
+            }
+        }
+        return check.step();
+    };
+    // The factor the dark was taken to the scale of the lights with.
+    double dark_step = 1.0;
     const auto load = [&](const std::optional<std::filesystem::path>& path, const char* kind,
                           double* pedestal, std::optional<CfaPattern>* pattern,
                           std::optional<Image>& target) {
@@ -1393,7 +1582,34 @@ CalibrationMasters::CalibrationMasters(CalibrationOptions options, const Executi
             order != options_.io.row_orders.end() && order->second == RowOrder::bottom_up) {
             notes.emplace_back("rows read from the bottom up");
         }
-        const PedestalReading reading = input_pedestal_of(image.metadata(), options_);
+        PedestalReading reading = input_pedestal_of(image.metadata(), options_);
+        if (options_.detect_data_numbers && !options_.scale_lights.empty() &&
+            std::string_view(kind) == "master dark") {
+            if (const auto step = measure_bit_depth_step(image, reading.samples, quiet)) {
+                const std::string measured = "for the same exposure its hot pixels are " +
+                                             three_digits_text(step->strength.ratio) + " +- " +
+                                             error_text(step->strength.error) +
+                                             " times as strong in the lights";
+                if (step->certain) {
+                    dark_step = step->factor;
+                    multiply(image, step->factor);
+                    reading.samples *= step->factor;
+                    warnings_.push_back(name + " is on the scale of another bit depth, as " +
+                                        measured + "; its samples were multiplied by " +
+                                        detail::number_text(step->factor));
+                    notes.push_back("on the scale of another bit depth, multiplied by " +
+                                    detail::number_text(step->factor));
+                } else {
+                    warnings_.push_back(name + " may be on the scale of another bit depth, as " +
+                                        measured +
+                                        "; it is subtracted as it is, because that is certain only "
+                                        "with the same exposure, "
+                                        "temperature and gain in both headers and a dark that then "
+                                        "lies no higher than the "
+                                        "lights");
+                }
+            }
+        }
         if (reading.samples != 0.0) {
             notes.push_back("input pedestal " + pedestal_text(reading) + " subtracted");
         }
@@ -1433,6 +1649,33 @@ CalibrationMasters::CalibrationMasters(CalibrationOptions options, const Executi
     load(options_.master_bias, "master bias", &bias_pedestal_, &bias_pattern_, bias_);
     load(options_.master_dark, "master dark", &dark_pedestal_, &dark_pattern_, dark_);
     load(options_.master_flat, "master flat", nullptr, &flat_pattern_, flat_);
+    if (dark_step != 1.0 && bias_) {
+        // A bias of the same program is on the same scale. Its level tells where the dark contains
+        // the bias: it then lies no higher than the dark, and by less than half a step below it, as
+        // the dark was before or as it is now. A dark without its bias tells nothing of it.
+        const std::string name = "the master bias " + detail::path_text(*options_.master_bias);
+        const double half_step = std::sqrt(std::max(dark_step, 1.0 / dark_step));
+        const double level = median_of(*bias_) - bias_pedestal_;
+        const double now = median_of(*dark_) - dark_pedestal_;
+        const auto on_scale_of = [&](double dark_level) {
+            return options_.dark_includes_bias && level > 0.0 &&
+                   level <= bias_above_dark * dark_level && dark_level < half_step * level;
+        };
+        if (on_scale_of(now / dark_step)) {
+            multiply(*bias_, dark_step);
+            bias_pedestal_ *= dark_step;
+            warnings_.push_back(name +
+                                " is on the scale on which the master dark was; its samples "
+                                "were multiplied by " +
+                                detail::number_text(dark_step) + " too");
+            master_history_.push_back("master bias " + file_name(*options_.master_bias) +
+                                      ": on the scale of the master dark, multiplied by " +
+                                      detail::number_text(dark_step));
+        } else if (!on_scale_of(now)) {
+            warnings_.push_back(name + " is taken as it is: its level does not tell whether it is "
+                                       "on the scale on which the master dark was");
+        }
+    }
     std::optional<Image> flat_dark;
     load(options_.master_flat_dark, "master flat-dark", nullptr, nullptr, flat_dark);
     if (options_.defect_map) {
@@ -3206,12 +3449,16 @@ calibrate_frames(std::span<const std::filesystem::path> lights, const Calibratio
         throw ProcessCancelled();
     }
     CalibrationOptions prepared = options;
+    const bool choose_scale_lights = prepared.scale_lights.empty();
     std::vector<std::filesystem::path> to_calibrate;
     for (std::size_t i = 0; i < lights.size(); ++i) {
         // A light whose result is kept is not opened.
         std::error_code ignored;
         if (!io.write_files || output.existing == ExistingResults::replace ||
             !std::filesystem::exists(report.frames[i].output, ignored)) {
+            if (choose_scale_lights) {
+                prepared.scale_lights.push_back(lights[i]);
+            }
             to_calibrate.push_back(lights[i]);
         }
     }
@@ -3650,6 +3897,19 @@ constexpr auto message_forms = std::to_array<std::string_view>({
     "the master dark {1} was in data numbers; its samples were multiplied by {2}",
     "the master flat {1} was in data numbers; its samples were multiplied by {2}",
     "the master flat-dark {1} was in data numbers; its samples were multiplied by {2}",
+    "the master dark {1} is on the scale of another bit depth, as for the same exposure its hot "
+    "pixels are {2} +- {3} times as strong in the lights; its samples were multiplied by {4}",
+    "the master dark {1} may be on the scale of another bit depth, as for the same exposure its "
+    "hot "
+    "pixels are {2} +- {3} times as strong in the lights; it is subtracted as it is, because that "
+    "is "
+    "certain only with the same exposure, temperature and gain in both headers and a dark that "
+    "then "
+    "lies no higher than the lights",
+    "the master bias {1} is on the scale on which the master dark was; its samples were multiplied "
+    "by {2} too",
+    "the master bias {1} is taken as it is: its level does not tell whether it is on the scale on "
+    "which the master dark was",
     "the defect map {1} marks {2} % of the pixels; is it a defect map?",
     "the defect map {1} marks {2} % of the pixels of channel {3}; is it a defect map?",
     "the master flat had a master subtracted from its frames when it was made, and the master "

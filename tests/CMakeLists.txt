@@ -55,6 +55,7 @@ add_executable(starbench_tests
     cosmetic_correction_test.cpp
     cosmetic_star_width_test.cpp
     credits_test.cpp
+    dark_bit_depth_test.cpp
     dark_optimisation_test.cpp
     data_numbers_test.cpp
     debayer_test.cpp

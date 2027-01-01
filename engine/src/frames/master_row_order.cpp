@@ -24,6 +24,8 @@
 #include <span>
 #include <vector>
 
+#include "frames/hot_pixel_strength.h"
+
 namespace starbench::detail {
 
 namespace {
@@ -39,6 +41,9 @@ constexpr double clear_deviations = 6.0;
 constexpr std::ptrdiff_t step = 2;
 constexpr std::size_t fewest_neighbours = 3;
 constexpr std::size_t rows_at_once = 64;
+/// Samples above this share of the way from the middle one of their image to the largest may be
+/// saturated.
+constexpr double saturated_share = 0.9;
 
 /// A plane of samples by rows.
 struct Plane {
@@ -102,6 +107,87 @@ void keep_strongest(std::vector<HotPixel>& pixels) {
         pixels.resize(most_hot_pixels);
     }
 }
+
+std::vector<HotPixel> hot_pixels(const Plane& dark, const ExecutionContext& context);
+
+/// The middle value, the upper one of an even number; values must not be empty.
+double upper_middle(std::vector<double>& values) {
+    const auto middle = values.begin() + static_cast<std::ptrdiff_t>(values.size() / 2);
+    std::nth_element(values.begin(), middle, values.end());
+    return *middle;
+}
+
+/// The level above which samples may be saturated (saturated_share). The middle sample is that of
+/// at most about a million, evenly spaced.
+double saturation_limit(std::span<const float> samples) {
+    const std::size_t every = std::max<std::size_t>(1, samples.size() / 1000003);
+    std::vector<double> some;
+    some.reserve(samples.size() / every + 1);
+    float largest = -std::numeric_limits<float>::infinity();
+    for (std::size_t i = 0; i < samples.size(); ++i) {
+        if (std::isfinite(samples[i])) {
+            largest = std::max(largest, samples[i]);
+            if (i % every == 0) {
+                some.push_back(samples[i]);
+            }
+        }
+    }
+    if (some.empty()) {
+        return largest;
+    }
+    const double level = upper_middle(some);
+    return level + saturated_share * (static_cast<double>(largest) - level);
+}
+
+} // namespace
+
+DarkHotPixels dark_hot_pixels(const Image& dark, const ExecutionContext& context) {
+    DarkHotPixels found{dark.width(), dark.height(), dark.channels(), {}, false};
+    if (dark.empty()) {
+        return found;
+    }
+    const double limit = saturation_limit(dark.samples());
+    for (std::size_t c = 0; c < dark.channels(); ++c) {
+        const std::span<const float> samples = dark.plane(c);
+        for (const HotPixel& pixel : hot_pixels({samples, dark.width(), dark.height()}, context)) {
+            if (samples[pixel.y * dark.width() + pixel.x] <= limit) {
+                found.pixels.push_back({pixel.x, pixel.y, c, pixel.residual});
+            }
+        }
+    }
+    found.enough = found.pixels.size() >= fewest_hot_pixels;
+    return found;
+}
+
+std::optional<HotPixelStrength> hot_pixel_strength(const DarkHotPixels& dark, const Image& light) {
+    if (!dark.enough || dark.width != light.width() || dark.height != light.height() ||
+        dark.channels != light.channels()) {
+        return std::nullopt;
+    }
+    const double limit = saturation_limit(light.samples());
+    std::vector<double> ratios;
+    for (const DarkHotPixel& pixel : dark.pixels) {
+        const Plane plane{light.plane(pixel.channel), light.width(), light.height()};
+        const double ratio = plane.residual(pixel.x, pixel.y) / pixel.residual;
+        if (std::isfinite(ratio) && plane.samples[pixel.y * light.width() + pixel.x] <= limit) {
+            ratios.push_back(ratio);
+        }
+    }
+    if (ratios.size() < fewest_hot_pixels) {
+        return std::nullopt;
+    }
+    HotPixelStrength strength;
+    strength.ratio = upper_middle(ratios);
+    for (double& ratio : ratios) {
+        ratio = std::abs(ratio - strength.ratio);
+    }
+    // The standard error of a median is sqrt(pi / 2) times that of a mean.
+    strength.error = 1.2533141373155 * 1.482602218505602 * upper_middle(ratios) /
+                     std::sqrt(static_cast<double>(ratios.size()));
+    return strength;
+}
+
+namespace {
 
 /// The hot pixels of a plane of the dark whose mirrored place is not hot as well (as in a hot
 /// column, which lies the same in both orders), the strongest of them.
