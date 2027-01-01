@@ -1188,6 +1188,37 @@ TEST_CASE("curve editor: the colours of the channels stand out against the plot"
     }
 }
 
+TEST_CASE("curve editor: the line of no change is dashed in a colour of its own",
+          "[app][curve_editor]") {
+    CurvesForm fixture;
+    CurvePlot& plot = *fixture.plot;
+    // The share of the diagonal between two values where the colour of the line shows. Its dashes
+    // are thin and drawn smooth: a place counts where a pixel is far more yellow than any grey.
+    const auto share = [&](double from, double to) {
+        const QImage image = plot.grab().toImage();
+        const double ratio = image.devicePixelRatio();
+        int yellow = 0;
+        constexpr int samples = 100;
+        for (int i = 0; i < samples; ++i) {
+            const double value = from + (to - from) * i / samples;
+            const QPointF place = plot.to_widget(Point{value, value}) * ratio;
+            const QColor colour =
+                image.pixelColor(static_cast<int>(place.x()), static_cast<int>(place.y()));
+            yellow += colour.red() - colour.blue() > 40 && colour.green() - colour.blue() > 30;
+        }
+        return static_cast<double>(yellow) / samples;
+    };
+    // The straight curve lies on it.
+    CHECK(share(0.05, 0.95) < 0.05);
+    starbench::ParameterSet lifted = fixture.form.parameters();
+    lifted.set("points", PointList{{{0.0, 0.0}, {0.3, 0.7}, {1.0, 1.0}}});
+    fixture.form.set_parameters(lifted);
+    const double shown = share(0.05, 0.9);
+    CHECK(shown > 0.3);
+    // Dashed, not a whole line.
+    CHECK(shown < 0.95);
+}
+
 // --- The range of tones ----------------------------------------------------------------------
 
 namespace {

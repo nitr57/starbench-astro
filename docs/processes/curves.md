@@ -27,7 +27,8 @@ colour. One Apply applies them all, and a range of tones or a painted mask can l
 
 ## In the program
 
-The curve lies in a plot over the histogram of the image.
+The curve lies in a plot over the histogram of the image. Where it runs along the yellow dashed
+diagonal, it changes nothing.
 
 - Click to add a point and drag to move it. Double-click, Delete or Backspace removes it. At least 2
   points stay, and at most 16 are possible. Escape during a drag puts the point back.

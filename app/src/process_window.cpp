@@ -547,6 +547,14 @@ QStringList halo_messages() {
     return messages;
 }
 
+/// Whether a stretch still has defaults with which it changes nothing. Arcsinh Stretch and the
+/// others start with settings that show what they do.
+bool changes_nothing_yet(const Process& process, const ParameterSet& parameters) {
+    const std::string& identifier = process.declaration().identifier;
+    return (identifier == "midtone_stretch" || identifier == "generalised_hyperbolic_stretch") &&
+           parameters == process.default_parameters();
+}
+
 } // namespace
 
 QString ProcessWindow::sample_range_message(const SampleRangeFindings& findings) {
@@ -1386,6 +1394,7 @@ ProcessWindow::ProcessWindow(const Process& process, ComputeDevices& devices, QW
         if (on) {
             request_preview();
         } else {
+            preview_waits_ = false;
             clear_preview_failure();
             preview_refused_ = false;
             if (connected_) {
@@ -1570,6 +1579,7 @@ void ProcessWindow::bind_to_adjustment_layer(ImageSession& session, LayerId laye
         // A preview of the window before ends: the layer shows itself now.
         const QSignalBlocker blocker(preview_box_);
         preview_box_->setChecked(false);
+        preview_waits_ = false;
         clear_preview_failure();
     }
     if (connected_) {
@@ -1932,6 +1942,25 @@ bool ProcessWindow::preview_on() const { return preview_box_->isChecked(); }
 
 void ProcessWindow::set_preview(bool on) { preview_box_->setChecked(on); }
 
+void ProcessWindow::start_preview() {
+    if (bound_layer_ || preview_on() || preview_box_->isHidden() || !preview_box_->isEnabled() ||
+        previews_script(process_.declaration())) {
+        return;
+    }
+    if (geometry_panel_ != nullptr && geometry_panel_->has_frame()) {
+        // The frame is drawn on the image itself, not on another window's preview of it.
+        connected_->end_preview(connected_->preview_owner());
+        return;
+    }
+    preview_waits_ = true;
+    preview_box_->setChecked(true);
+}
+
+bool ProcessWindow::preview_has_to_wait() const {
+    return connected_->busy() || !problems().isEmpty() ||
+           changes_nothing_yet(process_, form_->parameters());
+}
+
 void ProcessWindow::update_preview_note() {
     if (full_preview_button_ == nullptr) {
         return;
@@ -1989,6 +2018,7 @@ void ProcessWindow::retarget() {
             } else {
                 const QSignalBlocker blocker(preview_box_);
                 preview_box_->setChecked(false);
+                preview_waits_ = false;
             }
         }
         emit target_changed(now);
@@ -2010,11 +2040,12 @@ void ProcessWindow::connect_target() {
                 }
                 return;
             }
-            if (owner != this && preview_on()) {
+            if (owner != this && preview_on() && (owner != nullptr || !preview_waits_)) {
                 // Another window took over the preview of this image, or a step ended it: what
                 // the preview said ends with it, as when Preview is switched off.
                 const QSignalBlocker blocker(preview_box_);
                 preview_box_->setChecked(false);
+                preview_waits_ = false;
                 clear_preview_failure();
                 busy_->set_busy(false);
                 update_state();
@@ -2043,6 +2074,16 @@ void ProcessWindow::connect_target() {
     }
     connections_.push_back(
         connect(session, &ImageSession::busy_changed, this, &ProcessWindow::update_state));
+    connections_.push_back(connect(session, &ImageSession::busy_changed, this, [this](bool busy) {
+        if (!busy) {
+            restart_waiting_preview();
+        }
+    }));
+    if (geometry_panel_ != nullptr && geometry_panel_->has_frame()) {
+        // A preview of another size comes or goes, and with it the frame.
+        connections_.push_back(connect(session, &ImageSession::shown_changed, geometry_panel_,
+                                       &GeometryPanel::update_state));
+    }
     connections_.push_back(
         connect(session, &ImageSession::file_path_changed, this, &ProcessWindow::update_state));
     if (header_editor_ != nullptr) {
@@ -2934,6 +2975,13 @@ void ProcessWindow::request_preview() {
         busy_->set_busy(false);
         return;
     }
+    if (preview_waits_ && preview_has_to_wait()) {
+        // Nothing to show yet. The window takes the preview over all the same: what is missing may
+        // be picked on the image, which another window's preview would be in the way of.
+        connected_->end_preview(connected_->preview_owner());
+        return;
+    }
+    preview_waits_ = false;
     if (const QStringList list = problems(); !list.isEmpty()) {
         // The view says that there is no preview, and why; the problem line says it here.
         preview_refused_ = true;
@@ -2989,6 +3037,13 @@ void ProcessWindow::restart_refused_preview(bool always) {
     // layer or mask; a preview it was refused, or that is refused now, is asked for here.
     if (!bound_layer_ && preview_on() && connected_ && connected_->preview_owner() == this &&
         (always || preview_refused_ || !problems().isEmpty())) {
+        request_preview();
+    }
+    restart_waiting_preview();
+}
+
+void ProcessWindow::restart_waiting_preview() {
+    if (!bound_layer_ && preview_on() && connected_ && preview_waits_) {
         request_preview();
     }
 }
@@ -3068,6 +3123,10 @@ bool ProcessWindow::apply() {
     // A modal licence or script prompt can run the event loop.
     if (workflow_target_ && (session != target() || !problems().isEmpty()))
         return false;
+    if (preview_waits_) {
+        // Applying ends the preview, also one that has not begun.
+        set_preview(false);
+    }
     watch_step(*session);
     return session->apply(this, process_, form_->parameters(), devices_.current(), combination(),
                           removed_choice(), kept_model_choice(), all_layers());
@@ -3585,7 +3644,11 @@ void ProcessWindow::take_over_from(const ProcessWindow& other) {
         update_state();
     }
     if (other.preview_on() && !preview_box_->isHidden()) {
-        set_preview(true);
+        if (other.preview_waits_) {
+            start_preview();
+        } else {
+            set_preview(true);
+        }
     }
     if (other.help_shown()) {
         set_help_shown(true);

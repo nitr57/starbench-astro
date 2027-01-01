@@ -24773,6 +24773,18 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Protokollordner</translation>
     </message>
     <message>
+        <source>Process Windows</source>
+        <translation>Prozessfenster</translation>
+    </message>
+    <message>
+        <source>Switch on Preview when a process window opens</source>
+        <translation>Vorschau beim Öffnen eines Prozessfensters einschalten</translation>
+    </message>
+    <message>
+        <source>The image then shows at once what the process would do; nothing changes until Apply. An image has one preview at a time, so the window opened last takes it over. Crop opens without it, since its frame is dragged on the image itself, and so do your scripts and a step opened from the history, whose effect the image shows already. Switched off, every window waits for its Preview switch.</source>
+        <translation>Das Bild zeigt dann sofort, was der Prozess bewirken würde; bis zum Anwenden ändert sich nichts. Ein Bild hat immer nur eine Vorschau, daher übernimmt sie das zuletzt geöffnete Fenster. Zuschneiden öffnet sich ohne Vorschau, weil sein Rahmen auf dem Bild selbst gezogen wird, ebenso Ihre Skripte und ein aus dem Protokoll geöffneter Schritt, dessen Wirkung das Bild schon zeigt. Ausgeschaltet bleibt die Vorschau jedes Fensters aus, bis Sie sie einschalten.</translation>
+    </message>
+    <message>
         <source>Tool Panel</source>
         <translation>Werkzeugbereich</translation>
     </message>

@@ -47,9 +47,9 @@ or all of them together. On the image, circles mark the search area before a mea
 afterwards the centre, the core, the reach, the ring of the background, the sources and spikes that
 were left out, and the disc. **Show masked pixels** tints every pixel the measurement left out.
 
-The window does not measure on its own. The plot comes from the preview or from **Apply**. It turns
-grey once the settings, the layer or its pixels differ from what was measured; **Result** and
-**Strength** do not make it grey. On another image it is empty until the next measurement. While the
+The plot comes from the preview, which is on when the window opens and measures once a star is set, or
+from **Apply**. It turns grey once the settings, the layer or its pixels differ from what was
+measured; **Result** and **Strength** do not make it grey. On another image it is empty until the next measurement. While the
 preview of another window is shown on the image, the marks and picking wait.
 
 The preview computes the whole image at full size. **Halo** in the window chooses what becomes of

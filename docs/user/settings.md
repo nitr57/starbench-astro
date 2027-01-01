@@ -43,6 +43,11 @@ stored, and the stretches and Curves refuse the image.
 
 ## Workspace
 
+**Switch on Preview when a process window opens**, on at first. The image shows at once what the
+process would do, and nothing changes until Apply. Some windows open without it; see
+[Preview and histogram](preview-and-histogram.md#preview-a-process). Switched off, every window
+waits for its Preview switch.
+
 **Keep the process icons between runs**, off at first. Switched on, the icons on the workspace are
 written to your data folder as they change and are there again at the next start. Switching it on
 keeps the icons the workspace holds then, in place of those kept before; with an empty workspace,

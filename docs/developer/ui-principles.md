@@ -105,7 +105,8 @@ around the image.
 - The line about opening an image shows only on the empty workspace. Below it are a link to
   start the tutorial and, under "Recently opened", up to four of the images opened last:
   text alone in the workspace's grey,
-  each the file's name and, a pixel smaller, its folder; under the pointer the name is brighter
+  each the file's name, a quarter larger than the texts around it since it is what is clicked, and
+  its folder; under the pointer the name is brighter
   and underlined, the tooltip gives the whole path, and a click opens it as File › Open does. A
   file that is gone says so and leaves the list. File › Open Recent lists the last ten, with
   Clear Recent. With an image open the lock-up alone stays, at the same place: the list never
@@ -144,7 +145,8 @@ they paint, and a palette a widget was given of its own follows the new theme to
   (5.30:1 at least), muted text `#5f5f5f` (4.79:1 on title bars at least), disabled text `#707070`
   (3.15:1 on the hover fill), selected text black. Problems are a dark orange, `#a33a12` (4.97:1
   on title bars). The red, green and blue of channels are darker in the light theme (`#c62828`,
-  `#2e7d32`, `#1e5fd6`), at 3:1 or more on panels and bars.
+  `#2e7d32`, `#1e5fd6`), at 3:1 or more on panels and bars. The line of no change in the plot of a
+  curve is a dark yellow, `#8a6a00` (4.94:1 on fields).
 - The workspace of the light theme is `#555555`, a neutral mid grey: 6.54:1 below the panels,
   so that the steps still read and it is the darkest surface, and dark enough that the near-black
   background of a stretched image is not washed out beside it (2.33:1 above `#1a1a1a`), yet no
@@ -213,8 +215,8 @@ The teal tones and their contrast ratios (WCAG 2), checked by `accent_scheme_tes
   panel; a checked button differs from the bar by 1.49:1 and from the hover fill by 1.20:1.
 
 What does not follow the accent: the greys; the red, green and blue of channels in histograms,
-curves and markers; problems and warnings (orange); the tint of the selection overlay, which the
-user chooses; the white and black of handles and dashed outlines on images; and the program's
+curves and markers; the yellow line of no change in the plot of a curve; problems and warnings
+(orange); the tint of the selection overlay, which the user chooses; the white and black of handles and dashed outlines on images; and the program's
 icon. In the curves and histograms the accent marks the chosen point and the focus next to the
 channel colours. Teal lies between their green and blue, but stays apart from both (CIEDE2000
 19 from the green, 37 from the blue; violet was 13 from the blue), and the chosen point is also
@@ -253,6 +255,10 @@ told by its size and ring, so the accent is kept there.
   shows the composite with every layer processed, computed as Apply computes it: about as long
   as applying, one run of the process per pixel layer, after a reduced first pass as for one
   layer.
+- In the plot of a curve the line of no change, where output equals input, is dashed in a yellow
+  of its own (`guide_colour`, at 3:1 or more on the field of the plot in both themes, less where a
+  range dims it): the grid is grey, the curve has the text colour and the channels are red, green
+  and blue.
 - A preview is marked by form as well as by colour: a dashed border in the accent colour and the
   words "not applied". Colour alone is not enough. The words say what is shown: "computing" before
   the first result, "(updating)" while a newer one is computed, and, while only the pixels in view
@@ -1300,6 +1306,18 @@ told by its size and ring, so the accent is kept there.
   commands of an image window's strip, the buttons of the layers panel and of a panel's header,
   the cross that clears a file field whose Choose... menu has Clear), and no menu offers these
   two.
+- A process window that the user opens to set and apply starts with its preview on
+  (`MainWindow::start_preview`), from a menu, the tool panel, an icon, a workflow or a drop on an
+  image; Edit › Settings › Workspace switches that off for all windows. While there is nothing to
+  show yet, the switch is on and the preview waits: the image stays as it is, without the mark of a
+  failed preview. So it is while settings are missing, such as the star of Halo Removal, which the
+  problem line says, while a step runs on the image, and while Histogram Stretch or Generalised
+  Hyperbolic Stretch still has the defaults that change nothing, since the preview of a stretch
+  leaves out the display stretch and a linear image would turn nearly black before anything is set.
+  Applying ends the preview, and it stays off. Without a preview open: Crop, which ends the preview
+  of another window, since its frame is dragged on the image itself; a script of the user, which
+  runs only when asked; a step of the history, whose effect the image shows already; and a window
+  opened to read its help, to run a process icon or with a workspace.
 - A process whose settings list images it can act on, one by one, has "Apply to All" with the
   list's label (Apply to All Fields) between Reset and the apply button: it applies the process
   to every image ticked in the list, each as a step of its own history, all started at once so

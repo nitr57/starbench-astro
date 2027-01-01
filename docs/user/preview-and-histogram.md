@@ -7,9 +7,26 @@ process window. The histogram panel (View › Histogram) shows the values of the
 
 ## Preview a process
 
-1. Switch on Preview in the process window.
+1. Open the process window. Preview is on from the start.
 2. Change the settings. The view follows.
-3. Press Apply. Apply always computes the whole image.
+3. Press Apply. Apply always computes the whole image. Preview is off afterwards.
+
+The view shows the image as it is until there is something to preview:
+
+- While a setting is missing, such as the star in Halo Removal, until you have set it.
+- In Histogram Stretch and Generalised Hyperbolic Stretch, whose first settings change nothing,
+  until you change one.
+- While a step runs on the image, until it has ended.
+
+Preview is off at first where you switch it on yourself:
+
+- in Crop, whose frame you drag on the image while Preview is off,
+- in the window of one of your scripts,
+- in a window opened from a step of the history, whose effect the image shows already,
+- in a window opened with Help or with a workspace, or without an image.
+
+To open every window with Preview off, clear **Switch on Preview when a process window opens** in
+Edit › Settings, tab Workspace.
 
 The view has a dashed border and says "Preview: not applied". While a newer result is computed it
 says "(updating)". If a preview cannot be computed, the view shows the image unchanged with

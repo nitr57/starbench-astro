@@ -6,8 +6,8 @@
 // the accent scheme of the look (style.h), the background of the workspace
 // (workspace_background.h), whether the program shows its start picture (start_picture.h),
 // whether opening a file scales data numbers to 0 to 1 (starbench/data_numbers.h), the
-// preview resolution (preview_resolution.h), chosen in the View menu, and the language of the
-// program's texts (language.h).
+// preview resolution (preview_resolution.h), chosen in the View menu, whether process windows open
+// with their preview on, and the language of the program's texts (language.h).
 
 #pragma once
 
@@ -127,6 +127,11 @@ class Settings : public QObject {
     /// Stores the resolution; every open image and process window follows it at once
     /// (preview_resolution_changed).
     void set_preview_resolution(PreviewResolution resolution);
+
+    /// Whether a process window that the user opens starts with its preview on (on unless
+    /// switched off; MainWindow::start_preview). Read each time a window opens.
+    [[nodiscard]] bool preview_on_opening() const;
+    void set_preview_on_opening(bool on);
 
     /// The least render cache budget that can be chosen: 0.5 GiB.
     static constexpr std::size_t least_render_cache_budget = std::size_t{1} << 29U;

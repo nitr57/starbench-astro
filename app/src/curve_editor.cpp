@@ -804,8 +804,8 @@ void CurvePlot::paintEvent(QPaintEvent* /*event*/) {
 
     draw_histogram(painter, area);
 
-    // A quiet grid at the quarters of both ranges, and the diagonal where x and y share their
-    // range.
+    // A quiet grid at the quarters of both ranges, and where x and y share their range the
+    // diagonal, on which a curve changes nothing: in a colour of its own, to be found at once.
     const QColor grid = quiet_border_colour();
     painter.setPen(QPen(grid, 1.0, Qt::DotLine));
     for (int i = 1; i < 4; ++i) {
@@ -816,7 +816,7 @@ void CurvePlot::paintEvent(QPaintEvent* /*event*/) {
     }
     const PointListParameter& kind = editing_.kind();
     if (kind.x_minimum == kind.y_minimum && kind.x_maximum == kind.y_maximum) {
-        painter.setPen(QPen(grid, 1.0, Qt::DashLine));
+        painter.setPen(QPen(guide_colour(), 1.0, Qt::DashLine));
         painter.drawLine(area.bottomLeft(), area.topRight());
     }
     if (neutral_middle_) {

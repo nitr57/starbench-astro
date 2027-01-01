@@ -24,6 +24,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QFontMetricsF>
 #include <QLabel>
 #include <QMdiArea>
 #include <QMenu>
@@ -137,6 +138,8 @@ TEST_CASE("recent images: File › Open Recent, the empty workspace and a file t
     QWidget& viewport = *window.workspace().viewport();
     CHECK(viewport.rect().contains(lines.front().second));
     CHECK(lines.front().second.top() > viewport.height() / 2);
+    // A line for the name, a quarter larger than the texts of the workspace, and room around it.
+    CHECK(lines.front().second.height() >= 1.25 * QFontMetricsF(viewport.font()).height() + 6.0);
     starbench::app::ProcessIconLayer& layer = window.process_icons().layer();
     click_at(layer, layer.mapFrom(&viewport, lines.front().second.center()));
     REQUIRE(wait_until([&] { return window.image_windows().size() == 1; }));

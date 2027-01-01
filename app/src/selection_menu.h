@@ -32,6 +32,7 @@
 #include <QPointer>
 #include <QString>
 
+#include <string_view>
 #include <vector>
 
 class QAction;
@@ -100,6 +101,8 @@ class SelectionMenu : public QObject {
   private:
     void active_image_changed(ImageWindow* window);
     void image_opened(ImageWindow* window);
+    /// Opens the window of a process that makes a selection, as its entry in the menu does.
+    ProcessWindow* open_selecting(std::string_view identifier);
     void ask_radius(const QString& title, const QString& label, double initial,
                     bool (SelectionMenu::*step)(double));
     void fill_image_menu();

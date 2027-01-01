@@ -18,6 +18,14 @@ Help › What's New.
   the tick of a process, or of a whole group, to hide it there. The search of the panel and the
   menus still have it.
 
+### Changed
+
+- A process window opens with Preview on, so that the image shows at once what the process would
+  do. Crop, your own scripts and the steps of the history open without it. To open every window
+  with Preview off, as before, use the switch in Edit › Settings › Workspace.
+- In Curves, the diagonal on which nothing changes is a yellow dashed line instead of a grey one.
+- On the empty workspace, the images under Recently opened are listed in larger type.
+
 ### Fixed
 
 - Calibration no longer applies a master upside down when its FITS file does not say in which order

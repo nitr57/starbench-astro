@@ -152,7 +152,7 @@ brightens what you see and changes no sample of the image. See
 1. Click the image window you want to change.
 2. Choose **Process › Stretch › Auto Stretch**. A window with the settings opens. The **?** button
    explains them.
-3. Tick **Preview** to see the result first.
+3. The image shows a preview of the result. **Preview** switches it off and on.
 4. Press **Apply**.
 
 **Edit › Undo** takes the step back and **Edit › Redo** makes it again. Most other processes work
