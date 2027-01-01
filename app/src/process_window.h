@@ -272,6 +272,17 @@ class ProcessWindow : public QWidget {
 
     [[nodiscard]] bool preview_on() const;
     void set_preview(bool on);
+    /// Switches the preview on for a window that has just opened (MainWindow::start_preview), if
+    /// there is an image and the process offers a preview now. Not for a process whose frame is
+    /// dragged on the image while the preview is off (GeometryPanel::has_frame), nor for a script
+    /// of the user, which runs only when asked. While there is nothing to show yet the preview
+    /// waits: the switch is on, and the image stays as it is, without the mark of a failed
+    /// preview. So it is while settings are missing (the star of Halo Removal), which the problem
+    /// line says, while a step runs on the image, and while a stretch still has the defaults that
+    /// change nothing (Histogram Stretch): its preview shows a linear image without the display
+    /// stretch, which would turn nearly black before anything is set. In each case the window
+    /// takes the preview over from the one that had it.
+    void start_preview();
 
     /// Applies the process to the target, as the apply button does; for a window bound to an
     /// adjustment layer, stores a change that waits at once (settle). Returns whether a step was
@@ -538,6 +549,11 @@ class ProcessWindow : public QWidget {
     /// Asks for the window's own preview again where the session does not do it by itself: one
     /// that was refused, or that is refused now; with always, any.
     void restart_refused_preview(bool always);
+    /// Asks for the preview that waits (preview_waits_), which it does as long as it has to.
+    void restart_waiting_preview();
+    /// Whether there is nothing to show yet: settings are missing or change nothing, or a step
+    /// runs, whose end would end a preview of the state before it.
+    [[nodiscard]] bool preview_has_to_wait() const;
     /// Takes the message of a failed preview (or its cautions) away, if it is shown.
     void clear_preview_failure();
     void offer_cpu(const StepResult& result);
@@ -704,6 +720,9 @@ class ProcessWindow : public QWidget {
     /// Whether the latest preview request was refused here, because of a problem with the
     /// parameters.
     bool preview_refused_ = false;
+    /// Whether the preview that start_preview switched on has shown nothing yet because it has to
+    /// wait.
+    bool preview_waits_ = false;
     /// For a bound window: whether the form's settings wait to be stored, whether this window's
     /// store or flattening runs, whether a flattening waits for a store, and the history
     /// (position, number of steps) after the window's last store while its editing run lasts.

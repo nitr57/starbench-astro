@@ -235,14 +235,20 @@ void SelectionMenu::update_actions() {
     action(QStringLiteral("use_selection"))->setChecked(selection && selection->enabled());
 }
 
-ProcessWindow* SelectionMenu::select_stars() {
-    const Process* process = find_process("star_selection");
-    return process != nullptr ? window_.open_process_window(*process) : nullptr;
+ProcessWindow* SelectionMenu::open_selecting(std::string_view identifier) {
+    const Process* process = find_process(identifier);
+    if (process == nullptr) {
+        return nullptr;
+    }
+    ProcessWindow* window = window_.open_process_window(*process);
+    window_.start_preview(*window);
+    return window;
 }
 
+ProcessWindow* SelectionMenu::select_stars() { return open_selecting("star_selection"); }
+
 ProcessWindow* SelectionMenu::select_by_brightness() {
-    const Process* process = find_process("brightness_selection");
-    return process != nullptr ? window_.open_process_window(*process) : nullptr;
+    return open_selecting("brightness_selection");
 }
 
 bool SelectionMenu::invert() {

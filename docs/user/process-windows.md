@@ -24,7 +24,8 @@ had last.
 - Some windows also have an Apply to All button for the images ticked in a list.
 - The target line above the buttons names the image and layer, and has the pin. See
   [Concepts](concepts.md).
-- Preview shows the result first. See [Preview and histogram](preview-and-histogram.md).
+- Preview shows the result first and is on when the window opens. See
+  [Preview and histogram](preview-and-histogram.md).
 
 Gradient Removal has a Method choice at the top: Polynomial, Flexible surface or By reference.
 Reset keeps the method. The method of the other process cannot be chosen while a step runs or

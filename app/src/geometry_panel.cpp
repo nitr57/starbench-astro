@@ -321,7 +321,9 @@ void GeometryPanel::update_result() {
 
 std::optional<CropFrame> GeometryPanel::frame() const {
     const ImageSession* target = session();
-    if (!crop_ || target == nullptr || !isVisible() || window_.preview_on()) {
+    if (!crop_ || target == nullptr || !isVisible() || window_.preview_on() ||
+        target->shown().size_preview) {
+        // Not on a preview of another size either, where the frame would lie elsewhere.
         return std::nullopt;
     }
     const Document& document = target->document();

@@ -10,19 +10,19 @@
 // window is narrow and whole in its tooltip, so that the window keeps its size while it changes.
 //
 // The Crop window also draws its frame on the target's image window while the window is shown
-// and its preview is off (crop_frame.h): the rectangle the crop keeps, upright or turned, with
-// the image outside it shaded, eight handles, and the result's top left corner marked in the
-// accent colour (so that a flip shows). The frame follows every change of the settings. The left
-// button drags it whatever tool is chosen: inside it moves the frame, a handle resizes it (Shift
-// keeps the proportions), the band just outside a corner turns it about its centre (Shift in
-// steps of 15°); a press anywhere else goes to the image window as usual, and so does the left
-// button with Space held (to pan), the wheel and the middle button. The settings follow the drag
-// at once (an upright frame becomes a rectangle in whole pixels, a turned one the turned
-// rectangle) without computing the image; a preview switched on afterwards shows the result. The
-// pointer shows what a press would do and the status line of the main window says it in words.
-// While the image window has the keyboard focus and the frame has been dragged since its settings
-// were last set otherwise, Escape takes back the drag in progress, or else those changes, and
-// Enter applies; otherwise both keys are the image window's.
+// and its preview is off (crop_frame.h), and no other window shows a preview of another size: the
+// rectangle the crop keeps, upright or turned, with the image outside it shaded, eight handles, and
+// the result's top left corner marked in the accent colour (so that a flip shows). The frame
+// follows every change of the settings. The left button drags it whatever tool is chosen: inside it
+// moves the frame, a handle resizes it (Shift keeps the proportions), the band just outside a
+// corner turns it about its centre (Shift in steps of 15°); a press anywhere else goes to the image
+// window as usual, and so does the left button with Space held (to pan), the wheel and the middle
+// button. The settings follow the drag at once (an upright frame becomes a rectangle in whole
+// pixels, a turned one the turned rectangle) without computing the image; a preview switched on
+// afterwards shows the result. The pointer shows what a press would do and the status line of the
+// main window says it in words. While the image window has the keyboard focus and the frame has
+// been dragged since its settings were last set otherwise, Escape takes back the drag in progress,
+// or else those changes, and Enter applies; otherwise both keys are the image window's.
 //
 // The Crop window also offers To the Area All Frames Cover (starbench/common_area.h): a button
 // that sets the rectangle in pixels to the area a stack records in its header (Integration and
@@ -65,6 +65,10 @@ class GeometryPanel : public QWidget {
     /// The panel of window, whose form is form; for any geometric process, the frame for crop.
     GeometryPanel(ParameterForm& form, ProcessWindow& window);
     ~GeometryPanel() override;
+
+    /// Whether the process has a frame that is dragged on the image while the preview is off
+    /// (Crop).
+    [[nodiscard]] bool has_frame() const noexcept { return crop_; }
 
     GeometryPanel(const GeometryPanel&) = delete;
     GeometryPanel& operator=(const GeometryPanel&) = delete;

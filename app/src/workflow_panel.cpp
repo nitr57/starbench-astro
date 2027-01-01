@@ -777,6 +777,7 @@ void WorkflowPanel::run(int i) {
     if (target)
         form->require_workflow_target(*source, *target);
     ProcessIconWorkspace::load_into(*form, icon);
+    window_.start_preview(*form);
     watch_step(form, source, id, target);
 }
 

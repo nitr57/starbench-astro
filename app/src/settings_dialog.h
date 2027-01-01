@@ -69,6 +69,7 @@ class SettingsDialog : public QDialog {
     /// The render cache budget in GiB; 0 shows "Automatic".
     QDoubleSpinBox* render_cache_;
     QCheckBox* scale_data_numbers_;
+    QCheckBox* preview_on_opening_;
     QCheckBox* keep_process_icons_;
 };
 

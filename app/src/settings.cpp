@@ -36,6 +36,7 @@ const QString former_last_settings_switch_key =
     QStringLiteral("process_windows/open_with_last_settings");
 const QString render_cache_key = QStringLiteral("memory/render_cache_budget");
 const QString preview_resolution_key = QStringLiteral("preview/resolution");
+const QString preview_on_opening_key = QStringLiteral("preview/on_opening");
 const QString language_setting_key = QStringLiteral("appearance/language");
 
 } // namespace
@@ -186,6 +187,15 @@ void Settings::set_preview_resolution(PreviewResolution resolution) {
     store_.setValue(preview_resolution_key, resolution_key(resolution));
     store_.sync();
     emit preview_resolution_changed(resolution);
+}
+
+bool Settings::preview_on_opening() const {
+    return store_.value(preview_on_opening_key, true).toBool();
+}
+
+void Settings::set_preview_on_opening(bool on) {
+    store_.setValue(preview_on_opening_key, on);
+    store_.sync();
 }
 
 std::optional<std::size_t> Settings::render_cache_choice() const {

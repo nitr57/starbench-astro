@@ -487,6 +487,11 @@ A window with Preview on calls `ImageSession::show_preview`; one bound to an adj
 document, computed as the step computes it. No preview enters the document, a saved file or the
 history.
 
+`MainWindow::start_preview` switches Preview on in a window the user has just opened, after its
+settings and its target are set, unless `Settings::preview_on_opening` is off.
+`ProcessWindow::start_preview` leaves out the windows that start without one. Code that opens a
+window with `open_process_window` alone gets it with Preview off.
+
 Two passes answer a request:
 
 1. **The quick pass** shows within a short time an approximate or exact result for the part in
@@ -1180,7 +1185,7 @@ the source they test, such as `app/tests/curve_editor_test.cpp`. The others by s
 | Subject | Files |
 | --- | --- |
 | Session and steps | `app/tests/image_session_test.cpp`, `app/tests/history_move_test.cpp`, `app/tests/copy_history_test.cpp`, `app/tests/size_change_test.cpp` |
-| Previews | `app/tests/quick_preview_test.cpp`, `app/tests/quick_preview_layers_test.cpp`, `app/tests/preview_resolution_test.cpp`, `app/tests/preview_keep_test.cpp`, `app/tests/fast_preview_test.cpp` |
+| Previews | `app/tests/quick_preview_test.cpp`, `app/tests/quick_preview_layers_test.cpp`, `app/tests/preview_resolution_test.cpp`, `app/tests/preview_keep_test.cpp`, `app/tests/preview_on_opening_test.cpp`, `app/tests/fast_preview_test.cpp` |
 | Display stretch | `app/tests/display_stretch_test.cpp`, `app/tests/display_stretch_channels_test.cpp`, `app/tests/display_function_test.cpp`, `app/tests/display_stretch_window_test.cpp` |
 | Windows and panels | `app/tests/floating_windows_test.cpp`, `app/tests/minimised_windows_test.cpp`, `app/tests/window_snap_test.cpp`, `app/tests/panel_dock_test.cpp` |
 | Layers and masks | `app/tests/layers_test.cpp`, `app/tests/layer_cache_test.cpp`, `app/tests/layer_device_test.cpp`, `app/tests/mask_images_test.cpp`, `app/tests/mask_switch_test.cpp` |

@@ -226,6 +226,22 @@ SettingsDialog::SettingsDialog(Settings& settings, QWidget* parent)
         files));
     add_part(tr("Files"), files);
 
+    // How a process window opens.
+    auto* windows = new QGroupBox(tr("Process Windows"), this);
+    preview_on_opening_ =
+        new QCheckBox(tr("Switch on Preview when a process window opens"), windows);
+    preview_on_opening_->setObjectName(QStringLiteral("preview_on_opening"));
+    preview_on_opening_->setChecked(settings_.preview_on_opening());
+    auto* windows_layout = new QVBoxLayout(windows);
+    windows_layout->addWidget(preview_on_opening_);
+    windows_layout->addWidget(explanation(
+        tr("The image then shows at once what the process would do; nothing changes until Apply. "
+           "An image has one preview at a time, so the window opened last takes it over. Crop "
+           "opens without it, since its frame is dragged on the image itself, and so do your "
+           "scripts and a step opened from the history, whose effect the image shows already. "
+           "Switched off, every window waits for its Preview switch."),
+        windows));
+
     // Whether the process icons outlive the run.
     auto* icons = new QGroupBox(tr("Process Icons"), this);
     keep_process_icons_ = new QCheckBox(tr("Keep the process icons between runs"), icons);
@@ -245,6 +261,7 @@ SettingsDialog::SettingsDialog(Settings& settings, QWidget* parent)
     auto* workspace_layout = new QVBoxLayout(workspace);
     workspace_layout->setContentsMargins(0, 0, 0, 0);
     workspace_layout->setSpacing(spacing::sections);
+    workspace_layout->addWidget(windows);
     workspace_layout->addWidget(icons);
     add_part(tr("Workspace"), workspace);
 
@@ -372,6 +389,7 @@ void SettingsDialog::store() {
         settings_.set_render_cache_choice(budget);
     }
     settings_.set_scale_data_numbers(scale_data_numbers_->isChecked());
+    settings_.set_preview_on_opening(preview_on_opening_->isChecked());
     settings_.set_keep_process_icons(keep_process_icons_->isChecked());
 }
 

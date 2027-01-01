@@ -278,8 +278,16 @@ class MainWindow : public QMainWindow {
     /// (process_catalogue.h, WindowMethod) shows its method and keeps its place under the shared
     /// window's name. It opens with the defaults of its process, whatever a window of the
     /// process was set to before; a caller that opens it for a process icon, a step of the
-    /// history or an adjustment layer sets their settings afterwards.
+    /// history or an adjustment layer sets their settings afterwards. Its preview is off; what
+    /// opens it for the user to set and apply ends with start_preview.
     ProcessWindow* open_process_window(const Process& process);
+    /// Switches the preview of a window on that was just opened for the user, once it has its
+    /// settings and its target, unless Settings::preview_on_opening is off
+    /// (ProcessWindow::start_preview says which windows start without one). Not for a window
+    /// opened to read its help, to run a process icon, for a step of the history, whose effect the
+    /// image shows already, for an adjustment layer, which shows itself, or with a workspace, whose
+    /// windows would take the preview from each other.
+    void start_preview(ProcessWindow& window) const;
     /// Changes the method of the process window (ProcessWindow::method_box): a method of its own
     /// process is set in it; for one of the other process of its shared window, a window of that
     /// process takes its place in the same frame, minimised ones restored first, and takes over

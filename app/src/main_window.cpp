@@ -566,7 +566,7 @@ void MainWindow::open_entry(const CatalogueEntry& entry) {
             direct_->apply_to_active(*process);
             return;
         }
-        open_process_window(*process);
+        start_preview(*open_process_window(*process));
     } else if (const CatalogueCommand* command = entry.command()) {
         if (command->identifier == "statistics") {
             open_statistics_window();
@@ -2700,6 +2700,23 @@ ProcessWindow* MainWindow::open_process_window(const Process& process) {
     open_floating(window, QSize());
     tool_panel_->note_used(process);
     return window;
+}
+
+void MainWindow::start_preview(ProcessWindow& window) const {
+    if (!settings_.preview_on_opening()) {
+        return;
+    }
+    window.start_preview();
+    if (!window.preview_on()) {
+        return;
+    }
+    // Of several windows that wait for the end of the same step, the one opened last has the
+    // preview, as it has it where none waits.
+    for (ProcessWindow* other : process_windows()) {
+        if (other != &window && other->target() == window.target() && !other->adjustment_layer()) {
+            other->set_preview(false);
+        }
+    }
 }
 
 ProcessWindow* MainWindow::make_process_window(const Process& process) {

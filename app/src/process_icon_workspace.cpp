@@ -500,6 +500,7 @@ QWidget* ProcessIconWorkspace::open_window(ProcessIcons::Id id) {
     }
     ProcessWindow* window = window_.open_process_window(*icon.process);
     load_into(*window, icon);
+    window_.start_preview(*window);
     return window;
 }
 
@@ -784,6 +785,7 @@ bool ProcessIconWorkspace::drop(QWidget* contents, const QMimeData& data) {
             }
             ProcessWindow* opened = window_.open_process_window(*process);
             opened->set_pinned(true);
+            window_.start_preview(*opened);
             return true;
         }
         if (const CatalogueCommand* command = dragged_image_command(data)) {
