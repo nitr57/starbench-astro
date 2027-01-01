@@ -1583,7 +1583,8 @@ QJsonObject calibrate_frames_definition() {
                                     "values below 0 and above 1."))},
          {QStringLiteral("detect_data_numbers"),
           flag(true, QStringLiteral("Take inputs whose samples are in data numbers (0..65535) "
-                                    "back to 0..1."))},
+                                    "back to 0..1, and a master dark on the scale of another "
+                                    "bit depth to that of the lights."))},
          {QStringLiteral("skip_empty_frames"),
           flag(true, QStringLiteral("Skip lights whose samples all have one value; no result "
                                     "is written for them."))},

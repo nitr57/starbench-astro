@@ -112,7 +112,7 @@ changes:
 | Limit to 0 to 1 | `clip` | Output | `true` or `false` | `true` | | Cuts the results to 0 to 1 also in floating point. Off, they keep their values, so that noise below 0 does not raise the mean of a dark background. |
 | Existing results | `overwrite` | Output | one of `skip`, `replace`, `fail` | `skip` | | What becomes of a light whose result is in the output folder already. A light itself is never replaced.<br>`skip` (Skip): keeps the result and calibrates the others, so that a second run does the lights that failed or were added.<br>`replace` (Replace): writes the result again.<br>`fail` (Fail): reports the light as failed. |
 | Overscan | `overscan` | Overscan | text of at most 200 bytes | empty | | For sensors with covered (overscan) areas: the image area as x,y,width,height, then for each of up to four regions source &gt; target, separated by semicolons. The median of each source is subtracted from its target, then the frames are cut to the image area. Masters of the image area's size count as corrected already. Empty for none.<br>Examples: `8,0,4000,3000; 0,0,8,3000 > 8,0,4000,3000` |
-| Detect data numbers | `detect_data_numbers` | Checks | `true` or `false` | `true` | | Takes a file whose samples are in data numbers (0 to 65535) rather than in 0 to 1 back to 0 to 1, and says so in the frame's warnings. |
+| Detect data numbers | `detect_data_numbers` | Checks | `true` or `false` | `true` | | Takes a file whose samples are in data numbers (0 to 65535) rather than in 0 to 1 back to 0 to 1, and says so in the frame's warnings. A master dark on the scale of another bit depth than the lights, such as 12 bits for 16, is taken to theirs. |
 | Skip empty frames | `skip_empty_frames` | Checks | `true` or `false` | `true` | | Leaves out a light with no finite sample other than 0 and writes no result for it. |
 | Measure the noise | `measure_noise` | Checks | `true` or `false` | `true` | | Measures the noise of each channel of every result and records it as NOISE00, NOISE01, ... |
 | Stop at a failure | `stop_on_error` | Checks | `true` or `false` | `false` | | Stops at the first light that fails; the lights after it are not started. Off, the other lights are calibrated. |
@@ -258,6 +258,44 @@ unit. A floating-point bias, dark or flat-dark therefore also gets $s = 1/65535$
 sample in 10,000 lies above 2. From 0 to 1 no sample can lie there, whatever was subtracted, while in data
 numbers the hot pixels and the noise reach it (`dark_level_factor` in
 `engine/src/frames/calibration.cpp`).
+
+**The scale of another bit depth.** Cameras of 12 or 14 bits give counts up to 4095 or 16,383. Some programs
+store them as they are, others multiply them by 16 or 4, so that they fill 16 bits. If a dark comes from one
+kind of program and the lights from the other, the dark is subtracted at a fraction or a multiple of its
+strength. The level alone does not show it, but the hot pixels do. With $l_j$ and $d_j$ what hot pixel $j$ stands
+out by from its neighbours in the light and in the dark, and $t_L$, $t_D$ the exposures, their strength is
+
+$$
+q = \frac{t_D}{t_L} \thinspace \mathrm{median}_j \thinspace \frac{l_j}{d_j}
+$$
+
+The dark is multiplied by $k$, one of 4, 16, 64 or their inverses, if all of this holds:
+
+- $\lvert q / k - 1 \rvert \le 0.15$, with a standard error of at most 5 % of $q$ from at least 50 hot pixels.
+- The samples of the smaller scale reach no higher than its bit depth does: at most $1/k$ in the dark, or $k$ in
+  the light if $k$ is below 1.
+- The median of the dark times $k$ is at most 1.1 times that of the light, both less their pedestal: a light
+  holds all that its dark holds.
+- Both headers give the same exposure (within 1 %), temperature (within 1 °C) and gain. A dark 12 °C warmer or a
+  gain 12 dB higher would also give a factor of 4, and the exposure of a master can be the total of its frames.
+
+If a setting is missing or the exposures differ, a warning says what was found and the dark stays as it is. So it
+does if only the third condition fails. There is no warning if a setting is not certain and the third condition
+fails as well, or if the hot pixels are as strong in the light as in the dark in spite of the exposures.
+
+The lights with the settings of the dark are asked first, then those with uncertain ones, at most five of each,
+until one tells. A light of another temperature or gain, or one that shows too few hot pixels, tells nothing.
+
+A master bias mostly comes from the same program. If the dark contains the bias, the levels tell: the bias is
+multiplied with the dark if it lies at most 5 % higher than the dark did and less than 2, 4 or 8 times below it,
+half a step for a $k$ of 4, 16 or 64 or the inverse. If it fits neither the old nor the new level of the dark, or
+if the dark contains no bias, it stays as it is, with a warning. A flat-dark and a flat are not examined. With an
+overscan correction nothing is, if the masters are cropped already.
+
+Code: `engine/src/frames/calibration.cpp`, type `BitDepthCheck`;
+`engine/src/frames/master_row_order.cpp`, function `hot_pixel_strength`.
+Starbench's choice: the hot pixels decide, and the limits are its own. The tolerance allows for the dark
+current, which changes by about 12 % with 1 °C.
 
 **Order of the rows.** A light and its masters must lie the same way up. A FITS file says with `ROWORDER`
 which row it stores first, and is read as it says. Some programs write masters without it. Such a master is

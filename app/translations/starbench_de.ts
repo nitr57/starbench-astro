@@ -2780,6 +2780,22 @@
         <translation>In Datenwerten (DN): das Master-Flat-Dark {1}; seine Werte wurden mit {2} multipliziert.</translation>
     </message>
     <message>
+        <source>Scale of another bit depth: the master dark {1}. For the same exposure its hot pixels are {2} ± {3} times as strong in the lights; its samples were multiplied by {4}.</source>
+        <translation>Skala einer anderen Bittiefe: das Master-Dark {1}. Bei gleicher Belichtung sind seine heißen Pixel in den Lights {2} ± {3} mal so stark; seine Werte wurden mit {4} multipliziert.</translation>
+    </message>
+    <message>
+        <source>Perhaps on the scale of another bit depth: the master dark {1}. For the same exposure its hot pixels are {2} ± {3} times as strong in the lights. It is subtracted as it is, because that is certain only with the same exposure, temperature and gain in both headers and a dark that then lies no higher than the lights.</source>
+        <translation>Vielleicht auf der Skala einer anderen Bittiefe: das Master-Dark {1}. Bei gleicher Belichtung sind seine heißen Pixel in den Lights {2} ± {3} mal so stark. Es wird unverändert abgezogen, denn sicher ist das nur, wenn Belichtung, Temperatur und Gain in beiden Headern gleich sind und das Dark danach nicht höher liegt als die Lights.</translation>
+    </message>
+    <message>
+        <source>On the scale on which the master dark was: the master bias {1}; its samples were multiplied by {2} too.</source>
+        <translation>Auf der Skala, auf der das Master-Dark war: das Master-Bias {1}; seine Werte wurden ebenfalls mit {2} multipliziert.</translation>
+    </message>
+    <message>
+        <source>Taken as it is: the master bias {1}. Its level does not tell whether it is on the scale on which the master dark was.</source>
+        <translation>Unverändert verwendet: das Master-Bias {1}. Sein Niveau verrät nicht, ob es auf der Skala ist, auf der das Master-Dark war.</translation>
+    </message>
+    <message>
         <source>Many defects: the defect map {1} marks {2} % of the pixels. Is it a defect map?</source>
         <translation>Viele Defekte: Die Defektkarte {1} markiert {2} % der Pixel. Ist sie eine Defektkarte?</translation>
     </message>
@@ -30042,8 +30058,8 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Datenwerte erkennen</translation>
     </message>
     <message>
-        <source>Takes a file whose samples are in data numbers (0 to 65535) rather than in 0 to 1 back to 0 to 1, and says so in the frame&apos;s warnings.</source>
-        <translation>Bringt eine Datei, deren Werte in Datenwerten (0 bis 65535) statt in 0 bis 1 vorliegen, auf 0 bis 1 zurück und vermerkt das in den Warnungen der Aufnahme.</translation>
+        <source>Takes a file whose samples are in data numbers (0 to 65535) rather than in 0 to 1 back to 0 to 1, and says so in the frame&apos;s warnings. A master dark on the scale of another bit depth than the lights, such as 12 bits for 16, is taken to theirs.</source>
+        <translation>Bringt eine Datei, deren Werte in Datenwerten (0 bis 65535) statt in 0 bis 1 vorliegen, auf 0 bis 1 zurück und vermerkt das in den Warnungen der Aufnahme. Ein Master-Dark auf der Skala einer anderen Bittiefe als die Lights, etwa 12 statt 16 Bit, wird auf deren Skala gebracht.</translation>
     </message>
     <message>
         <source>Checks</source>

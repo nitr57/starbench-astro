@@ -312,7 +312,21 @@ struct CalibrationOptions {
     /// master bias, dark or flat-dark stored as floating point is also divided where more than one
     /// finite sample in 10,000 lies above 2: a dark free of its bias has its median near 0 in
     /// either unit. An input still above 1 in its median after that is an error.
+    ///
+    /// With scale_lights, the master dark is also taken from the scale of another bit depth to that
+    /// of the lights, such as one whose 12-bit counts were divided by 65535 for lights whose counts
+    /// fill 16 bits: where its hot pixels are 4, 16 or 64 times as strong in the light as in the
+    /// dark, or the same fraction, within 15 % and allowing for the exposures, the samples of the
+    /// smaller scale fill no more of 0 to 1 than that bit depth does, and the dark then lies no
+    /// higher than the light. That needs the same exposure, temperature and gain in both headers;
+    /// where the exposures differ or one of the settings is missing, a warning says what was found
+    /// and the dark stays as it is. A master bias on the level of the dark is multiplied with it.
     bool detect_data_numbers = true;
+    /// Lights as the camera gave them, for the check of the dark's scale; empty for no check. Those
+    /// of the exposure, temperature and gain of the dark are asked first, then those of uncertain
+    /// settings, at most five of each, until one tells. calibrate_frames takes the lights it will
+    /// calibrate if none is given.
+    std::vector<std::filesystem::path> scale_lights;
 
     /// Leaves out a light whose finite samples are all 0, or that has no
     /// finite sample: its report says so and calibrate_frames writes no result for it.

@@ -2622,7 +2622,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::calibration", "Overscan"),
     QT_TRANSLATE_NOOP("starbench::app::processes::calibration", "For sensors with covered (overscan) areas: the image area as x,y,width,height, then for each of up to four regions source > target, separated by semicolons. The median of each source is subtracted from its target, then the frames are cut to the image area. Masters of the image area's size count as corrected already. Empty for none."),
     QT_TRANSLATE_NOOP("starbench::app::processes::calibration", "Detect data numbers"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::calibration", "Takes a file whose samples are in data numbers (0 to 65535) rather than in 0 to 1 back to 0 to 1, and says so in the frame's warnings."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::calibration", "Takes a file whose samples are in data numbers (0 to 65535) rather than in 0 to 1 back to 0 to 1, and says so in the frame's warnings. A master dark on the scale of another bit depth than the lights, such as 12 bits for 16, is taken to theirs."),
     QT_TRANSLATE_NOOP("starbench::app::processes::calibration", "Checks"),
     QT_TRANSLATE_NOOP("starbench::app::processes::calibration", "Skip empty frames"),
     QT_TRANSLATE_NOOP("starbench::app::processes::calibration", "Leaves out a light with no finite sample other than 0 and writes no result for it."),

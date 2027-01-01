@@ -258,7 +258,8 @@ void add_calibration_overscan_and_checks(std::vector<ParameterDeclaration>& para
     parameters.push_back(boolean(
         "detect_data_numbers", "Detect data numbers",
         "Takes a file whose samples are in data numbers (0 to 65535) rather than in 0 to 1 back "
-        "to 0 to 1, and says so in the frame's warnings.",
+        "to 0 to 1, and says so in the frame's warnings. A master dark on the scale of another bit "
+        "depth than the lights, such as 12 bits for 16, is taken to theirs.",
         true, group, true));
     parameters.push_back(boolean(
         "skip_empty_frames", "Skip empty frames",
