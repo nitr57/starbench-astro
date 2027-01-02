@@ -9,6 +9,8 @@ Help › What's New.
 
 ### Added
 
+- View › Process Icons shows the process icons of the workspace as a list in a panel. Dragged out
+  of the window it puts the icons on a second screen, where no window covers them. Hidden at first.
 - In Annotation, the Poster style lets you centre a catalogue object, drag the photograph and
   zoom with the wheel, or fit the whole photograph between the margins.
 - In the Layers panel, Ctrl+click and Shift+click select several layers. Duplicate, Group, Merge
@@ -36,6 +38,10 @@ Help › What's New.
 
 ### Fixed
 
+- A panel shown from the View menu while its edge is folded unfolds the panels there as well, in
+  the width they had.
+- Renaming a process icon on the workspace no longer takes the keyboard back when you click
+  elsewhere in the window.
 - Calibration no longer applies a master upside down when its FITS file does not say in which order
   its rows are stored. Such masters left the hot pixels in the lights and added mirrored ones,
   without a warning. The hot pixels of the master dark now show which way up it lies, and a warning

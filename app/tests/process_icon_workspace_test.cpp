@@ -42,7 +42,6 @@
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QDrag>
-#include <QDropEvent>
 #include <QFileInfo>
 #include <QKeyEvent>
 #include <QLabel>
@@ -83,6 +82,7 @@ using starbench::app::ProcessIconLayer;
 using starbench::app::ProcessIcons;
 using starbench::app::ProcessIconWorkspace;
 using starbench::app::ProcessWindow;
+using starbench::app::test::drag_and_drop;
 using starbench::app::test::process;
 using starbench::app::test::TestSettings;
 using starbench::app::test::wait_until;
@@ -135,27 +135,6 @@ struct Fixture {
 
 QMdiSubWindow* sub_window(QWidget* widget) {
     return qobject_cast<QMdiSubWindow*>(widget->parentWidget());
-}
-
-/// Drags the data over the widget and drops it there, as Qt delivers a drag and drop; returns
-/// whether the drop was accepted.
-bool drag_and_drop(QWidget& target, const QMimeData& data, QPoint point = {10, 10}) {
-    QDragEnterEvent enter(point, Qt::CopyAction | Qt::MoveAction, &data, Qt::LeftButton,
-                          Qt::NoModifier);
-    QApplication::sendEvent(&target, &enter);
-    if (!enter.isAccepted()) {
-        return false;
-    }
-    QDragMoveEvent move(point, Qt::CopyAction | Qt::MoveAction, &data, Qt::LeftButton,
-                        Qt::NoModifier);
-    QApplication::sendEvent(&target, &move);
-    if (!move.isAccepted()) {
-        return false;
-    }
-    QDropEvent drop(QPointF(point), Qt::CopyAction | Qt::MoveAction, &data, Qt::LeftButton,
-                    Qt::NoModifier);
-    QApplication::sendEvent(&target, &drop);
-    return drop.isAccepted();
 }
 
 /// Sets the runner of drags of Keep as Icon while it lives.

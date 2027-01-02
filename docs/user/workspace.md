@@ -22,7 +22,8 @@ whole in its tooltip. The device used for processing stands at its right (Device
 
 The panels shown at first are Processes (the tool panel), History, Layers, Histogram and Console. The tool panel
 is at the left, Layers, History and Histogram at the right, the console at the bottom.
-View › Workflows opens one more; see [History and variants](history-and-variants.md).
+View › Workflows opens one more; see [History and variants](history-and-variants.md). View › Process
+Icons opens a list of the [process icons](process-windows.md#arrange-the-icons).
 
 - Drag a panel by its header to another edge, onto another panel (they stack as tabs) or out of
   the window, also to another screen.
@@ -34,9 +35,9 @@ View › Workflows opens one more; see [History and variants](history-and-varian
   the panel.
 
 The arrangement is kept for the next start. A window on a screen that is gone is moved onto one
-that is there. View › Default Arrangement puts panels and tool bars back and shows them. View ›
-Lock Arrangement holds panels and tool bars where they are and at their sizes, so that nothing
-moves by accident. While locked, Default Arrangement is greyed. Folding, showing, hiding and
+that is there. View › Default Arrangement puts panels and tool bars back as at the first start.
+View › Lock Arrangement holds panels and tool bars where they are and at their sizes, so that
+nothing moves by accident. While locked, Default Arrangement is greyed. Folding, showing, hiding and
 choosing tabs still work. A refused drag says so in the status line. Image windows are not
 locked.
 

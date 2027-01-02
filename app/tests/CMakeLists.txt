@@ -129,6 +129,7 @@ add_executable(starbench_app_tests
     preview_on_opening_test.cpp
     preview_resolution_test.cpp
     process_icon_file_test.cpp
+    process_icon_panel_test.cpp
     process_icon_settings_test.cpp
     process_icon_workspace_test.cpp
     project_open_test.cpp

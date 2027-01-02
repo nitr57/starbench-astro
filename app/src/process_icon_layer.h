@@ -37,6 +37,7 @@
 
 #include <optional>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 class QMimeData;
@@ -45,12 +46,20 @@ class QRubberBand;
 namespace starbench::app {
 
 /// A picture of the icon as the layer draws it at rest, in the font, at the device pixel ratio:
-/// the image of a drag that makes such an icon (the tool panel's rows).
-[[nodiscard]] QPixmap process_icon_picture(const ProcessIcon& icon, const QFont& font, qreal ratio);
+/// the image of a drag that makes such an icon (the tool panel's rows). A drag of several icons
+/// shows one of them with their count in a badge.
+[[nodiscard]] QPixmap process_icon_picture(const ProcessIcon& icon, const QFont& font, qreal ratio,
+                                           int count = 1);
 /// The same chip with the symbol of the identifier and the label as its name: the image of the
 /// drag of a row that becomes no icon (a command that keeps no settings as icons).
 [[nodiscard]] QPixmap process_chip_picture(std::string_view identifier, const QString& label,
                                            const QFont& font, qreal ratio);
+
+/// What an icon is and what can be done with it, where it is shown (on the workspace and in the
+/// panel of the icons): the text of its tooltip, as markup that keeps the lines, and the line of
+/// the status bar while the pointer is over it.
+[[nodiscard]] QString process_icon_tip(const ProcessIcon& icon);
+[[nodiscard]] QString process_icon_explanation(const ProcessIcon& icon);
 
 class ProcessIconLayer : public QWidget {
     Q_OBJECT
@@ -80,11 +89,22 @@ class ProcessIconLayer : public QWidget {
     /// The data of a drag of these icons: the file text of process_icon_file.h.
     [[nodiscard]] QMimeData* mime_data(const std::vector<ProcessIcons::Id>& ids) const;
 
+    /// The icons of a drag that another widget runs (the panel of the icons), and the one of them
+    /// that the pointer holds, until it is set to none when the drag ends: dropped here they move,
+    /// that one to the point and the others keeping their places to it, and no copies are made.
+    void set_dragged(std::vector<ProcessIcons::Id> ids, ProcessIcons::Id held = {}) {
+        dragged_ = std::move(ids);
+        held_ = held;
+    }
+    /// Whether icons of this workspace are being dragged.
+    [[nodiscard]] bool dragging() const noexcept { return !dragged_.empty(); }
+
     /// Handles data dropped at a point of the layer, as a drop does: icons dragged on this layer
-    /// move by offset (the distance the pointer moved); other icons and processes become new
-    /// icons there; files of icons are passed on with files_dropped. Returns whether the data
-    /// was taken.
-    bool drop(const QMimeData& mime, QPoint point, bool from_here, QPoint offset = {});
+    /// move by offset (the distance the pointer moved), those of set_dragged to the point; other
+    /// icons and processes become new icons there, or in free places without a point; files of
+    /// icons are passed on with files_dropped. Returns whether the data was taken.
+    bool drop(const QMimeData& mime, std::optional<QPoint> point, bool from_here,
+              QPoint offset = {});
     /// Whether drop would take the data.
     [[nodiscard]] static bool accepts(const QMimeData& mime);
 
@@ -145,8 +165,9 @@ class ProcessIconLayer : public QWidget {
     bool press_toggled_ = false;
     QRubberBand* rubber_band_ = nullptr;
     std::vector<ProcessIcons::Id> selection_before_band_;
-    /// The icons of the running drag from this layer.
+    /// The icons of the running drag from this layer or of set_dragged.
     std::vector<ProcessIcons::Id> dragged_;
+    ProcessIcons::Id held_ = {};
     QPoint drag_start_;
 
     QPointer<QLineEdit> rename_field_;

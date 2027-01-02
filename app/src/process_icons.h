@@ -72,7 +72,8 @@ class ProcessIcons : public QObject {
     [[nodiscard]] const Entry* find(Id id) const;
     [[nodiscard]] std::size_t size() const noexcept { return entries_.size(); }
 
-    /// The size of the workspace, for new places and shown positions.
+    /// The size of the workspace, for new places and shown positions. Emits changed if the icons
+    /// have another reading order in it, since a smaller workspace pushes them together.
     void set_area(QSize area);
     [[nodiscard]] QSize area() const noexcept { return area_; }
     /// Where the icon is shown: its position kept inside the workspace.
@@ -107,6 +108,8 @@ class ProcessIcons : public QObject {
     /// tops are less than half an icon apart are in one row), each from the left. This is the
     /// order in which "Apply selected in order" applies them.
     [[nodiscard]] std::vector<Id> in_reading_order(std::span<const Id> ids) const;
+    /// All icons in that order.
+    [[nodiscard]] std::vector<Id> in_reading_order() const;
 
     // --- Selection ----------------------------------------------------------------------------
 
@@ -160,7 +163,8 @@ class ProcessIcons : public QObject {
     [[nodiscard]] std::vector<ProcessIcon> icons(std::span<const Id> ids) const;
 
   signals:
-    /// Icons were added, removed, renamed, moved or changed.
+    /// Icons were added, removed, renamed, moved or changed, or their reading order is another
+    /// one (set_area).
     void changed();
     void selection_changed();
     /// Writing the store file failed; the message says why.

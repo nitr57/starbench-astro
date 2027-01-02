@@ -343,17 +343,7 @@ ProcessIconWorkspace::ProcessIconWorkspace(MainWindow& window, QMdiArea& workspa
     connect(in_front_action_, &QAction::toggled, layer_, &ProcessIconLayer::set_in_front);
     connect(layer_, &ProcessIconLayer::in_front_changed, in_front_action_, &QAction::setChecked);
 
-    // An icon of a process without parameters has nothing to show in a window: opening it
-    // applies it, as choosing the process does (direct_processes.h).
-    connect(layer_, &ProcessIconLayer::open_requested, this, [this](ProcessIcons::Id id) {
-        const ProcessIcons::Entry* entry = icons_->find(id);
-        if (entry != nullptr && entry->icon.process != nullptr &&
-            applies_at_once(entry->icon.process->declaration())) {
-            apply_to_active({id});
-        } else {
-            open_window(id);
-        }
-    });
+    connect(layer_, &ProcessIconLayer::open_requested, this, &ProcessIconWorkspace::activate);
     connect(layer_, &ProcessIconLayer::background_double_clicked, this,
             &ProcessIconWorkspace::background_double_clicked);
     connect(layer_, &ProcessIconLayer::context_menu_requested, this,
@@ -486,6 +476,18 @@ void ProcessIconWorkspace::load_choices(ProcessWindow& window, const ProcessIcon
     window.set_combination(icon.combination);
     if (icon.process != nullptr && icon.process->declaration().makes_selection) {
         window.set_new_image(icon.mask_image);
+    }
+}
+
+void ProcessIconWorkspace::activate(ProcessIcons::Id id) {
+    // An icon of a process without parameters has nothing to show in a window: opening it
+    // applies it, as choosing the process does (direct_processes.h).
+    const ProcessIcons::Entry* entry = icons_->find(id);
+    if (entry != nullptr && entry->icon.process != nullptr &&
+        applies_at_once(entry->icon.process->declaration())) {
+        apply_to_active({id});
+    } else {
+        open_window(id);
     }
 }
 
@@ -882,7 +884,11 @@ bool ProcessIconWorkspace::eventFilter(QObject* watched, QEvent* event) {
 
 // --- Menus and files --------------------------------------------------------------------------
 
-QMenu* ProcessIconWorkspace::context_menu(const std::vector<ProcessIcons::Id>& ids) {
+QMenu* ProcessIconWorkspace::context_menu(const std::vector<ProcessIcons::Id>& ids,
+                                          std::function<void(ProcessIcons::Id)> rename_icon) {
+    if (!rename_icon) {
+        rename_icon = [this](ProcessIcons::Id id) { layer_->start_rename(id); };
+    }
     auto* menu = new QMenu(&window_);
     menu->setObjectName(QStringLiteral("process_icon_menu"));
     ImageWindow* target = window_.active_image_window();
@@ -939,8 +945,9 @@ QMenu* ProcessIconWorkspace::context_menu(const std::vector<ProcessIcons::Id>& i
             menu->setDefaultAction(apply_action);
         }
         menu->addSeparator();
-        QAction* rename = menu->addAction(tr("&Rename"), this,
-                                          [this, id = ids.front()] { layer_->start_rename(id); });
+        QAction* rename = menu->addAction(
+            tr("&Rename"), this,
+            [rename_icon = std::move(rename_icon), id = ids.front()] { rename_icon(id); });
         rename->setObjectName(QStringLiteral("rename_icon"));
         rename->setShortcut(QKeySequence(Qt::Key_F2));
         rename->setEnabled(ids.size() == 1);

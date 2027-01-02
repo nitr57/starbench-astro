@@ -321,6 +321,8 @@ add_library(starbench_app_core STATIC
     src/process_icon_handle.h
     src/process_icon_layer.cpp
     src/process_icon_layer.h
+    src/process_icon_panel.cpp
+    src/process_icon_panel.h
     src/process_icon_workspace.cpp
     src/process_icon_workspace.h
     src/process_icons.cpp

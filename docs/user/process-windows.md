@@ -128,6 +128,16 @@ context menu has the same commands and Save Selected Icons. The arrow keys go fr
 icon, Space selects, Enter opens and the Menu key opens the context menu. The tooltip and the
 status line list the settings that differ from the defaults.
 
+View › Process Icons shows the same icons once more, as a list in a panel. It is hidden at first and
+opens below the tool panel; drag it out of the window to have the icons on a second screen.
+Selecting, renaming or deleting there does the same on the workspace. Double-click opens an icon,
+and a row dragged onto an image applies it. Drop a process, a Keep as Icon button or a file of icons
+on the panel to add an icon.
+
+The rows are in the order of the icons on the workspace: from the top, and each row from the left.
+Several icons are applied in this order. Move an icon on the workspace to change it, or drag its row
+there.
+
 Icons last until you quit; a named [workspace](workspace.md) keeps them too. File › Save Process Icons and Load Process Icons keep them in a file
 ([format](../formats/process-icon.md)). With "Keep the process icons between runs" in
 Edit › Settings (off at first) they are kept in your data folder.

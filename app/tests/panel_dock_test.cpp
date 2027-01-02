@@ -203,7 +203,8 @@ TEST_CASE("panels: the default arrangement", "[app][panels]") {
     CHECK(console.geometry().right() == workspace.right());
     for (const PanelDock* dock : shown.arrangement().docks()) {
         CAPTURE(dock->objectName());
-        CHECK(dock->isVisible());
+        // The list of the process icons waits for the View menu.
+        CHECK(dock->isVisible() == (dock->objectName() != QStringLiteral("process_icon_dock")));
         CHECK_FALSE(dock->folded());
         CHECK_FALSE(dock->isFloating());
         // Docked, a panel's header is its title bar, without the buttons of a floating one.
@@ -1356,8 +1357,10 @@ TEST_CASE("panels: an arrangement that cannot be used gives the default one", "[
         CHECK(arrangement.dock(QStringLiteral("console_dock"))->place() == PanelPlace::bottom);
         for (const PanelDock* dock : arrangement.docks()) {
             CAPTURE(dock->objectName());
-            CHECK(dock->isVisible());
-            CHECK(dock->folded() == folded.contains(dock->objectName()));
+            // The list of the process icons is hidden by default.
+            const bool hidden = dock->objectName() == QStringLiteral("process_icon_dock");
+            CHECK(dock->isVisible() == !hidden);
+            CHECK((hidden || dock->folded() == folded.contains(dock->objectName())));
         }
         const std::vector<QToolBar*>& bars = arrangement.tool_bars();
         REQUIRE(bars.size() == 4);

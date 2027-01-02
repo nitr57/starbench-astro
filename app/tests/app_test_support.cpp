@@ -17,10 +17,15 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDialog>
+#include <QDragEnterEvent>
+#include <QDragLeaveEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QFontMetrics>
 #include <QHelpEvent>
 #include <QLabel>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
@@ -62,6 +67,26 @@ int fitted_height(FloatingProcessWindow& floating) {
     const QRect room = floating.room();
     const int below = room.bottom() + 1 - std::max(floating.frame().top(), room.top());
     return std::max(std::min(wanted, below), floating.minimumSizeHint().height());
+}
+
+std::optional<Qt::DropAction> drag_and_drop(QWidget& target, const QMimeData& data, QPoint point) {
+    constexpr Qt::DropActions actions = Qt::CopyAction | Qt::MoveAction;
+    QDragEnterEvent enter(point, actions, &data, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&target, &enter);
+    if (!enter.isAccepted()) {
+        return std::nullopt;
+    }
+    QDragMoveEvent move(point, actions, &data, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&target, &move);
+    if (!move.isAccepted()) {
+        // Qt keeps the widget that took the drag until the drag has left it.
+        QDragLeaveEvent leave;
+        QApplication::sendEvent(&target, &leave);
+        return std::nullopt;
+    }
+    QDropEvent drop(QPointF(point), actions, &data, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&target, &drop);
+    return drop.isAccepted() ? std::optional(drop.dropAction()) : std::nullopt;
 }
 
 int bottom_on_desktop(const QWidget& widget) {

@@ -138,8 +138,8 @@ of the menu.
 `PanelArrangement::store` writes geometry, state and folding to the settings when the window
 closes. `MainWindow::restore_arrangement` reads them back. `main` calls it, not the constructor, so
 that tests start from the default arrangement. The stored state has a version. A state of another
-version is not used, and a panel that the state does not name is shown at its default place. A
-window that would lie on no screen is moved onto one.
+version is not used. A panel that the state does not name is at its default place, shown unless it
+is hidden by default. A window that would lie on no screen is moved onto one.
 
 `PanelArrangement::set_locked` holds the arrangement. It stops each gesture where it begins: the
 dock widgets lose the features for moving, `SectionBar` ignores its handle, and an event filter
@@ -760,8 +760,9 @@ What these parts have in common:
 ## Process icons
 
 Files: `app/src/process_icons.{h,cpp}`, `app/src/process_icon_file.{h,cpp}`,
-`app/src/process_icon_layer.{h,cpp}`, `app/src/process_icon_workspace.{h,cpp}`,
-`app/src/process_icon_handle.{h,cpp}`, `app/src/command_icons.{h,cpp}`.
+`app/src/process_icon_layer.{h,cpp}`, `app/src/process_icon_panel.{h,cpp}`,
+`app/src/process_icon_workspace.{h,cpp}`, `app/src/process_icon_handle.{h,cpp}`,
+`app/src/command_icons.{h,cpp}`.
 
 A `ProcessIcon` keeps the settings of a process, or of a command, under a name on the workspace.
 
@@ -770,7 +771,16 @@ A `ProcessIcon` keeps the settings of a process, or of a command, under a name o
 | `ProcessIcons` | The icons as data: names, positions, selection, storage between runs |
 | `ProcessIconLayer` | Draws them on a layer over the workspace and takes the mouse and keys |
 | `ProcessIconWorkspace` | Opens, applies, loads and drops them; menus and files |
+| `ProcessIconPanel` | The same icons as a list in a panel, which is hidden at first |
 | `ProcessIconHandle` | The button Keep as Icon of each window; dragged, it carries an icon |
+
+`ProcessIconPanel` has no icons of its own: its rows follow `ProcessIcons::changed` and
+`selection_changed`, and what is done in it is done to the icons. Its rows are in
+`ProcessIcons::in_reading_order`, the order in which several icons are applied. While it drags rows,
+`ProcessIconLayer::set_dragged` names the icons to the workspace, which then moves them instead of
+adding copies, and the panel does not take them back. Its dock is added as hidden by default
+(`PanelArrangement::add`): an arrangement or a workspace file stored before there was the panel
+leaves it hidden, and so does Default Arrangement.
 
 An icon of a process is a `ProcessStep` with a name, a position and the choices of the process
 window. It is applied through a process window: `ProcessIconWorkspace` loads the settings and
