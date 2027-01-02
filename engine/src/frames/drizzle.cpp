@@ -1740,7 +1740,10 @@ std::vector<std::string> history(const DrizzleReport& report, std::size_t left_o
         entries.push_back("drizzled from the colour mosaics, each sample into its filter's "
                           "channel");
     }
-    for (std::string& entry : detail::integration_method_history(options.integration)) {
+    IntegrationOptions method = options.integration;
+    // Without a first pass no gain was read from the frames.
+    method.sensor_gain_from_header = method.sensor_gain_from_header && report.first_pass;
+    for (std::string& entry : detail::integration_method_history(method)) {
         if (entry.rfind("rejection ", 0) == 0 && report.first_pass) {
             entry += "; samples compared with the first result mapped back, tolerance " +
                      detail::number_text(options.rejection_tolerance) +
@@ -2285,6 +2288,13 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
             Image image = detail::resample_first_pass(
                 samples_image, own, record.reference_width, record.reference_height,
                 first_pass_ringing_limit, part.part(0.35, 1.0));
+            if (options.integration.sensor_gain_from_header) {
+                // The integration of the first pass reads the gain from these images.
+                if (const auto gain =
+                        detail::find_numeric_keyword(usable[k].info.metadata, "EGAIN")) {
+                    image.metadata().keywords.push_back(*gain->keyword);
+                }
+            }
             saved();
             const auto name = "frame-" + std::to_string(n) + ".fits";
             if (folder) {
@@ -2328,6 +2338,10 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
         report.device_note = std::move(integration.report.device_note);
         // What the first result's integration found about the sensor's noise model holds for
         // the drizzle too.
+        const IntegrationOptions& resolved = integration.report.options;
+        report.options.integration.sensor_gain = resolved.sensor_gain;
+        report.options.integration.sensor_gain_from_header = resolved.sensor_gain_from_header;
+        report.options.integration.sensor_read_noise = resolved.sensor_read_noise;
         for (std::string& warning : integration.report.warnings) {
             if (warning.starts_with("sensor noise clipping:")) {
                 report.warnings.push_back(std::move(warning));

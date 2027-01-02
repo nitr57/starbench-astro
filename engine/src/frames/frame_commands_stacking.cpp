@@ -255,6 +255,14 @@ void add_integration_rejection_limits(std::vector<ParameterDeclaration>& p) {
     p.push_back(sensor(
         "sensor_gain", "Gain", "Electrons per data number of the sensor, as the frames were taken.",
         RealParameter{1.0, 0.01, 100.0, 0.01, ControlScale::logarithmic, "e⁻/DN", 3}));
+    ParameterDeclaration from_header = command_parameter(
+        "sensor_gain_from_header", "Gain from the header",
+        "Takes the gain from the headers of the frames (EGAIN); the gain above counts only if none "
+        "has it. The read noise then counts at most as high as the noise measured on the frames "
+        "allows.",
+        BooleanParameter{false}, group);
+    from_header.used_when = command_condition("rejection", {"sensor_noise_clipping"});
+    p.push_back(from_header);
     p.push_back(sensor("sensor_read_noise", "Read noise",
                        "The read noise of the sensor in electrons.",
                        RealParameter{10.0, 0.0, 100.0, 0.1, ControlScale::linear, "e⁻", 2}));
@@ -495,7 +503,7 @@ ProcessDeclaration make_integration_declaration() {
 
 // The parameters Drizzle Integration takes over from Integration's declaration, with their
 // labels, texts, groups and conditions: what drizzle shares with the integration.
-constexpr std::array<std::string_view, 25> shared_parameters{"normalisation",
+constexpr std::array<std::string_view, 26> shared_parameters{"normalisation",
                                                              "rejection_normalisation",
                                                              "scale_estimator",
                                                              "rejection",
@@ -512,6 +520,7 @@ constexpr std::array<std::string_view, 25> shared_parameters{"normalisation",
                                                              "percentile_low",
                                                              "percentile_high",
                                                              "sensor_gain",
+                                                             "sensor_gain_from_header",
                                                              "sensor_read_noise",
                                                              "sensor_scale_noise",
                                                              "sensor_full_scale",
@@ -761,6 +770,7 @@ IntegrationOptions integration_options(const ParameterSet& parameters) {
     options.percentile_low = parameters.real("percentile_low");
     options.percentile_high = parameters.real("percentile_high");
     options.sensor_gain = parameters.real("sensor_gain");
+    options.sensor_gain_from_header = parameters.boolean("sensor_gain_from_header");
     options.sensor_read_noise = parameters.real("sensor_read_noise");
     options.sensor_scale_noise = parameters.real("sensor_scale_noise");
     options.sensor_full_scale = parameters.real("sensor_full_scale");

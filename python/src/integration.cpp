@@ -185,6 +185,8 @@ py::dict integration_report(Integration& result) {
     entries["weights"] = std::string(identifier(options.weighting));
     entries["weight_overshoot"] = std::string(identifier(options.weight_overshoot));
     entries["rejection"] = std::string(identifier(options.rejection));
+    entries["sensor_gain"] = options.sensor_gain;
+    entries["sensor_read_noise"] = options.sensor_read_noise;
     entries["reference"] = report.reference;
     entries["local_rejection"] = report.local_rejection;
     entries["local_output"] = report.local_output;
@@ -227,10 +229,11 @@ py::tuple integrate(
     const std::string& weight_overshoot, double weight_overshoot_limit, const py::object& reference,
     const std::string& rejection, double sigma_low, double sigma_high, long long min_max_low,
     long long min_max_high, double percentile_low, double percentile_high, bool clip_low,
-    bool clip_high, double sensor_gain, double sensor_read_noise, double sensor_scale_noise,
-    double sensor_full_scale, double winsorisation_cutoff, double linear_fit_low,
-    double linear_fit_high, double esd_outliers, double esd_significance, double esd_low_relaxation,
-    const std::string& large_scale, const std::pair<long long, long long>& large_scale_layers,
+    bool clip_high, double sensor_gain, bool sensor_gain_from_header, double sensor_read_noise,
+    double sensor_scale_noise, double sensor_full_scale, double winsorisation_cutoff,
+    double linear_fit_low, double linear_fit_high, double esd_outliers, double esd_significance,
+    double esd_low_relaxation, const std::string& large_scale,
+    const std::pair<long long, long long>& large_scale_layers,
     const std::pair<long long, long long>& large_scale_growth, std::optional<double> range_low,
     std::optional<double> range_high, bool rejection_maps, bool map_range_rejection,
     bool evaluate_noise, double common_area_share, bool crop_to_common_area,
@@ -279,6 +282,7 @@ py::tuple integrate(
     options.clip_low = clip_low;
     options.clip_high = clip_high;
     options.sensor_gain = sensor_gain;
+    options.sensor_gain_from_header = sensor_gain_from_header;
     options.sensor_read_noise = sensor_read_noise;
     options.sensor_scale_noise = sensor_scale_noise;
     options.sensor_full_scale = sensor_full_scale;
@@ -408,6 +412,8 @@ py::dict drizzle_report(Drizzle& result) {
     entries["weights"] = std::string(identifier(options.integration.weighting));
     entries["weight_overshoot"] = std::string(identifier(options.integration.weight_overshoot));
     entries["rejection"] = std::string(identifier(options.integration.rejection));
+    entries["sensor_gain"] = options.integration.sensor_gain;
+    entries["sensor_read_noise"] = options.integration.sensor_read_noise;
     entries["reference_path"] = py::cast(report.reference_path);
     entries["reference_image"] = report.reference_image;
     entries["reference_width"] = report.reference_width;
@@ -448,10 +454,10 @@ py::tuple drizzle(
     double sigma_high, double winsorisation_cutoff, double linear_fit_low, double linear_fit_high,
     double esd_outliers, double esd_significance, double esd_low_relaxation, long long min_max_low,
     long long min_max_high, double percentile_low, double percentile_high, bool clip_low,
-    bool clip_high, double sensor_gain, double sensor_read_noise, double sensor_scale_noise,
-    double sensor_full_scale, std::optional<double> range_low, std::optional<double> range_high,
-    double rejection_tolerance, bool grow_rejection, bool weight_map, double common_area_share,
-    bool crop_to_common_area, long long memory_budget,
+    bool clip_high, double sensor_gain, bool sensor_gain_from_header, double sensor_read_noise,
+    double sensor_scale_noise, double sensor_full_scale, std::optional<double> range_low,
+    std::optional<double> range_high, double rejection_tolerance, bool grow_rejection,
+    bool weight_map, double common_area_share, bool crop_to_common_area, long long memory_budget,
     const std::optional<std::filesystem::path>& temporary_directory,
     const DeviceObject& device_object, long long threads, const ProgressObject& progress) {
     DrizzleOptions options;
@@ -502,6 +508,7 @@ py::tuple drizzle(
     integration.clip_low = clip_low;
     integration.clip_high = clip_high;
     integration.sensor_gain = sensor_gain;
+    integration.sensor_gain_from_header = sensor_gain_from_header;
     integration.sensor_read_noise = sensor_read_noise;
     integration.sensor_scale_noise = sensor_scale_noise;
     integration.sensor_full_scale = sensor_full_scale;
@@ -563,6 +570,7 @@ void register_integration(py::module_& m) {
         py::arg("percentile_low") = defaults.percentile_low,
         py::arg("percentile_high") = defaults.percentile_high, py::arg("clip_low") = true,
         py::arg("clip_high") = true, py::arg("sensor_gain") = defaults.sensor_gain,
+        py::arg("sensor_gain_from_header") = defaults.sensor_gain_from_header,
         py::arg("sensor_read_noise") = defaults.sensor_read_noise,
         py::arg("sensor_scale_noise") = defaults.sensor_scale_noise,
         py::arg("sensor_full_scale") = defaults.sensor_full_scale,
@@ -629,7 +637,10 @@ void register_integration(py::module_& m) {
             "the spread of a sensor that counts photons, a factor times the square root of the "
             "median, the factor measured on each image row of all frames; for few frames), "
             "'sensor_noise_clipping' "
-            "(the noise model of the sensor: sensor_gain in e-/DN, sensor_read_noise in e-, "
+            "(the noise model of the sensor: sensor_gain in e-/DN, or with "
+            "sensor_gain_from_header EGAIN of the frames, which also limits the read noise to what "
+            "the noise measured on them allows (the report's 'sensor_gain' and 'sensor_read_noise' "
+            "are those used); sensor_read_noise in e-, "
             "sensor_scale_noise, sensor_full_scale the data numbers of a sample of 1; in each "
             "frame's own units, scaled to the noise measured on each frame (the frames' "
             "'sensor_excess') and at least the spread of the stack; it assumes the normalisation "
@@ -735,6 +746,7 @@ void register_integration(py::module_& m) {
         py::arg("min_max_high") = 1, py::arg("percentile_low") = defaults.percentile_low,
         py::arg("percentile_high") = defaults.percentile_high, py::arg("clip_low") = true,
         py::arg("clip_high") = true, py::arg("sensor_gain") = defaults.sensor_gain,
+        py::arg("sensor_gain_from_header") = defaults.sensor_gain_from_header,
         py::arg("sensor_read_noise") = defaults.sensor_read_noise,
         py::arg("sensor_scale_noise") = defaults.sensor_scale_noise,
         py::arg("sensor_full_scale") = defaults.sensor_full_scale,

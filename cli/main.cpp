@@ -479,7 +479,7 @@ constexpr std::array commands{
             "[--overshoot-limit <factor>] [--reference <number>|best] [--rejection <method>] "
             "[--sigma-low <number>] [--sigma-high <number>] [--min-max-low <count>] "
             "[--min-max-high <count>] [--percentile-low <number>] [--percentile-high <number>] "
-            "[--no-clip-low] [--no-clip-high] [--gain <e/DN>] [--read-noise <e>] "
+            "[--no-clip-low] [--no-clip-high] [--gain <e/DN>|header] [--read-noise <e>] "
             "[--scale-noise <number>] [--full-scale <DN>] [--cutoff <number>] "
             "[--fit-low <number>] [--fit-high <number>] [--esd-outliers <share>] "
             "[--esd-significance <number>] [--esd-low-relaxation <number>] "
@@ -540,7 +540,9 @@ constexpr std::array commands{
             "                       that counts photons, a factor times the square root of\n"
             "                       the median, the factor measured on each image row of\n"
             "                       all frames; for few frames),\n"
-            "  sensor_noise_clipping (the noise model of a sensor: --gain 1 e-/DN,\n"
+            "  sensor_noise_clipping (the noise model of a sensor: --gain 1 e-/DN, or header\n"
+            "                       for EGAIN of the frames, which also limits the read noise\n"
+            "                       to what the noise measured on the frames allows,\n"
             "                       --read-noise 10 e-, --scale-noise 0, --full-scale 65535 DN\n"
             "                       for a sample of 1, in each frame's own units, scaled to\n"
             "                       the noise measured on each frame and at least the spread\n"
@@ -679,7 +681,7 @@ constexpr std::array commands{
             "[--percentile-low <number>] [--percentile-high <number>] [--cutoff <number>] "
             "[--fit-low <number>] [--fit-high <number>] [--esd-outliers <share>] "
             "[--esd-significance <number>] [--esd-low-relaxation <number>] [--no-clip-low] "
-            "[--no-clip-high] [--gain <e/DN>] [--read-noise <e>] [--scale-noise <number>] "
+            "[--no-clip-high] [--gain <e/DN>|header] [--read-noise <e>] [--scale-noise <number>] "
             "[--full-scale <DN>] [--range-low <number>|off] [--range-high <number>|off] "
             "[--tolerance <number>] [--no-grow] [--no-weight-map] [--common-area-share <share>] "
             "[--crop-to-common-area] [--memory <MiB>] "
@@ -3860,6 +3862,15 @@ void print_common_area(const starbench::CommonArea& area, bool cropped) {
     std::cout << '\n';
 }
 
+/// The gain of the sensor: a number, or header for EGAIN of the frames.
+void gain_option(const ParsedArguments& parsed, starbench::IntegrationOptions& options) {
+    if (const auto text = parsed.option("--gain"); text && *text == "header") {
+        options.sensor_gain_from_header = true;
+        return;
+    }
+    options.sensor_gain = real_option(parsed, "--gain", options.sensor_gain);
+}
+
 /// A limit of the range rejection: a number, or off.
 std::optional<double> range_option(const ParsedArguments& parsed, std::string_view name,
                                    std::optional<double> fallback) {
@@ -4004,7 +4015,7 @@ int run_integrate(Arguments arguments) {
     options.percentile_high = real_option(parsed, "--percentile-high", options.percentile_high);
     options.clip_low = !parsed.flag("--no-clip-low");
     options.clip_high = !parsed.flag("--no-clip-high");
-    options.sensor_gain = real_option(parsed, "--gain", options.sensor_gain);
+    gain_option(parsed, options);
     options.sensor_read_noise = real_option(parsed, "--read-noise", options.sensor_read_noise);
     options.sensor_scale_noise = real_option(parsed, "--scale-noise", options.sensor_scale_noise);
     options.sensor_full_scale = real_option(parsed, "--full-scale", options.sensor_full_scale);
@@ -4211,6 +4222,11 @@ int run_integrate(Arguments arguments) {
     if (report.decoded_frames > 0) {
         std::cout << "decoded:        " << report.decoded_frames
                   << " frames, whose rows cannot be read directly\n";
+    }
+    if (report.options.rejection == starbench::IntegrationRejection::sensor_noise_clipping) {
+        std::cout << "sensor model:   gain " << statistic_text(report.options.sensor_gain)
+                  << " e-/DN" << (report.options.sensor_gain_from_header ? " (EGAIN)" : "")
+                  << ", read noise " << statistic_text(report.options.sensor_read_noise) << " e-\n";
     }
     print_common_area(report.common_area, report.cropped_to_common_area);
     std::cout << '\n';
@@ -4624,7 +4640,7 @@ int run_drizzle(Arguments arguments) {
         real_option(parsed, "--esd-low-relaxation", integration.esd_low_relaxation);
     integration.clip_low = !parsed.flag("--no-clip-low");
     integration.clip_high = !parsed.flag("--no-clip-high");
-    integration.sensor_gain = real_option(parsed, "--gain", integration.sensor_gain);
+    gain_option(parsed, integration);
     integration.sensor_read_noise =
         real_option(parsed, "--read-noise", integration.sensor_read_noise);
     integration.sensor_scale_noise =

@@ -347,7 +347,7 @@ an object with `lines`, `partial`, `partial_limit`, `pieces`, `protection`, `bac
 `scale_estimator`, `weights`, `weight_keyword`, `weight_formula`, `minimum_weight`,
 `weight_overshoot`, `weight_overshoot_limit`, `reference` (an index or `"best"`), `rejection`,
 `sigma_low`, `sigma_high`, `min_max_low`, `min_max_high`, `percentile_low`, `percentile_high`,
-`clip_low`, `clip_high`, `sensor_gain`, `sensor_read_noise`, `sensor_scale_noise`,
+`clip_low`, `clip_high`, `sensor_gain`, `sensor_gain_from_header`, `sensor_read_noise`, `sensor_scale_noise`,
 `sensor_full_scale`, `winsorisation_cutoff`, `linear_fit_low`, `linear_fit_high`, `esd_outliers`,
 `esd_significance`, `esd_low_relaxation`, `large_scale`, `large_scale_low_layers`,
 `large_scale_low_growth`, `large_scale_high_layers`, `large_scale_high_growth`, `range_low`,

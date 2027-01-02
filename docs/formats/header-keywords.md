@@ -81,6 +81,7 @@ is an ordinary keyword that stays in the header and can be edited.
 | `GAIN` | number | gain setting; ISO speed for a camera raw file | camera raw files | the same |
 | `OFFSET` | number | offset setting | | the same |
 | `ISOSPEED` | number | ISO speed | camera raw files | scripts only |
+| `EGAIN` | number | electrons per data number | | Integration and Drizzle Integration, for Sensor Noise Clipping with Gain from the header |
 | `XBINNING`, `YBINNING` | number | pixels binned along the row and the column | multiplied by Resample when it bins; copied from the dark to a defect map | the same as `GAIN`; Field Illumination; `XBINNING` is shown with the approximate pointing |
 | `READOUTM` | text | readout mode; `14 bit` for a camera raw file | camera raw files | Preprocessing |
 | `IMAGETYP` | text | kind of frame | defect maps (`Defect map`) | [Preprocessing](../procedures/preprocess.md#how-frames-are-recognised), Field Illumination; the image type of an XISF file that is written |

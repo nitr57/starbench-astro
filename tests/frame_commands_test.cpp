@@ -639,6 +639,8 @@ shared_integration_changes(std::function<const IntegrationOptions&(const Convert
         {"percentile_low", 0.4, [=](const C& c) { return get(c).percentile_low == 0.4; }},
         {"percentile_high", 0.3, [=](const C& c) { return get(c).percentile_high == 0.3; }},
         {"sensor_gain", 2.0, [=](const C& c) { return get(c).sensor_gain == 2.0; }},
+        {"sensor_gain_from_header", true,
+         [=](const C& c) { return get(c).sensor_gain_from_header; }},
         {"sensor_read_noise", 3.0, [=](const C& c) { return get(c).sensor_read_noise == 3.0; }},
         {"sensor_scale_noise", 0.01, [=](const C& c) { return get(c).sensor_scale_noise == 0.01; }},
         {"sensor_full_scale", 4095.0,
@@ -697,6 +699,7 @@ void check_integration_defaults(const IntegrationOptions& options,
     CHECK(options.clip_low == engine.clip_low);
     CHECK(options.clip_high == engine.clip_high);
     CHECK(options.sensor_gain == engine.sensor_gain);
+    CHECK(options.sensor_gain_from_header == engine.sensor_gain_from_header);
     CHECK(options.sensor_read_noise == engine.sensor_read_noise);
     CHECK(options.sensor_scale_noise == engine.sensor_scale_noise);
     CHECK(options.sensor_full_scale == engine.sensor_full_scale);

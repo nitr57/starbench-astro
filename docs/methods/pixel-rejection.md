@@ -362,6 +362,35 @@ registration.
 $e_i$ is 1 if either noise is not a positive number. A warning appears if it is above 2 or below 0.5
 for any frame, because the settings of the sensor may then be wrong.
 
+**The gain from the header.** With `sensor_gain_from_header`, $G$ is the median of `EGAIN` over the frames, which
+capture programs write for some cameras, in e⁻/DN. If no frame has it, `sensor_gain` counts,
+with a warning. The excess sets the level of the model, so with $S = 0$ only the ratio of read noise and light is
+left to the settings, $\rho^2 / G$. A gain below 1 with the default read noise of 10 e⁻ makes it larger than it is
+for most sensors of this kind: the limits in the stars become too narrow, and more good samples go than with the
+defaults. So the measured noise limits the read noise. With $\hat\sigma_i = F G \sigma_i$ and
+$\hat\mu_i = F G \max(\mu_i, 0)$ in electrons:
+
+$$
+\rho' = \min\left(\rho, \mathrm{median}_i \sqrt{\max\left(\hat\sigma_i^2 - \hat\mu_i - (S \hat\mu_i)^2, 0\right)}\right)
+$$
+
+Code: `engine/src/frames/integration.cpp`, function `take_gain_from_header`.
+Starbench's choice: what the light does not explain can at most be read noise.
+
+- **Registered and debayered frames** have less noise, so $\rho'$ comes out too low, down to 0. The limits in the
+  stars then grow a little wider than they should be. At 0 the model follows the light alone, and the gain no
+  longer matters. Under a bright sky that is nearly right.
+- **A pedestal** left in the frames counts as light and lowers $\rho'$ as well. Without the header it raises $\mu_i$
+  in the same way.
+- **Different gains.** The median counts for all frames, with a warning.
+
+`EGAIN` is not right in every file, which is why this is off by default. A program may write one value
+whatever the gain is set to. And if it stores the counts of a 12- or 14-bit camera multiplied by 16 or 4, but writes
+the gain for the counts of the camera, that gain is too high by this factor. Then the measured noise leaves room
+for the read noise given, and the excess grows, by up to about 4 for 16 and 2 for 4. The warning above 2 therefore
+mostly shows the first and mostly not the second. To correct it, switch the header off and enter both, the gain of
+the camera divided by 16 or 4 and its read noise.
+
 **The lower bound** $1.4826 \mathrm{MAD}$ is the spread of robust sigma clipping. It takes over where
 the frames differ by more than the model allows, as in the cores of stars when the seeing changes. A
 sample whose spread is not above 0 stays.

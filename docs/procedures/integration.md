@@ -157,6 +157,7 @@ it. The idea of the share is from [S3].
 | Low share | `percentile_low` | Rejection | real number from 0 to 1 | `0.2` | `rejection` is `percentile_clipping` | Samples below the median by more than this share of it are left out. |
 | High share | `percentile_high` | Rejection | real number from 0 to 1 | `0.1` | `rejection` is `percentile_clipping` | Samples above the median by more than this share of it are left out. |
 | Gain | `sensor_gain` | Rejection | real number from 0.01 to 100 e⁻/DN | `1` e⁻/DN | `rejection` is `sensor_noise_clipping` | Electrons per data number of the sensor, as the frames were taken. |
+| Gain from the header | `sensor_gain_from_header` | Rejection | `true` or `false` | `false` | `rejection` is `sensor_noise_clipping` | Takes the gain from the headers of the frames (EGAIN); the gain above counts only if none has it. The read noise then counts at most as high as the noise measured on the frames allows. |
 | Read noise | `sensor_read_noise` | Rejection | real number from 0 to 100 e⁻ | `10` e⁻ | `rejection` is `sensor_noise_clipping` | The read noise of the sensor in electrons. |
 | Scale noise | `sensor_scale_noise` | Rejection | real number from 0 to 0.2 | `0` | `rejection` is `sensor_noise_clipping` | Noise in proportion to the signal, such as from flats, as a share of it; 0 for none. |
 | Full scale | `sensor_full_scale` | Rejection | real number from 1 to 4294967295 DN | `65535` DN | `rejection` is `sensor_noise_clipping` | The data numbers of a sample of 1: 65535 for frames of 16 bits. |
@@ -209,6 +210,7 @@ Most options of the command are the identifier with hyphens, such as `--sigma-lo
 | `winsorisation_cutoff` | `--cutoff` |
 | `linear_fit_low`, `linear_fit_high` | `--fit-low`, `--fit-high` |
 | `sensor_gain`, `sensor_read_noise`, `sensor_scale_noise`, `sensor_full_scale` | `--gain`, `--read-noise`, `--scale-noise`, `--full-scale` |
+| `sensor_gain_from_header` | `--gain header` |
 | `large_scale_low_layers`, `large_scale_high_layers` | `--large-scale-layers` with `low,high`, or one number for both |
 | `large_scale_low_growth`, `large_scale_high_growth` | `--large-scale-growth`, likewise |
 | `weight_overshoot_limit` | `--overshoot-limit` |

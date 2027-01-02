@@ -2141,6 +2141,73 @@ TEST_CASE("a lone outlier's share is taken out of the spread of the samples it w
     CHECK(result.image.plane(0)[hot] == Catch::Approx(0.1).margin(1e-6));
 }
 
+TEST_CASE("sensor noise clipping in drizzle takes the gain from EGAIN of the frames", "[drizzle]") {
+    // A sensor of 0.25 e-/DN and 1.5 e- read noise under a sky of 60 DN.
+    const auto folder = starbench::test::fresh_directory("drizzle_egain");
+    const auto scene = [&](const std::string& name, std::size_t count, bool recorded) {
+        std::mt19937 random(5);
+        std::vector<Image> frames;
+        std::vector<FrameTransform> transforms;
+        for (std::size_t k = 0; k < count; ++k) {
+            Image frame(width, height, 1);
+            std::poisson_distribution<int> light(60.0 * 0.25);
+            std::normal_distribution<double> read(0.0, 1.5);
+            for (float& sample : frame.plane(0)) {
+                sample = static_cast<float>((static_cast<double>(light(random)) + read(random)) /
+                                            0.25 / 65535.0);
+            }
+            starbench::test::set_keyword(frame, "NOISE00", 11.5 / 65535.0);
+            if (recorded) {
+                starbench::test::set_keyword(frame, "EGAIN", 0.25);
+            }
+            frames.push_back(std::move(frame));
+            transforms.push_back(FrameTransform::identity());
+        }
+        return starbench::test::write_scene_record(folder / name, frames, transforms, 0);
+    };
+    const auto rejection_entry = [](const Image& image) {
+        std::string history;
+        for (const auto& keyword : image.metadata().keywords) {
+            if (keyword.name == "HISTORY") {
+                history += keyword.comment;
+            }
+        }
+        return history;
+    };
+    DrizzleOptions options = plain_options();
+    options.scale = 1.0;
+    options.integration.rejection = starbench::IntegrationRejection::sensor_noise_clipping;
+    options.integration.sensor_gain_from_header = true;
+    const auto warned = [](const starbench::DrizzleReport& report) {
+        return std::any_of(
+            report.warnings.begin(), report.warnings.end(), [](const std::string& warning) {
+                return warning.find("no frame records its gain") != std::string::npos;
+            });
+    };
+    SECTION("recorded") {
+        const auto result = starbench::drizzle_frames(scene("all", 8, true), options);
+        REQUIRE(result.report.first_pass);
+        CHECK_FALSE(warned(result.report));
+        CHECK(result.report.options.integration.sensor_gain == 0.25);
+        CHECK(result.report.options.integration.sensor_gain_from_header);
+        CHECK(result.report.options.integration.sensor_read_noise ==
+              Catch::Approx(1.5).margin(0.5));
+        CHECK(rejection_entry(result.image).find("gain 0.25 e-/DN (EGAIN)") != std::string::npos);
+    }
+    SECTION("not recorded") {
+        const auto result = starbench::drizzle_frames(scene("none", 8, false), options);
+        CHECK(warned(result.report));
+        CHECK(result.report.options.integration.sensor_gain == 1.0);
+        CHECK(result.report.options.integration.sensor_read_noise == 10.0);
+        CHECK(rejection_entry(result.image).find("EGAIN") == std::string::npos);
+    }
+    SECTION("too few frames for a rejection") {
+        const auto result = starbench::drizzle_frames(scene("few", 2, true), options);
+        REQUIRE_FALSE(result.report.first_pass);
+        CHECK(rejection_entry(result.image).find("EGAIN") == std::string::npos);
+    }
+}
+
 TEST_CASE("a lone outlier's own curvature is taken out with the samples it was made of",
           "[drizzle]") {
     // The frames of the case above with the tolerance at its default and stars of FWHM 3 in the

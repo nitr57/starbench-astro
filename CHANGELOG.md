@@ -17,6 +17,10 @@ Help › What's New.
 - Edit › Settings › Tool Panel chooses which processes the tool panel at the left lists. Remove
   the tick of a process, or of a whole group, to hide it there. The search of the panel and the
   menus still have it.
+- Sensor Noise Clipping in Integration and Drizzle Integration can take the gain from the headers of
+  the frames (EGAIN): switch on Gain from the header. The noise measured on the frames then limits
+  the read noise, so that fewer samples of stars are rejected by mistake. On the command line it is
+  `--gain header`.
 
 ### Changed
 
