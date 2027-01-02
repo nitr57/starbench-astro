@@ -54,10 +54,11 @@ frames must have the size and the channels of the first too, and with `series` i
 does not fit fails, and the others go on unless `stop_on_error` is set.
 
 **Order of the rows.** A dark or map that is a FITS file without `ROWORDER` does not say which way up it lies.
-Its hot pixels are then looked up in the frames, and it is turned if they lie there only
-that way, by the rule of [Calibration](calibration.md#mathematics). If they do not tell, the file is read in the
-order in which the first frame is stored, and for an open image from the top. A warning and the HISTORY name a file
-that is read from the bottom up.
+Its hot pixels are then looked up in the frames, up to 20 of them, and it is turned if they lie there only that
+way, by the rule of [Calibration](calibration.md#mathematics). A warning and the HISTORY name a file that is read
+from the bottom up. If the hot pixels do not show, as under a very bright sky, the file is read in the order in
+which the first frame is stored, and for an open image from the top. A warning then says that this may be the wrong
+way up, and also if only pixels repaired before show the order. Use a dark that records the order, or find the defects in the frames themselves.
 
 **Defect list.** One defect a line, counted from 0 at the top left pixel. Text after `#` is ignored:
 

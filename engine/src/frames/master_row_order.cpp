@@ -32,6 +32,7 @@
 #include <cstdint>
 #include <limits>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "frames/hot_pixel_strength.h"
@@ -52,8 +53,14 @@ constexpr double clear_deviations = 6.0;
 constexpr std::size_t beside = 8;
 /// The places of the other order stand out by less than this share of those of the right one.
 constexpr double other_share = 0.5;
-/// The frames looked at until one tells the order.
-constexpr std::size_t most_frames = 5;
+/// The frames looked at, at most, until they tell the order. In calibrated ones the hot pixels show
+/// much less.
+constexpr std::size_t most_raw_frames = 5;
+constexpr std::size_t most_calibrated_frames = 20;
+/// The hot pixels looked up in one column, at most.
+constexpr std::size_t most_in_column = 5;
+/// Places further off than those beside them by this many standard deviations may be defects.
+constexpr double sign_of_defects = 3.0;
 /// The neighbours: 2 pixels away, so that in a raw colour frame they have the pixel's own colour.
 constexpr std::ptrdiff_t step = 2;
 constexpr std::size_t fewest_neighbours = 3;
@@ -276,7 +283,15 @@ DarkPixels pixels_of(const Image& dark, const ExecutionContext& context) {
     DarkPixels found{dark.width(), dark.height(), {}, false};
     std::size_t count = 0;
     for (std::size_t c = 0; !dark.empty() && c < dark.channels(); ++c) {
-        found.channels.push_back(hot_pixels({dark.plane(c), dark.width(), dark.height()}, context));
+        std::vector<HotPixel> strongest =
+            hot_pixels({dark.plane(c), dark.width(), dark.height()}, context);
+        // The samples of a column have its pattern in common, so a partly hot column would count as
+        // many independent places that it is not.
+        std::sort(strongest.begin(), strongest.end(), stronger);
+        std::vector<std::size_t> in_column(dark.width());
+        std::erase_if(strongest,
+                      [&](const HotPixel& pixel) { return ++in_column[pixel.x] > most_in_column; });
+        found.channels.push_back(std::move(strongest));
         count += found.channels.back().size();
     }
     found.enough = count >= fewest_hot_pixels;
@@ -302,58 +317,173 @@ struct SignTest {
     }
 };
 
-std::optional<RowOrder> row_order_in(const DarkPixels& dark, const Image& light, HotPixelsIn kind) {
-    if (!dark.enough || dark.width != light.width() || dark.height != light.height() ||
-        dark.channels.size() != light.channels()) {
-        return std::nullopt;
+/// The differences from their neighbours of the samples where a hot pixel lies and beside it, for
+/// the order of the file and for the turned one; with their signs and without, each added up over
+/// the channels of a frame, or over frames. NaN where one of them is not finite.
+struct Differences {
+    std::array<double, 4> with_sign{};
+    std::array<double, 4> without{};
+};
+
+/// The order whose places stand out by z standard deviations, if the other one does by much less.
+std::optional<RowOrder> clear_order(double here, double there) {
+    if (here >= clear_deviations && there < other_share * here) {
+        return RowOrder::top_down;
     }
+    if (there >= clear_deviations && here < other_share * there) {
+        return RowOrder::bottom_up;
+    }
+    return std::nullopt;
+}
+
+/// The sign tests of both orders, with the signs of the differences or without.
+std::pair<double, double> deviations_of(std::span<const Differences> places, bool with_sign) {
     SignTest as_it_lies;
     SignTest turned;
-    for (std::size_t c = 0; c < dark.channels.size(); ++c) {
-        const Plane plane{light.plane(c), light.width(), light.height()};
-        const auto value = [&](std::size_t x, std::size_t y) {
-            const double residual = plane.residual(x, y);
-            return kind == HotPixelsIn::raw_frames ? residual : std::abs(residual);
-        };
-        for (const HotPixel& pixel : dark.channels[c]) {
-            // To the right or the left as it comes, so that a slope of the noise along the row
-            // evens out.
-            const bool fits_right = pixel.x + beside < light.width();
-            const bool fits_left = pixel.x >= beside;
-            if (!fits_right && !fits_left) {
+    for (const Differences& place : places) {
+        const std::array<double, 4>& values = with_sign ? place.with_sign : place.without;
+        as_it_lies.add(values[0], values[1]);
+        turned.add(values[2], values[3]);
+    }
+    return {as_it_lies.deviations(), turned.deviations()};
+}
+
+/// The order that defects tell: in raw frames by the signs first, which is the more sensitive
+/// question but fails where a defect map has as many cold pixels as hot ones; then, and in
+/// calibrated frames, as places further off than those beside them.
+std::optional<RowOrder> order_of_defects(std::span<const Differences> places, HotPixelsIn kind) {
+    if (kind == HotPixelsIn::raw_frames) {
+        const auto [here, there] = deviations_of(places, true);
+        if (const auto order = clear_order(std::abs(here), std::abs(there))) {
+            return order;
+        }
+    }
+    const auto [here, there] = deviations_of(places, false);
+    return clear_order(std::max(here, 0.0), std::max(there, 0.0));
+}
+
+/// The order of places closer than those beside them, as repaired pixels are, if neither order
+/// shows a sign of defects.
+std::optional<RowOrder> order_of_repairs(std::span<const Differences> places) {
+    const auto [here, there] = deviations_of(places, false);
+    return std::max(here, there) < sign_of_defects
+               ? clear_order(std::max(-here, 0.0), std::max(-there, 0.0))
+               : std::nullopt;
+}
+
+/// Looks the hot pixels of a dark up in one frame after the other.
+class RowOrderSearch {
+  public:
+    RowOrderSearch(DarkPixels dark, HotPixelsIn kind) : dark_(std::move(dark)), kind_(kind) {
+        std::size_t count = 0;
+        for (const std::vector<HotPixel>& channel : dark_.channels) {
+            count += channel.size();
+        }
+        sums_.resize(count);
+    }
+
+    /// The order if the defects in this frame tell it, or those in all frames so far together.
+    std::optional<RowOrder> look_at(const Image& frame) {
+        if (!dark_.enough || dark_.width != frame.width() || dark_.height != frame.height() ||
+            (dark_.channels.size() != frame.channels() && dark_.channels.size() != 1)) {
+            return std::nullopt;
+        }
+        const std::vector<Differences> places = differences_in(frame);
+        if (const auto order = order_of_defects(places, kind_)) {
+            return order;
+        }
+        // Together: of each place the sum over the frames, each in units of its typical difference.
+        // So a place counts once however many frames there are, and what the frames have in common
+        // beside the hot pixels decides nothing.
+        std::vector<double> typical;
+        for (const Differences& place : places) {
+            if (std::isfinite(place.without[1])) {
+                typical.push_back(place.without[1]);
+            }
+        }
+        if (typical.size() < fewest_hot_pixels) {
+            return std::nullopt;
+        }
+        const auto middle = typical.begin() + static_cast<std::ptrdiff_t>(typical.size() / 2);
+        std::nth_element(typical.begin(), middle, typical.end());
+        if (!(*middle > 0.0)) {
+            return std::nullopt;
+        }
+        for (std::size_t n = 0; n < places.size(); ++n) {
+            if (!std::isfinite(places[n].with_sign[0])) {
                 continue;
             }
-            const bool right = fits_right && (!fits_left || ((scattered(pixel) >> 40U) & 1U) != 0);
-            const std::size_t x = right ? pixel.x + beside : pixel.x - beside;
-            const std::size_t mirrored = light.height() - 1 - pixel.y;
-            as_it_lies.add(value(pixel.x, pixel.y), value(x, pixel.y));
-            turned.add(value(pixel.x, mirrored), value(x, mirrored));
+            for (std::size_t k = 0; k < 4; ++k) {
+                sums_[n].with_sign[k] += places[n].with_sign[k] / *middle;
+                sums_[n].without[k] += places[n].without[k] / *middle;
+            }
         }
+        return ++frames_ > 1 ? order_of_defects(sums_, kind_) : std::nullopt;
     }
-    const auto decide = [](double here, double there) -> std::optional<RowOrder> {
-        if (here >= clear_deviations && there < other_share * here) {
-            return RowOrder::top_down;
-        }
-        if (there >= clear_deviations && here < other_share * there) {
-            return RowOrder::bottom_up;
-        }
-        return std::nullopt;
-    };
-    const double here = as_it_lies.deviations();
-    const double there = turned.deviations();
-    if (kind == HotPixelsIn::calibrated_frames && std::max(here, there) >= clear_deviations) {
-        // Places further off than those beside them can only be defects. Closer ones are repaired,
-        // and that may have been done with the same master the wrong way up.
-        return decide(std::max(here, 0.0), std::max(there, 0.0));
+
+    /// Whether the dark has enough hot pixels to tell.
+    [[nodiscard]] bool can_tell() const { return dark_.enough; }
+
+    /// After the last frame: the order that repaired pixels tell. It is the one in which the master
+    /// was used before, right or wrong.
+    [[nodiscard]] std::optional<RowOrder> order_used_before() const {
+        return kind_ == HotPixelsIn::calibrated_frames ? order_of_repairs(sums_) : std::nullopt;
     }
-    return decide(std::abs(here), std::abs(there));
-}
+
+  private:
+    [[nodiscard]] std::vector<Differences> differences_in(const Image& frame) const {
+        std::vector<Differences> places;
+        places.reserve(sums_.size());
+        for (std::size_t c = 0; c < dark_.channels.size(); ++c) {
+            // A dark of one channel serves every channel of the frame.
+            const std::size_t last = dark_.channels.size() == 1 ? frame.channels() : c + 1;
+            for (const HotPixel& pixel : dark_.channels[c]) {
+                Differences& place = places.emplace_back();
+                // To the right or the left as it comes, so that a slope of the noise along the row
+                // evens out.
+                const bool fits_right = pixel.x + beside < frame.width();
+                const bool fits_left = pixel.x >= beside;
+                const bool right =
+                    fits_right && (!fits_left || ((scattered(pixel) >> 40U) & 1U) != 0);
+                const std::size_t x = right ? pixel.x + beside : pixel.x - beside;
+                const std::size_t mirrored = frame.height() - 1 - pixel.y;
+                bool finite = fits_right || fits_left;
+                for (std::size_t channel = c; finite && channel < last; ++channel) {
+                    const Plane plane{frame.plane(channel), frame.width(), frame.height()};
+                    const std::array<double, 4> values{
+                        plane.residual(pixel.x, pixel.y), plane.residual(x, pixel.y),
+                        plane.residual(pixel.x, mirrored), plane.residual(x, mirrored)};
+                    for (std::size_t k = 0; k < 4; ++k) {
+                        finite = finite && std::isfinite(values[k]);
+                        place.with_sign[k] += values[k];
+                        place.without[k] += std::abs(values[k]);
+                    }
+                }
+                if (!finite) {
+                    place.with_sign.fill(std::numeric_limits<double>::quiet_NaN());
+                    place.without.fill(std::numeric_limits<double>::quiet_NaN());
+                }
+            }
+        }
+        return places;
+    }
+
+    DarkPixels dark_;
+    HotPixelsIn kind_;
+    std::vector<Differences> sums_;
+    std::size_t frames_ = 0;
+};
 
 } // namespace
 
-std::optional<RowOrder> row_order_by_hot_pixels(const Image& dark, const Image& light,
+std::optional<RowOrder> row_order_by_hot_pixels(const Image& dark, std::span<const Image> frames,
                                                 HotPixelsIn kind, const ExecutionContext& context) {
-    return row_order_in(pixels_of(dark, context), light, kind);
+    RowOrderSearch search(pixels_of(dark, context), kind);
+    std::optional<RowOrder> order;
+    for (auto frame = frames.begin(); !order && frame != frames.end(); ++frame) {
+        order = search.look_at(*frame);
+    }
+    return order ? order : search.order_used_before();
 }
 
 namespace {
@@ -369,7 +499,9 @@ std::vector<MasterRows> unrecorded_masters(const FrameIO& io, std::span<const Ma
             continue;
         }
         try {
-            if (!io.inspect(*master.path).row_order) {
+            // Only FITS files can lack the record; a TIFF file has it in its orientation.
+            if (const ImageFileInfo info = io.inspect(*master.path);
+                info.format == FileFormat::fits && !info.row_order) {
                 found.push_back(master);
             }
         } catch (const ImageIoError&) {
@@ -377,6 +509,23 @@ std::vector<MasterRows> unrecorded_masters(const FrameIO& io, std::span<const Ma
         }
     }
     return found;
+}
+
+/// What a master's hot pixels say.
+struct Answer {
+    std::optional<RowOrder> order;
+    RowOrderDoubt doubt = RowOrderDoubt::none;
+};
+
+/// The answer after the last frame, in which the defects told an order or not.
+Answer answer_of(const RowOrderSearch& search, std::optional<RowOrder> order, HotPixelsIn kind) {
+    if (order || !search.can_tell() || kind == HotPixelsIn::raw_frames) {
+        return {order, RowOrderDoubt::none};
+    }
+    if (const auto before = search.order_used_before()) {
+        return {before, RowOrderDoubt::repaired};
+    }
+    return {std::nullopt, RowOrderDoubt::hidden};
 }
 
 /// Writes the order that a master's hot pixels showed, else the one in which the frame is stored,
@@ -390,10 +539,15 @@ std::optional<SettledRowOrders> settle(FrameIO& io, std::span<const MasterRows> 
         if (master.hot_pixels_of.empty()) {
             continue;
         }
-        if (const std::optional<RowOrder> measured = look_up(*master.path)) {
-            settled.order = *measured;
+        const Answer answer = look_up(*master.path);
+        if (answer.order) {
+            settled.order = *answer.order;
             settled.hot_pixels_of = master.hot_pixels_of;
+            settled.doubt = answer.doubt;
             break;
+        }
+        if (answer.doubt != RowOrderDoubt::none) {
+            settled.doubt = answer.doubt;
         }
     }
     for (const MasterRows& master : masters) {
@@ -410,10 +564,12 @@ std::optional<SettledRowOrders> settle_row_orders(FrameIO& io, std::span<const M
                                                   HotPixelsIn kind,
                                                   const ExecutionContext& context) {
     const std::vector<MasterRows> unrecorded = unrecorded_masters(io, masters);
+    const std::size_t most =
+        kind == HotPixelsIn::raw_frames ? most_raw_frames : most_calibrated_frames;
     std::vector<std::filesystem::path> readable;
     std::optional<RowOrder> stored;
     for (auto frame = frames.begin();
-         !unrecorded.empty() && frame != frames.end() && readable.size() < most_frames; ++frame) {
+         !unrecorded.empty() && frame != frames.end() && readable.size() < most; ++frame) {
         try {
             const std::optional<RowOrder> order = io.inspect(*frame).row_order;
             stored = readable.empty() ? order : stored;
@@ -427,22 +583,22 @@ std::optional<SettledRowOrders> settle_row_orders(FrameIO& io, std::span<const M
     }
     const ExecutionContext quiet = reading_context(context);
     const auto look_up = [&](const std::filesystem::path& path) {
-        std::optional<RowOrder> measured;
         try {
-            const DarkPixels dark = pixels_of(io.load(path, quiet), quiet);
-            for (auto frame = readable.begin(); dark.enough && !measured && frame != readable.end();
-                 ++frame) {
+            RowOrderSearch search(pixels_of(io.load(path, quiet), quiet), kind);
+            std::optional<RowOrder> order;
+            for (auto frame = readable.begin();
+                 search.can_tell() && !order && frame != readable.end(); ++frame) {
                 try {
                     Image storage;
-                    measured = row_order_in(dark, io.read(*frame, storage, quiet), kind);
+                    order = search.look_at(io.read(*frame, storage, quiet));
                 } catch (const ImageIoError&) {
                     continue; // Reported with its frame.
                 }
             }
+            return answer_of(search, order, kind);
         } catch (const ImageIoError&) {
-            measured.reset(); // Loading the masters says what is wrong with it.
+            return Answer{}; // Loading the masters says what is wrong with it.
         }
-        return measured;
     };
     return settle(io, unrecorded, look_up, stored);
 }
@@ -455,11 +611,13 @@ std::optional<SettledRowOrders> settle_row_orders(FrameIO& io, std::span<const M
         return std::nullopt;
     }
     const ExecutionContext quiet = reading_context(context);
-    const auto look_up = [&](const std::filesystem::path& path) -> std::optional<RowOrder> {
+    const auto look_up = [&](const std::filesystem::path& path) {
         try {
-            return row_order_by_hot_pixels(io.load(path, quiet), frame, kind, quiet);
+            RowOrderSearch search(pixels_of(io.load(path, quiet), quiet), kind);
+            const std::optional<RowOrder> order = search.look_at(frame);
+            return answer_of(search, order, kind);
         } catch (const ImageIoError&) {
-            return std::nullopt; // Loading the masters says what is wrong with it.
+            return Answer{}; // Loading the masters says what is wrong with it.
         }
     };
     return settle(io, unrecorded, look_up, std::nullopt);
@@ -468,16 +626,25 @@ std::optional<SettledRowOrders> settle_row_orders(FrameIO& io, std::span<const M
 std::vector<std::string> row_order_warnings(const SettledRowOrders& settled,
                                             const std::string& frames) {
     std::vector<std::string> warnings;
-    if (settled.order != RowOrder::bottom_up) {
-        return warnings;
-    }
+    const bool from_below = settled.order == RowOrder::bottom_up;
     for (const std::filesystem::path& file : settled.files) {
-        warnings.push_back(
-            "the rows of " + path_text(file) + " are read from the bottom up, as " +
-            (settled.hot_pixels_of.empty()
-                 ? "those of " + frames + " are stored"
-                 : "the hot pixels of " + settled.hot_pixels_of + " lie in " + frames) +
-            ": the file does not record their order (ROWORDER)");
+        if (settled.doubt != RowOrderDoubt::none) {
+            warnings.push_back("the file " + path_text(file) +
+                               " does not record the order of its rows (ROWORDER), and " +
+                               (settled.doubt == RowOrderDoubt::hidden
+                                    ? "its hot pixels do not show in " + frames
+                                    : "only pixels repaired before show it in " + frames) +
+                               ": its rows are read from the " +
+                               (from_below ? "bottom up" : "top down") +
+                               ", which may be the wrong way up");
+        } else if (from_below) {
+            warnings.push_back(
+                "the rows of " + path_text(file) + " are read from the bottom up, as " +
+                (settled.hot_pixels_of.empty()
+                     ? "those of " + frames + " are stored"
+                     : "the hot pixels of " + settled.hot_pixels_of + " lie in " + frames) +
+                ": the file does not record their order (ROWORDER)");
+        }
     }
     return warnings;
 }
