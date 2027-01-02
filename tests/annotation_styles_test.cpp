@@ -924,6 +924,30 @@ TEST_CASE("Poster: the sky grid follows the visible layer through caching and fl
             CHECK(std::abs(scale(stack.flattened_image().metadata()) - before) < 1e-8);
         }
     }
+    SECTION("merging several layers leaves the sky grid with the pixels it describes") {
+        const auto base = doc.active_layer();
+        const auto copy = doc.duplicate_layer(base);
+        doc.apply(process, parameters);
+        const auto blur = doc.add_adjustment_layer(
+            *find_process("gaussian_blur"), find_process("gaussian_blur")->default_parameters(),
+            "Blur", 2);
+        check(1.5);
+        // The only pixel layer left: its grid is the document's.
+        doc.merge_layers(std::vector{base, copy, blur});
+        check(1.5);
+        CHECK(std::abs(scale(doc.metadata()) - 1.5) < 1e-8);
+        CHECK(doc.layer(base).pixels()->metadata().keywords.empty());
+        doc.undo();
+        check(1.5);
+        CHECK(std::abs(scale(doc.metadata()) - 3.0) < 1e-8);
+        // Another pixel layer stays, which the header describes.
+        const auto below = doc.add_pixel_layer(sky(1000, 800), "Below", 0);
+        doc.merge_layers(std::vector{base, copy, blur});
+        check(1.5);
+        CHECK(std::abs(scale(doc.metadata()) - 3.0) < 1e-8);
+        CHECK_FALSE(doc.layer(base).pixels()->metadata().keywords.empty());
+        CHECK(doc.contains(below));
+    }
     SECTION("editable adjustment and second adjustment") {
         const auto layer =
             doc.add_adjustment_layer(process, parameters, "Poster", doc.layer_count());

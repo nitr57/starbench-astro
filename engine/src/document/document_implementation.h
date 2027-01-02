@@ -283,6 +283,9 @@ void append_link(std::vector<std::uint64_t>& chain, const Layer& layer,
 /// switched off).
 [[nodiscard]] bool covers_below(const Layer& layer);
 
+/// The step of a change of the layers, which is not replayable, with the layer as its target.
+[[nodiscard]] HistoryStep structure_step(StepKind kind, std::string description, LayerId layer);
+
 /// A stack of layers from the bottom to the top, as a state holds it.
 using LayerStack = std::vector<std::shared_ptr<const Layer>>;
 
@@ -434,6 +437,20 @@ struct Document::Implementation {
     /// Moves the block of a layer into group at index (see Document::move_layer) and records
     /// the step; nothing if it stays where it is.
     void move_block(LayerId id, LayerId group, std::size_t index);
+
+    // --- Several layers at once (several_layers.cpp) ---
+
+    /// The entries of the current stack that ids stand for, by position from the bottom, each
+    /// once: a layer in a group that is among them is left out, since the group brings it. With
+    /// units, a clipped layer whose base is among them is left out too, since a base brings the
+    /// layers clipped to it. Throws DocumentError for an unknown layer and for no layer at all.
+    [[nodiscard]] std::vector<std::size_t> entries_of(std::span<const LayerId> ids,
+                                                      bool units) const;
+    /// The entries in words: "the layers 'Stars' and 'Glow'", "the groups ...", "the layers and
+    /// groups ..."; of more than four, the first three and the number of the others. With units
+    /// it says that the layers clipped to them go along, if there are any.
+    [[nodiscard]] std::string named(const std::vector<std::size_t>& entries,
+                                    bool units = false) const;
 
     // --- Clipping (clipping.cpp) ---
 
@@ -639,6 +656,31 @@ struct Document::Implementation {
     [[nodiscard]] FlattenPlan flatten_plan(LayerId id) const;
     /// Checks merge_down; returns the position of the layer. Throws DocumentError.
     [[nodiscard]] std::size_t merge_down_position(LayerId id) const;
+
+    /// What Document::merge_layers does with a run of the stack.
+    struct MergePlan {
+        enum class Way {
+            down,    ///< Two layers that merge_down takes, with its plan.
+            base,    ///< From a base upwards in its unit: its pixels become the content.
+            cover,   ///< A layer of the run covers what lies below it: the run's composite.
+            weights, ///< Pixel layers in the normal mode: one layer with their joint weight.
+        };
+        Way way = Way::down;
+        /// The run, with the layers that groups and bases bring. The lowest receives the result.
+        std::size_t first = 0;
+        std::size_t last = 0;
+        /// The entries that merge into the lowest, for the description.
+        std::vector<std::size_t> upper;
+    };
+    /// Throws DocumentError where the layers cannot be merged (Document::merge_layers_problem).
+    [[nodiscard]] MergePlan merge_plan(std::span<const LayerId> ids) const;
+    /// The same for layers of one unit, entries in it from the bottom.
+    [[nodiscard]] MergePlan merge_plan_in_unit(const std::vector<std::size_t>& entries) const;
+
+    /// Two pixel layers in the normal mode as one that gives over any composite what the two
+    /// give (see Document::merge_down): a changed copy of the lower one, clipped as it is.
+    [[nodiscard]] std::shared_ptr<Layer> merged_by_weights(const Layer& lower, const Layer& upper,
+                                                           const ExecutionContext& context);
     /// Flattens as planned and records the step of the kind with the description.
     LayerId flatten(const FlattenPlan& plan, StepKind kind, std::string description,
                     const ExecutionContext& context);

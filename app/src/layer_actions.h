@@ -18,6 +18,10 @@
 //   makes on its own (layer_image; asked for through new_image_requested, which the main window
 //   carries out); disabled for an adjustment layer and an empty group, with the reason as its
 //   tip. The image itself is not changed.
+// - With several layers selected (ImageSession::selected_layers), Duplicate, Remove, Group and
+//   Merge Down act on all of them in one step and say how many: "Duplicate 3 Layers", "Merge 3
+//   Layers". Merging is disabled, with the engine's reason as its tip, where the picture would
+//   change. Every other action acts on the active layer alone.
 // - Duplicate, Rename..., Remove, Move Up, Move Down, Hide or Show the active layer. Move Up and
 //   Move Down move a layer past the next layer of its group, a group with everything in it, and
 //   never into a group; at the top or the bottom of its group they move it out of the group, to
@@ -162,8 +166,10 @@ class LayerActions : public QObject {
     /// Switches the mask of the layer on or off; no step of the history
     /// (ImageSession::set_layer_mask_enabled).
     bool set_mask_enabled(LayerId layer, bool enabled);
-    /// Makes the layer, or its mask, the active one (not a step).
+    /// Makes the layer, or its mask, the active one (not a step), and the only selected one.
     bool choose(LayerId layer, bool mask);
+    /// Selects layers together, active one of them (not a step; ImageSession::select_layers).
+    bool select(const std::vector<LayerId>& layers, LayerId active);
     /// Asks for the process window of the adjustment layer; false for a pixel layer.
     bool edit_adjustment(LayerId layer);
     bool flatten_adjustment(LayerId layer);
@@ -191,6 +197,14 @@ class LayerActions : public QObject {
     void step_refused(QObject* owner, const QString& reason);
     /// The active layer, if there is an image.
     [[nodiscard]] std::optional<LayerId> active() const;
+    /// Duplicate, Remove, Group and Merge Down as the actions carry them out: on the selected
+    /// layers together if there are several, otherwise on the active one.
+    bool duplicate_selected();
+    bool remove_selected();
+    bool group_selected();
+    bool merge_selected();
+    /// The layers selected together, from the bottom; empty without an image.
+    [[nodiscard]] std::vector<LayerId> selected() const;
     [[nodiscard]] ImageView* active_view() const;
     QAction* add(const QString& text, const QString& name, const QString& tip);
     /// The open images but the active one, each with why it cannot be a layer of the active

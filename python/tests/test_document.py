@@ -1651,6 +1651,57 @@ def test_flattening_and_merging_keep_the_picture():
     assert document.layer_ids == [bottom]
 
 
+def test_several_layers_at_once():
+    document = document_of()
+    image = document.active_layer
+    stars = document.add_pixel_layer(document.layers[0].pixels * 0.5, name="Stars")
+    document.set_layer_blend_mode(stars, "screen")
+    curve = document.add_adjustment_layer("midtone_stretch", name="Curve", midtone=0.3, clipped=True)
+    top = document.add_pixel_layer(document.layers[0].pixels * 0.1, name="Top")
+    document.set_layer_opacity(top, 0.5)
+    steps = len(document.history)
+
+    # In any order, as identifiers or layers; a layer brings those clipped to it.
+    copies = document.duplicate_layers([stars, document.layer(image)])
+    names = [layer.name for layer in document.layers]
+    assert names == ["Image", "Stars", "Curve", "Image copy", "Stars copy", "Curve", "Top"]
+    assert [document.layer(copy).name for copy in copies] == ["Image copy", "Stars copy", "Curve"]
+    assert document.active_layer == copies[1]
+    assert document.history[-1].description == (
+        "Duplicate the layers 'Image' and 'Stars' and the layers clipped to them"
+    )
+
+    before = document.render().copy()
+    assert document.merge_layers_problem([stars, top]) is not None
+    with pytest.raises(D, match="lies between"):
+        document.merge_layers([stars, top])
+    assert document.merge_layers_problem(copies) is None
+    assert document.merge_layers(copies, threads=1) == copies[0]
+    assert document.layer_ids == [image, stars, curve, copies[0], top]
+    assert document.history[-1].kind == "merge_down"
+    np.testing.assert_array_equal(document.render(), before)
+
+    group = document.group_layers((copies[0], top), name="Both")
+    assert document.children(group) == [copies[0], top]
+    np.testing.assert_array_equal(document.render(), before)
+    document.remove_layers({group, stars, curve})
+    assert document.layer_ids == [image]
+    assert len(document.history) == steps + 4
+    for _ in range(4):
+        document.undo()
+    assert document.layer_ids == [image, stars, curve, top]
+
+    for function in (document.remove_layers, document.duplicate_layers, document.group_layers,
+                     document.merge_layers, document.merge_layers_problem):
+        with pytest.raises(D, match="No layer is named"):
+            function([])
+        with pytest.raises(D):
+            function([image, 2**70])
+        with pytest.raises(TypeError):
+            function([image, "Stars"])
+    assert len(document.history) == steps + 4
+
+
 def test_groups():
     document = document_of()
     base = document.active_layer

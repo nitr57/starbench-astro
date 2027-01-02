@@ -290,6 +290,12 @@ class LayerObject : public py::object {
     PYBIND11_OBJECT_DEFAULT(LayerObject, py::object, any_object)
 };
 
+/// Several layers, each as LayerObject, in any iterable.
+class LayersObject : public py::object {
+  public:
+    PYBIND11_OBJECT_DEFAULT(LayersObject, py::object, any_object)
+};
+
 /// A layer as LayerObject, or None.
 class OptionalLayerObject : public py::object {
   public:
@@ -345,6 +351,10 @@ template <> struct handle_type_name<starbench::python::SamplesObject> {
 
 template <> struct handle_type_name<starbench::python::LayerObject> {
     static constexpr auto name = const_name("int | starbench.Layer");
+};
+
+template <> struct handle_type_name<starbench::python::LayersObject> {
+    static constexpr auto name = const_name("collections.abc.Iterable[int | starbench.Layer]");
 };
 
 template <> struct handle_type_name<starbench::python::OptionalLayerObject> {

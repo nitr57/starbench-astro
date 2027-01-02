@@ -832,20 +832,27 @@ its process window pinned to that image. One without parameters is applied to th
 Files: `app/src/layers_panel.{h,cpp}`, `app/src/layer_actions.{h,cpp}`,
 `app/src/history_panel.{h,cpp}`, `app/src/history_text.{h,cpp}`, `app/src/variants_dialog.{h,cpp}`.
 
-`LayersPanel` lists the layers of the active image. `LayerActions` owns the actions on layers,
-which the Layer menu, the buttons of the panel and its context menu share. The names and refusals
-come from the engine where it has them (`flatten_problem`, `merge_down_problem`, `clip_problem`),
-so that a disabled entry gives the reason of the step it would make.
+`LayersPanel` lists the layers of the active image. `LayerActions` owns the actions on layers, which
+the Layer menu, the buttons of the panel and its context menu share. The names and refusals come
+from the engine where it has them (`flatten_problem`, `merge_down_problem`, `merge_layers_problem`,
+`clip_problem`), so that a disabled entry gives the reason of the step it would make.
 
 - Each action is a step of the session on a worker thread. Showing a layer and switching a mask
   also run there but add no entry to the history.
 - Choosing a layer calls `ImageSession::set_active_layer`, which is not a step.
+- Ctrl+click and Shift+click call `ImageSession::select_layers`. The session keeps the selected
+  layers for each position of the history, outside the document, and `selected_layers()` always
+  holds the active one. Duplicate, Remove, Group and Merge act on them; everything else asks the
+  document for its active layer and needs to know nothing of a selection. `selected_layers_changed`
+  is emitted only when the active layer stays, so that the windows that follow the active layer are
+  not disturbed.
 - `suits_adjustment_layer` decides from the declaration which processes the menu offers as
   adjustment layers. A process whose defaults cannot run (`defaults_incomplete`) is not offered.
 - Drops: a name tab on a row becomes the mask of that layer (`mask_drop`), a process or icon
   becomes an adjustment layer (`process_drop`), and a row dropped on the empty workspace becomes a
   new image.
-- Folding a group is a state of the panel, not of the document.
+- Folding a group is a state of the panel, not of the document. What is selected is always listed,
+  since a command would otherwise act on layers that are not seen.
 
 `HistoryPanel` shows a `HistoryModel`, an item model, so it stays fast with many steps. It lists
 the archived steps first, then the steps of the session. `step_description` in
@@ -1200,7 +1207,7 @@ the source they test, such as `app/tests/curve_editor_test.cpp`. The others by s
 | Previews | `app/tests/quick_preview_test.cpp`, `app/tests/quick_preview_layers_test.cpp`, `app/tests/preview_resolution_test.cpp`, `app/tests/preview_keep_test.cpp`, `app/tests/preview_on_opening_test.cpp`, `app/tests/fast_preview_test.cpp` |
 | Display stretch | `app/tests/display_stretch_test.cpp`, `app/tests/display_stretch_channels_test.cpp`, `app/tests/display_function_test.cpp`, `app/tests/display_stretch_window_test.cpp` |
 | Windows and panels | `app/tests/floating_windows_test.cpp`, `app/tests/minimised_windows_test.cpp`, `app/tests/window_snap_test.cpp`, `app/tests/panel_dock_test.cpp` |
-| Layers and masks | `app/tests/layers_test.cpp`, `app/tests/layer_cache_test.cpp`, `app/tests/layer_device_test.cpp`, `app/tests/mask_images_test.cpp`, `app/tests/mask_switch_test.cpp` |
+| Layers and masks | `app/tests/layers_test.cpp`, `app/tests/layer_selection_test.cpp`, `app/tests/layer_cache_test.cpp`, `app/tests/layer_device_test.cpp`, `app/tests/mask_images_test.cpp`, `app/tests/mask_switch_test.cpp` |
 | Icons | `app/tests/process_icons_test.cpp`, `app/tests/process_icon_file_test.cpp`, `app/tests/command_icons_test.cpp` |
 | Open images as inputs | `app/tests/open_image_inputs_test.cpp` |
 | Translations | `app/tests/language_test.cpp` |

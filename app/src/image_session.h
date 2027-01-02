@@ -343,6 +343,11 @@ run_on_device(std::optional<std::size_t> gpu_index, GpuAccuracy accuracy, GpuDev
 /// The number of groups the layer is in: 0 at the top level of the stack.
 [[nodiscard]] std::size_t group_depth(const Document& document, LayerId layer);
 
+/// Whether removing the layers, groups with everything in them, would leave the document without
+/// a pixel layer, which it needs.
+[[nodiscard]] bool removes_every_pixel_layer(const Document& document,
+                                             const std::vector<LayerId>& layers);
+
 /// The index of the layer among the layers of its group (Document::children of its parent),
 /// counted from the bottom: the position Document::move_layer takes.
 [[nodiscard]] std::size_t index_in_group(const Document& document, LayerId layer);
@@ -1301,6 +1306,18 @@ class ImageSession : public QObject {
     /// Adds a copy of the layer directly above it (Document::duplicate_layer); a group is copied
     /// with copies of its layers.
     bool duplicate_layer(QObject* owner, LayerId layer);
+
+    // The same for several layers, each as one step (Document::remove_layers, duplicate_layers,
+    // group_layers and merge_layers, which say what the layers bring along and where the result
+    // goes). Refused as for one layer; merge_layers with the engine's reason
+    // (Document::merge_layers_problem).
+    bool remove_layers(QObject* owner, const std::vector<LayerId>& layers);
+    /// The copies are selected together afterwards (selected_layers), that of the topmost layer
+    /// active.
+    bool duplicate_layers(QObject* owner, const std::vector<LayerId>& layers);
+    bool group_layers(QObject* owner, const std::vector<LayerId>& layers, const QString& name = {});
+    bool merge_layers(QObject* owner, const std::vector<LayerId>& layers);
+
     /// Renames the layer; refused for an empty name or the name it has.
     bool rename_layer(QObject* owner, LayerId layer, const QString& name);
     /// Moves the layer (a group with everything in it) into the group (LayerId{} for the top
@@ -1374,8 +1391,22 @@ class ImageSession : public QObject {
     /// active_layer_changed and computes an active preview again. Refused (false, step_refused)
     /// while a step runs, whose result would otherwise bring the old choice back, for a layer the
     /// document does not have, and for a mask the layer does not have. Choosing what is chosen
-    /// already returns true and does nothing.
+    /// already returns true. Either way the layer is then the only selected one.
     bool set_active_layer(QObject* owner, LayerId layer, bool mask = false);
+
+    /// The layers selected together for the commands that act on several (LayerActions), in the
+    /// order of the stack from the bottom: always the active layer, and usually only that.
+    /// Everything else, processes and painting above all, acts on the active layer alone.
+    ///
+    /// A matter of the view: neither in the document nor in its files. It is kept for each state
+    /// of the history, so that undo brings back what was selected there. A step keeps the
+    /// selection as long as the active layer stays in it.
+    [[nodiscard]] std::vector<LayerId> selected_layers() const;
+    /// Selects layers together, one of them the active one. If that is active already, its mask
+    /// stays selected or not and a running step does not matter; otherwise it becomes active as
+    /// by set_active_layer, which may refuse. Emits active_layer_changed or, if only the others
+    /// changed, selected_layers_changed.
+    bool select_layers(QObject* owner, const std::vector<LayerId>& layers, LayerId active);
 
     /// Shows the render of the document with the parameters stored in the adjustment layer as
     /// the preview of owner, as show_preview does for a process: the live preview of an
@@ -1492,6 +1523,9 @@ class ImageSession : public QObject {
     /// The active layer, or whether its mask is selected, changed without a step
     /// (set_active_layer); after steps, undo and redo history_changed says so.
     void active_layer_changed();
+    /// Other layers are selected together with the active one (selected_layers), which stayed as
+    /// it was; active_layer_changed and history_changed say so too where they are emitted.
+    void selected_layers_changed();
     void modified_changed(bool modified);
     void file_path_changed();
     /// The name changed (set_name).
@@ -1546,6 +1580,16 @@ class ImageSession : public QObject {
                          ChangeCompute compute = ChangeCompute::cpu, bool follows_device = false);
     /// Refuses a change of a layer the document does not have; true if it has it.
     [[nodiscard]] bool has_layer_or_refuse(QObject* owner, LayerId layer, const QString& refused);
+    [[nodiscard]] bool has_layers_or_refuse(QObject* owner, const std::vector<LayerId>& layers,
+                                            const QString& refused);
+    /// The name of a new group: the given one, or new_layer_name of "Group" if it is empty.
+    [[nodiscard]] std::string new_group_name(const QString& name) const;
+    /// Makes layer active, with its mask selected or not, and selects the others with it
+    /// (set_active_layer, select_layers).
+    bool choose_layers(QObject* owner, const std::vector<LayerId>& together, LayerId layer,
+                       bool mask);
+    /// Keeps the layers as those selected in the present state of the history.
+    void keep_selected(const std::vector<LayerId>& layers);
     /// "'Stars' in M31", for the texts of layer steps.
     [[nodiscard]] QString layer_text(LayerId layer) const;
     /// Refuses a change of the selection when there is none; true if there is one.
@@ -1588,6 +1632,9 @@ class ImageSession : public QObject {
         bool paused_preview = false;
         /// Whether it saves or exports the image: it goes on after the image was closed.
         bool writes_file = false;
+        /// The layers that are selected together once it has ended, which its work names; null
+        /// for the step of most commands, which keeps what is selected.
+        std::shared_ptr<const std::vector<LayerId>> selects = {};
     };
     /// A state of the history that a file holds whole.
     struct FiledState {
@@ -1854,6 +1901,9 @@ class ImageSession : public QObject {
     /// is exact (render_is_exact): a state that the history restored has new images with the
     /// same samples, so its statistics need not be measured again.
     std::map<std::size_t, std::shared_ptr<const Statistics>> state_statistics_;
+    /// The layers selected together in the states of the history, by position; a state in which
+    /// only the active layer is selected has none (selected_layers).
+    std::map<std::size_t, std::vector<LayerId>> selections_;
     /// The history position of the state that was opened or last saved; empty if a new step
     /// dropped that state from the history or a flat save omitted the layers.
     std::optional<std::size_t> saved_position_ = 0;

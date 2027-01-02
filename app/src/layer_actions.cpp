@@ -57,6 +57,41 @@ QString mask_image_menu_tip() {
                             "1. The layer shows where that image is bright.");
 }
 
+// Of the commands that act on several selected layers together, for one and for several.
+
+QString duplicate_tip(bool several = false) {
+    return several ? LayerActions::tr("Adds copies of the selected layers, with their masks and "
+                                      "the layers clipped to them, together above the topmost of "
+                                      "them. The copies are selected then.")
+                   : LayerActions::tr("Adds a copy of the active layer directly above it, with its "
+                                      "mask.");
+}
+
+QString remove_tip(bool several = false) {
+    return several
+               ? LayerActions::tr("Removes the selected layers. An image keeps at least one pixel "
+                                  "layer.")
+               : LayerActions::tr("Removes the active layer. An image keeps at least one pixel "
+                                  "layer.");
+}
+
+QString group_tip(bool several = false) {
+    return several ? LayerActions::tr("Puts the selected layers and the layers clipped to them "
+                                      "into a new group at the place of the topmost of them. The "
+                                      "image looks the same if they lie directly above each other. "
+                                      "A layer clipped to one that is not selected is released.")
+                   : LayerActions::tr("Puts the active layer into a new group at its place. The "
+                                      "image looks the same.");
+}
+
+QString merge_tip(bool several = false) {
+    return several ? LayerActions::tr("Merges the selected layers and the layers clipped to them "
+                                      "into the lowest of them, with their opacities, masks and "
+                                      "blend modes. The image looks the same.")
+                   : LayerActions::tr("Merges the active layer into the layer below it, with its "
+                                      "opacity, mask and blend mode. The image looks the same.");
+}
+
 QString clip_tip() {
     return LayerActions::tr("Clips the active layer to the layer below it: it then acts only on "
                             "that layer and shows only where it shows, through that layer's "
@@ -120,13 +155,8 @@ LayerActions::LayerActions(QWidget* dialogs, QObject* parent)
                 tr("Adds a black pixel layer above the active one. It covers what lies below "
                    "it until you lower its opacity or give it a mask.")),
             &QAction::triggered, this, [this] { new_pixel_layer(false); });
-    connect(add(tr("&Duplicate Layer"), QStringLiteral("duplicate_layer"),
-                tr("Adds a copy of the active layer directly above it, with its mask.")),
-            &QAction::triggered, this, [this] {
-                if (const auto layer = active()) {
-                    duplicate(*layer);
-                }
-            });
+    connect(add(tr("&Duplicate Layer"), QStringLiteral("duplicate_layer"), duplicate_tip()),
+            &QAction::triggered, this, [this] { duplicate_selected(); });
     action(QStringLiteral("duplicate_layer"))->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_J));
     connect(
         add(tr("New Image &from Layer"), QStringLiteral("new_image_from_layer"), new_image_tip()),
@@ -142,13 +172,8 @@ LayerActions::LayerActions(QWidget* dialogs, QObject* parent)
                     ask_name(*layer);
                 }
             });
-    connect(add(tr("&Remove Layer"), QStringLiteral("remove_layer"),
-                tr("Removes the active layer. An image keeps at least one pixel layer.")),
-            &QAction::triggered, this, [this] {
-                if (const auto layer = active()) {
-                    remove(*layer);
-                }
-            });
+    connect(add(tr("&Remove Layer"), QStringLiteral("remove_layer"), remove_tip()),
+            &QAction::triggered, this, [this] { remove_selected(); });
     connect(add(tr("Move Layer &Up"), QStringLiteral("move_layer_up"),
                 tr("Moves the active layer one place up in the stack, past a whole group; at the "
                    "top of a group it moves out of it.")),
@@ -254,28 +279,16 @@ LayerActions::LayerActions(QWidget* dialogs, QObject* parent)
                     flatten_adjustment(*layer);
                 }
             });
-    connect(add(tr("Merge &Down"), QStringLiteral("merge_down"),
-                tr("Merges the active layer into the layer below it, with its opacity, mask and "
-                   "blend mode. The image looks the same.")),
-            &QAction::triggered, this, [this] {
-                if (const auto layer = active()) {
-                    merge_down(*layer);
-                }
-            });
+    connect(add(tr("Merge &Down"), QStringLiteral("merge_down"), merge_tip()), &QAction::triggered,
+            this, [this] { merge_selected(); });
     action(QStringLiteral("merge_down"))->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_E));
     connect(add(tr("New &Group"), QStringLiteral("new_group"),
                 tr("Adds an empty group above the active layer. The layers in a group act on "
                    "what lies below it as without the group; the group's opacity and mask then "
                    "mix their result with what lies below it. Drag layers into it.")),
             &QAction::triggered, this, [this] { new_group(); });
-    connect(add(tr("Group La&yer"), QStringLiteral("group_layer"),
-                tr("Puts the active layer into a new group at its place. The image looks the "
-                   "same.")),
-            &QAction::triggered, this, [this] {
-                if (const auto layer = active()) {
-                    group(*layer);
-                }
-            });
+    connect(add(tr("Group La&yer"), QStringLiteral("group_layer"), group_tip()),
+            &QAction::triggered, this, [this] { group_selected(); });
     action(QStringLiteral("group_layer"))->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_G));
     connect(add(tr("Ungr&oup"), QStringLiteral("ungroup"),
                 tr("Removes the active group and leaves its layers where it was. The group's "
@@ -397,6 +410,8 @@ void LayerActions::set_session(ImageSession* session) {
                                        &LayerActions::update_actions));
         connections_.push_back(connect(session_.data(), &ImageSession::active_layer_changed, this,
                                        &LayerActions::update_actions));
+        connections_.push_back(connect(session_.data(), &ImageSession::selected_layers_changed,
+                                       this, &LayerActions::update_actions));
         connections_.push_back(connect(session_.data(), &ImageSession::busy_changed, this,
                                        &LayerActions::update_actions));
         connections_.push_back(connect(session_.data(), &ImageSession::step_finished, this,
@@ -418,6 +433,10 @@ std::optional<LayerId> LayerActions::active() const {
     return session_->document().active_layer();
 }
 
+std::vector<LayerId> LayerActions::selected() const {
+    return session_ ? session_->selected_layers() : std::vector<LayerId>{};
+}
+
 ImageView* LayerActions::active_view() const {
     for (ImageWindow* window : open_images()) {
         if (&window->session() == session_) {
@@ -433,10 +452,8 @@ void LayerActions::update_actions() {
     const Document* document = current != nullptr ? &current->document() : nullptr;
     const Layer* layer = document != nullptr ? &document->layer(document->active_layer()) : nullptr;
     const std::size_t count = document != nullptr ? document->layer_count() : 0;
-    std::size_t pixel_layers = 0;
-    for (std::size_t i = 0; i < count; ++i) {
-        pixel_layers += document->layer_at(i).kind() == LayerKind::pixel ? 1U : 0U;
-    }
+    const std::vector<LayerId> together = selected();
+    const bool several = together.size() > 1;
     const bool has_mask = layer != nullptr && layer->mask() != nullptr;
     const auto set = [this](const char* name, bool enabled) {
         action(QString::fromLatin1(name))->setEnabled(enabled);
@@ -448,37 +465,41 @@ void LayerActions::update_actions() {
         entry->setEnabled(free);
     }
     const bool group = layer != nullptr && layer->kind() == LayerKind::group;
-    // The pixel layers that removing the active layer (a group with all in it) would take.
-    std::size_t removed_pixel_layers = 0;
-    if (layer != nullptr) {
-        std::vector<LayerId> open{layer->id()};
-        while (!open.empty()) {
-            const Layer& entry = document->layer(open.back());
-            open.pop_back();
-            removed_pixel_layers += entry.kind() == LayerKind::pixel ? 1U : 0U;
-            if (entry.kind() == LayerKind::group) {
-                const std::vector<LayerId> inside = document->children(entry.id());
-                open.insert(open.end(), inside.begin(), inside.end());
-            }
-        }
-    }
     // Moving one place stops only at the top or the bottom of the stack's top level.
     const bool top_level = layer != nullptr && layer->parent() == LayerId{};
     const std::size_t siblings = layer != nullptr ? document->children(layer->parent()).size() : 0;
     const std::size_t index = layer != nullptr ? index_in_group(*document, layer->id()) : 0;
     set("duplicate_layer", free);
     set("rename_layer", free);
-    set("remove_layer", free && (removed_pixel_layers == 0 || pixel_layers > removed_pixel_layers));
+    set("remove_layer", free && !removes_every_pixel_layer(*document, together));
     set("move_layer_up", free && layer != nullptr && (!top_level || index + 1 < siblings));
     set("move_layer_down", free && layer != nullptr && (!top_level || index > 0));
     set("new_group", free);
     set("group_layer", free);
     set("ungroup", free && group);
     set("merge_group", free && group && !document->children(layer->id()).empty());
-    action(QStringLiteral("remove_layer"))
-        ->setText(group ? tr("&Remove Group") : tr("&Remove Layer"));
-    action(QStringLiteral("duplicate_layer"))
-        ->setText(group ? tr("&Duplicate Group") : tr("&Duplicate Layer"));
+    // The commands on several layers say on how many they act.
+    const auto word = [this](const char* name, const QString& text, const QString& tip) {
+        QAction* entry = action(QString::fromLatin1(name));
+        entry->setText(text);
+        entry->setStatusTip(tip);
+        entry->setToolTip(tip);
+    };
+    const QString number = QString::number(together.size());
+    word("remove_layer",
+         several ? tr("&Remove %1 Layers").arg(number)
+         : group ? tr("&Remove Group")
+                 : tr("&Remove Layer"),
+         remove_tip(several));
+    word("duplicate_layer",
+         several ? tr("&Duplicate %1 Layers").arg(number)
+         : group ? tr("&Duplicate Group")
+                 : tr("&Duplicate Layer"),
+         duplicate_tip(several));
+    word("group_layer", several ? tr("Group %1 La&yers").arg(number) : tr("Group La&yer"),
+         group_tip(several));
+    word("merge_down", several ? tr("&Merge %1 Layers").arg(number) : tr("Merge &Down"),
+         merge_tip(several));
     action(QStringLiteral("new_image_from_layer"))
         ->setText(group ? tr("New Image &from Group") : tr("New Image &from Layer"));
     action(QStringLiteral("rename_layer"))
@@ -532,7 +553,8 @@ void LayerActions::update_actions() {
         if (layer->kind() == LayerKind::adjustment) {
             flatten_problem = engine(document->flatten_problem(layer->id()));
         }
-        merge_problem = engine(document->merge_down_problem(layer->id()));
+        merge_problem = engine(several ? document->merge_layers_problem(together)
+                                       : document->merge_down_problem(layer->id()));
         flatten_image_problem.reset();
         if (count == 1 && !saving_flattens(*document) &&
             document->layer_at(0).blend_mode() == BlendMode::normal) {
@@ -761,6 +783,30 @@ bool LayerActions::new_adjustment_layer(const Process& process, const ParameterS
     return adding_adjustment_;
 }
 
+bool LayerActions::duplicate_selected() {
+    const std::vector<LayerId> layers = selected();
+    return layers.size() > 1 ? session_->duplicate_layers(this, layers)
+                             : !layers.empty() && duplicate(layers.front());
+}
+
+bool LayerActions::remove_selected() {
+    const std::vector<LayerId> layers = selected();
+    return layers.size() > 1 ? session_->remove_layers(this, layers)
+                             : !layers.empty() && remove(layers.front());
+}
+
+bool LayerActions::group_selected() {
+    const std::vector<LayerId> layers = selected();
+    return layers.size() > 1 ? session_->group_layers(this, layers)
+                             : !layers.empty() && group(layers.front());
+}
+
+bool LayerActions::merge_selected() {
+    const std::vector<LayerId> layers = selected();
+    return layers.size() > 1 ? session_->merge_layers(this, layers)
+                             : !layers.empty() && merge_down(layers.front());
+}
+
 bool LayerActions::duplicate(LayerId layer) {
     return session_ && session_->duplicate_layer(this, layer);
 }
@@ -848,6 +894,10 @@ bool LayerActions::set_mask_enabled(LayerId layer, bool enabled) {
 
 bool LayerActions::choose(LayerId layer, bool mask) {
     return session_ && session_->set_active_layer(this, layer, mask);
+}
+
+bool LayerActions::select(const std::vector<LayerId>& layers, LayerId active) {
+    return session_ && session_->select_layers(this, layers, active);
 }
 
 bool LayerActions::edit_adjustment(LayerId layer) {

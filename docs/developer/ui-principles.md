@@ -1291,8 +1291,10 @@ told by its size and ring, so the accent is kept there.
   by a dot; an adjustment layer or a group says what it is on a second quiet line. History rows
   carry their number at the left (the opened state is 1) and the time of day of their step at the
   right, in digits of one width. The active layer and the current state are a selected row with
-  an accent bar at its left edge. Everything fits a panel at its narrowest, 200 pixels: what is
-  too long is cut with an ellipsis and whole in the tooltip.
+  an accent bar at its left edge. Layers selected together with the active one are selected rows
+  as well; the active one alone has its name in semibold, and the header then gives both numbers
+  ("2/4 · 1.25 GB"). Everything fits a panel at its narrowest, 200 pixels: what is too long is cut
+  with an ellipsis and whole in the tooltip.
 - Below the history lies the **histogram panel** (German: "Histogramm"), by default, after
   Default Arrangement and, the first time, in an arrangement the user made before it existed,
   which otherwise stays as it was. It shows the histogram of the active image as its view shows

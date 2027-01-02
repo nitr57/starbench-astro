@@ -3,7 +3,8 @@
 // The layers panel: a side panel of the main window, above the history panel, that lists the
 // layers of the active image from the top of the stack to the bottom. Its header says, at the
 // right in the muted text colour, how many layers the image has and how much memory their pixels
-// and masks take ("4 · 1.25 GB"), with the image's name and file in the tooltip.
+// and masks take ("4 · 1.25 GB"), and with several selected how many of them ("2/4 · 1.25 GB"),
+// with the image's name and file in the tooltip.
 //
 // Below the header, above the list, one row sets how the active layer blends (whose tip says
 // which mode puts stars back onto a starless image) and, at the right, its opacity in a number
@@ -34,6 +35,15 @@
 // on the line between two rows clips the upper layer to the lower one, or releases it, as Layer >
 // Clip to Layer Below and Release from Layer Below do (Ctrl+Alt+G).
 //
+// Several layers can be selected together, for the commands that act on all of them in one step:
+// Duplicate, Remove, Group and Merge (LayerActions). Ctrl+click on a row adds its layer or takes it
+// out again, Shift+click selects the rows from the active one to the clicked one; either way the
+// active layer stays active, unless it is the one taken out: then the nearest selected one is.
+// Everything else acts on the active layer alone. Every selected row is drawn as selected, and the
+// active one alone has its name in semibold. A plain click selects one layer again, and so does
+// dragging a row. What is selected is always listed: the groups it is in unfold, and folding a
+// group takes the layers in it out of the selection.
+//
 // A click on a row makes the layer active; a click on its mask makes the mask what processes act
 // on, and Shift+click on the mask switches it off or on again, as Layer > Disable Mask and Enable
 // Mask do (not a step: undo and redo leave it as it is). Double-click or F2 renames a pixel layer
@@ -56,9 +66,10 @@
 // the list one compact row of
 // symbols: new layers, new adjustment layers, masks and groups with their menus at the left; moving
 // the layer up and down, and at the right end removing it. The context menu has New Layer from
-// Another Image and the actions of the active layer. The tooltip under the pointer says what the
-// part of the row does (the eye, the triangle of a group, the mask) after the row's own tooltip,
-// or on no row how the list is used (help_tip.h). Every change is a step of the image's history
+// Another Image and the actions of the active layer; opened on one of several selected rows it
+// keeps them selected and makes that one active. The tooltip under the pointer says what the part
+// of the row does (the eye, the triangle of a group, the mask) after the row's own tooltip, or on
+// no row how the list is used (help_tip.h). Every change is a step of the image's history
 // (LayerActions); the panel follows the image through steps, undo, redo and moves in the history.
 // The panel sits in a dock widget of the main window (panel_dock.h), which shows it folded as a
 // strip.
@@ -167,6 +178,8 @@ class LayersModel : public QAbstractListModel {
         mask_enabled_role,
         /// Whether it is the active layer.
         active_role,
+        /// Whether it is selected: the active layer and those selected with it.
+        selected_role,
         /// Whether its mask is what processes act on (active layer with its mask selected).
         mask_selected_role,
         /// Whether processes act on the pixels of this layer although it is not the active one
@@ -265,6 +278,9 @@ class LayersModel : public QAbstractListModel {
     };
 
     [[nodiscard]] std::vector<Row> read_rows();
+    /// Reads the rows and tells the view what changed. Where only other layers are selected, that
+    /// is all: without refreshed, the list stays where it is scrolled to.
+    void update_rows();
     /// The small picture of an image, made once per image and kept while the image lives.
     [[nodiscard]] QImage thumbnail(const std::shared_ptr<const Image>& image, bool stretch);
     [[nodiscard]] QString details(const Row& row) const;
@@ -279,6 +295,8 @@ class LayersModel : public QAbstractListModel {
     bool tree_ = false;
     LayerKind active_kind_ = LayerKind::pixel;
     LayerId active_{};
+    /// The selected layers, from the bottom: the active one and those selected with it.
+    std::vector<LayerId> selected_;
     bool mask_selected_ = false;
     std::optional<LayerId> target_;
     std::map<const Image*, Thumbnail> thumbnails_;
@@ -301,6 +319,9 @@ class LayerList : public QListView {
     [[nodiscard]] LayerDrop drop_at(const QPoint& point) const;
     /// Where a dragged row would go now; gap -1 and into -1 while nothing is dragged.
     [[nodiscard]] const LayerDrop& drop_shown() const noexcept { return drop_; }
+    /// Forgets the row pressed before, which a movement with the button held would drag: for a
+    /// press that the panel takes for itself (the eye, Ctrl+click) and that does not get here.
+    void forget_press();
     /// Whether a name is being edited in place.
     [[nodiscard]] bool editing() const { return state() == EditingState; }
 
@@ -334,6 +355,7 @@ class LayerList : public QListView {
   protected:
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dragMoveEvent(QDragMoveEvent* event) override;
     void dragLeaveEvent(QDragLeaveEvent* event) override;
@@ -341,6 +363,7 @@ class LayerList : public QListView {
     void paintEvent(QPaintEvent* event) override;
 
   private:
+    /// Where the button went down, and on which row, while it is held: what a drag takes.
     QPoint press_point_;
     QPersistentModelIndex pressed_;
     /// Where the dragged row would go, shown as a line or a frame.
@@ -386,6 +409,11 @@ class LayersPanel : public QWidget {
     // What clicks do, for tests and for driving the panel from outside.
     /// Makes the layer of the row active, or its mask, as a click does.
     void choose_row(int row, bool mask = false);
+    /// Adds the layer of the row to the selected ones or takes it out, as Ctrl+click does; the
+    /// last selected one stays.
+    void toggle_selected(int row);
+    /// Selects the layers of the rows from the active one to this one, as Shift+click does.
+    void select_to(int row);
     /// Shows or hides the layer of the row, as a click on its eye does.
     void toggle_visible(int row);
     /// Switches the mask of the layer of a row off or on again (Shift+click on the mask).

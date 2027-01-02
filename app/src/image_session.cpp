@@ -379,6 +379,24 @@ std::size_t group_depth(const Document& document, LayerId layer) {
     return depth;
 }
 
+bool removes_every_pixel_layer(const Document& document, const std::vector<LayerId>& layers) {
+    for (std::size_t i = 0; i < document.layer_count(); ++i) {
+        const Layer* entry = &document.layer_at(i);
+        if (entry->kind() != LayerKind::pixel) {
+            continue;
+        }
+        bool removed = std::ranges::find(layers, entry->id()) != layers.end();
+        while (!removed && entry->parent() != LayerId{}) {
+            entry = &document.layer(entry->parent());
+            removed = std::ranges::find(layers, entry->id()) != layers.end();
+        }
+        if (!removed) {
+            return false;
+        }
+    }
+    return true;
+}
+
 std::size_t index_in_group(const Document& document, LayerId layer) {
     const std::vector<LayerId> siblings = document.children(document.layer(layer).parent());
     return static_cast<std::size_t>(std::find(siblings.begin(), siblings.end(), layer) -
@@ -1075,6 +1093,7 @@ ImageSession::ImageSession(const ImageSession& source, const QString& name, bool
         opened_visibility_ = source.opened_visibility_;
         known_statistics_ = source.known_statistics_;
         state_statistics_ = source.state_statistics_;
+        selections_ = source.selections_;
         variant_histories_ = source.variant_histories_;
         if (source.restored_variant_revision_ == source.document_revision_)
             restored_variant_revision_ = document_revision_;
@@ -1266,6 +1285,7 @@ void ImageSession::adopt_snapshot(RenderedDocument restored, bool keep_current) 
     opened_visibility_.clear();
     known_statistics_.clear();
     state_statistics_.clear();
+    selections_.clear();
     measurements_.clear();
     // Another history: the stretch that switched the display stretch off is not in it.
     stretch_position_.reset();
@@ -4202,16 +4222,7 @@ bool ImageSession::remove_layer(QObject* owner, LayerId layer) {
         return false;
     }
     const bool group = document_.layer(layer).kind() == LayerKind::group;
-    const std::size_t bottom = block_bottom(document_, layer);
-    const std::size_t top = document_.position_of(layer);
-    std::size_t pixel_layers = 0;
-    std::size_t removed = 0;
-    for (std::size_t position = 0; position < document_.layer_count(); ++position) {
-        const bool pixel = document_.layer_at(position).kind() == LayerKind::pixel;
-        pixel_layers += pixel ? 1U : 0U;
-        removed += pixel && position >= bottom && position <= top ? 1U : 0U;
-    }
-    if (removed > 0 && removed == pixel_layers) {
+    if (removes_every_pixel_layer(document_, {layer})) {
         refuse(owner, refused + QLatin1Char(' ') +
                           (group ? tr("The group %1 holds every pixel layer, and an image needs "
                                       "one.")
@@ -4305,19 +4316,19 @@ bool ImageSession::move_layer(QObject* owner, LayerId layer, LayerId group, std:
         });
 }
 
+std::string ImageSession::new_group_name(const QString& name) const {
+    // A name in the document, as the program gives it, also for an MCP call.
+    const TranslatedTexts translated;
+    return (name.trimmed().isEmpty() ? new_layer_name(document_, tr("Group")) : name.trimmed())
+        .toStdString();
+}
+
 bool ImageSession::add_group(QObject* owner, const QString& name) {
     const SourceTexts english(wants_source_texts(owner));
     const QString refused = tr("No group was added to %1.").arg(this->name());
     // Above the active layer, beside it, as new layers go.
     const std::size_t position = document_.position_of(document_.active_layer()) + 1;
-    std::string group_name;
-    {
-        // A name in the document, as the program gives it, also for an MCP call.
-        const TranslatedTexts translated;
-        group_name =
-            (name.trimmed().isEmpty() ? new_layer_name(document_, tr("Group")) : name.trimmed())
-                .toStdString();
-    }
+    std::string group_name = new_group_name(name);
     return change_document(owner, refused, tr("Adding a group to %1").arg(this->name()), QString(),
                            [group_name = std::move(group_name),
                             position](Document& document, const ExecutionContext& /*context*/) {
@@ -4331,14 +4342,7 @@ bool ImageSession::group_layer(QObject* owner, LayerId layer, const QString& nam
     if (!has_layer_or_refuse(owner, layer, refused)) {
         return false;
     }
-    std::string group_name;
-    {
-        // A name in the document, as the program gives it, also for an MCP call.
-        const TranslatedTexts translated;
-        group_name =
-            (name.trimmed().isEmpty() ? new_layer_name(document_, tr("Group")) : name.trimmed())
-                .toStdString();
-    }
+    std::string group_name = new_group_name(name);
     return change_document(owner, refused, tr("Grouping the layer %1").arg(layer_text(layer)),
                            QString(),
                            [layer, group_name = std::move(group_name)](
@@ -4384,6 +4388,84 @@ bool ImageSession::merge_group(QObject* owner, LayerId group) {
         owner, refused, tr("Merging the group %1").arg(layer_text(group)), QString(),
         [group](Document& document, const ExecutionContext& context) {
             static_cast<void>(document.merge_group(group, context));
+        },
+        std::nullopt, ChangeCompute::render_device);
+}
+
+bool ImageSession::has_layers_or_refuse(QObject* owner, const std::vector<LayerId>& layers,
+                                        const QString& refused) {
+    return std::ranges::all_of(
+        layers, [&](LayerId layer) { return has_layer_or_refuse(owner, layer, refused); });
+}
+
+bool ImageSession::remove_layers(QObject* owner, const std::vector<LayerId>& layers) {
+    const SourceTexts english(wants_source_texts(owner));
+    const QString refused = tr("No layer of %1 was removed.").arg(name());
+    if (!has_layers_or_refuse(owner, layers, refused)) {
+        return false;
+    }
+    if (removes_every_pixel_layer(document_, layers)) {
+        refuse(owner,
+               refused + QLatin1Char(' ') +
+                   tr("The selected layers hold every pixel layer, and an image needs one."));
+        return false;
+    }
+    return change_document(owner, refused,
+                           tr("Removing %1 layers of %2").arg(layers.size()).arg(name()), QString(),
+                           [layers](Document& document, const ExecutionContext& /*context*/) {
+                               document.remove_layers(layers);
+                           });
+}
+
+bool ImageSession::duplicate_layers(QObject* owner, const std::vector<LayerId>& layers) {
+    const SourceTexts english(wants_source_texts(owner));
+    const QString refused = tr("No layer of %1 was duplicated.").arg(name());
+    if (!has_layers_or_refuse(owner, layers, refused)) {
+        return false;
+    }
+    // The work names the copies; they are read on the GUI thread once it has ended.
+    const auto copies = std::make_shared<std::vector<LayerId>>();
+    if (!change_document(
+            owner, refused, tr("Duplicating %1 layers of %2").arg(layers.size()).arg(name()),
+            QString(), [layers, copies](Document& document, const ExecutionContext& /*context*/) {
+                *copies = document.duplicate_layers(layers);
+            })) {
+        return false;
+    }
+    step_->selects = copies;
+    return true;
+}
+
+bool ImageSession::group_layers(QObject* owner, const std::vector<LayerId>& layers,
+                                const QString& name) {
+    const SourceTexts english(wants_source_texts(owner));
+    const QString refused = tr("No layer of %1 was grouped.").arg(this->name());
+    if (!has_layers_or_refuse(owner, layers, refused)) {
+        return false;
+    }
+    return change_document(owner, refused,
+                           tr("Grouping %1 layers of %2").arg(layers.size()).arg(this->name()),
+                           QString(),
+                           [layers, group = new_group_name(name)](
+                               Document& document, const ExecutionContext& /*context*/) {
+                               static_cast<void>(document.group_layers(layers, group));
+                           });
+}
+
+bool ImageSession::merge_layers(QObject* owner, const std::vector<LayerId>& layers) {
+    const SourceTexts english(wants_source_texts(owner));
+    const QString refused = tr("No layers of %1 were merged.").arg(name());
+    if (!has_layers_or_refuse(owner, layers, refused)) {
+        return false;
+    }
+    if (const auto problem = document_.merge_layers_problem(layers)) {
+        refuse(owner, refused + QLatin1Char(' ') + to_qstring(*problem));
+        return false;
+    }
+    return change_document(
+        owner, refused, tr("Merging %1 layers of %2").arg(layers.size()).arg(name()), QString(),
+        [layers](Document& document, const ExecutionContext& context) {
+            static_cast<void>(document.merge_layers(layers, context));
         },
         std::nullopt, ChangeCompute::render_device);
 }
@@ -4714,20 +4796,62 @@ bool ImageSession::flatten_image(QObject* owner) {
 }
 
 bool ImageSession::set_active_layer(QObject* owner, LayerId layer, bool mask) {
+    return choose_layers(owner, {layer}, layer, mask);
+}
+
+std::vector<LayerId> ImageSession::selected_layers() const {
+    const LayerId active = document_.active_layer();
+    const auto kept = selections_.find(document_.history_position());
+    if (kept == selections_.end() ||
+        std::ranges::find(kept->second, active) == kept->second.end()) {
+        return {active};
+    }
+    std::vector<LayerId> selected = document_.layer_ids();
+    std::erase_if(selected, [&kept](LayerId layer) {
+        return std::ranges::find(kept->second, layer) == kept->second.end();
+    });
+    return selected;
+}
+
+void ImageSession::keep_selected(const std::vector<LayerId>& layers) {
+    if (layers.size() > 1) {
+        selections_[document_.history_position()] = layers;
+    } else {
+        selections_.erase(document_.history_position());
+    }
+}
+
+bool ImageSession::select_layers(QObject* owner, const std::vector<LayerId>& layers,
+                                 LayerId active) {
+    const bool stays = document_.active_layer() == active;
+    return choose_layers(owner, layers, active, stays && document_.mask_selected());
+}
+
+bool ImageSession::choose_layers(QObject* owner, const std::vector<LayerId>& together,
+                                 LayerId layer, bool mask) {
     const SourceTexts english(wants_source_texts(owner));
     const QString refused = tr("No other layer of %1 was chosen.").arg(name());
-    if (!may_start_step(owner, refused) || !has_layer_or_refuse(owner, layer, refused)) {
+    // Which layers are selected with the active one changes nothing that a running step works on.
+    const bool stays = document_.active_layer() == layer && document_.mask_selected() == mask;
+    if ((!stays && !may_start_step(owner, refused)) ||
+        !has_layer_or_refuse(owner, layer, refused) ||
+        !has_layers_or_refuse(owner, together, refused)) {
         return false;
     }
     if (mask && !document_.layer(layer).mask()) {
         refuse(owner, tr("The layer %1 has no mask.").arg(layer_text(layer)));
         return false;
     }
-    if (document_.active_layer() == layer && document_.mask_selected() == mask) {
-        return true;
-    }
     // What follows the choice is shown in the windows.
     const TranslatedTexts translated;
+    const std::vector<LayerId> before = selected_layers();
+    keep_selected(together);
+    if (stays) {
+        if (selected_layers() != before) {
+            emit selected_layers_changed();
+        }
+        return true;
+    }
     document_.set_active_layer(layer, mask);
     restored_variant_revision_.reset();
     // A kept preview result was computed for the choice before.
@@ -5117,6 +5241,9 @@ void ImageSession::adopt(RenderedDocument&& changed, Adoption adoption) {
     // Image) or switching its mask changes it in every state of the history, since undo and redo
     // keep it.
     const bool shown_or_hidden = visibility_differs(document_, *changed.document);
+    // What is selected now stays selected after a step, unless the step says otherwise.
+    const std::vector<LayerId> selected =
+        step_ && step_->selects ? *step_->selects : selected_layers();
     // A kept preview result was computed from the state left.
     drop_kept_preview();
     // The render of the state left goes first, then the document: destroying the document asks
@@ -5153,6 +5280,8 @@ void ImageSession::adopt(RenderedDocument&& changed, Adoption adoption) {
     }
     if (new_step) {
         state_statistics_.erase(state_statistics_.lower_bound(first_new), state_statistics_.end());
+        selections_.erase(selections_.lower_bound(first_new), selections_.end());
+        keep_selected(selected);
     }
     if (shown_or_hidden) {
         // The renders of the states that hold the layer change with it: their statistics are

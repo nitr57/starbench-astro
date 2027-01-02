@@ -11,6 +11,10 @@ Help › What's New.
 
 - In Annotation, the Poster style lets you centre a catalogue object, drag the photograph and
   zoom with the wheel, or fit the whole photograph between the margins.
+- In the Layers panel, Ctrl+click and Shift+click select several layers. Duplicate, Group, Merge
+  and Remove then act on all of them in one step; processes and painting still act on the active
+  layer alone. The copies are selected afterwards, so Ctrl+J and Ctrl+E make one layer of the
+  background and the stars to write on, and the originals stay.
 - Duo Narrowband Calibration in the Colour group balances linear OSC images of H-alpha and O III
   using the sensor and filter curves, optionally with Gaia photometry. Keep a physical reference
   or balance the red and cyan contrasts of the nebula while retaining all three RGB channels.

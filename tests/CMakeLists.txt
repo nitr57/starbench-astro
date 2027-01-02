@@ -79,6 +79,7 @@ add_executable(starbench_tests
     document_render_visibility_test.cpp
     document_render_metadata_test.cpp
     document_selection_test.cpp
+    document_several_layers_test.cpp
     document_similarity_test.cpp
     document_test.cpp
     document_test_support.cpp
