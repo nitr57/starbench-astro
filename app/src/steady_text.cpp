@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace starbench::app {
 
@@ -34,7 +35,8 @@ constexpr int least_beside_show_all = 8;
 /// Lays out a text wrapped to a width as a steady text shows it: at words, and within a word
 /// longer than a line; a line break in the text starts a new line. The lines lie a line spacing
 /// apart.
-void lay_out(QTextLayout& layout, double width, int line_spacing) {
+void lay_out(QTextLayout& layout, double width, int line_spacing,
+             int most_lines = std::numeric_limits<int>::max()) {
     QTextOption option;
     option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
     layout.setTextOption(option);
@@ -43,7 +45,9 @@ void lay_out(QTextLayout& layout, double width, int line_spacing) {
     for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
         line.setLineWidth(width);
         line.setPosition(QPointF(0.0, static_cast<double>(index) * line_spacing));
-        ++index;
+        if (++index == most_lines) {
+            break;
+        }
     }
     layout.endLayout();
 }
@@ -75,11 +79,13 @@ int wrapped_line_count(const QString& text, const QFont& font, int width) {
 CutText::CutText(const QString& text, const QFont& font, int width, int most_lines)
     : shown_(for_layout(text)), font_(font), metrics_(font), width_(std::max(1, width)),
       spacing_(std::max(1, metrics_.lineSpacing())), layout_(shown_, font) {
-    lay_out(layout_, width_, spacing_);
     const int fit = std::max(1, most_lines);
+    // One line more than fit tells whether the text needs more.
+    lay_out(layout_, width_, spacing_, fit + 1);
     lines_ = std::min(layout_.lineCount(), fit);
     // Short lines that the last line shows one after the other are all in sight.
-    cut_ = layout_.lineCount() > fit && metrics_.horizontalAdvance(rest()) > width_;
+    // With the fraction of its width, as the ellipsis is set.
+    cut_ = layout_.lineCount() > fit && QFontMetricsF(font).horizontalAdvance(rest()) > width_;
 }
 
 QString CutText::rest() const {

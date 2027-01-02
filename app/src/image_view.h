@@ -46,6 +46,7 @@
 #include <QImage>
 #include <QPoint>
 #include <QPointF>
+#include <QPointer>
 #include <QRect>
 #include <QSize>
 #include <QString>
@@ -377,6 +378,8 @@ class ImageView : public QWidget {
                          const QColor& ink, const QString& text, std::size_t which);
     /// Puts the places of clicks where the texts were painted last.
     void place_mark_texts();
+    /// What takes the mouse above a place of clicks that is shown, or null; not what stays there.
+    [[nodiscard]] QWidget* covers_mark_texts() const;
     /// Repaints what the step's mark changed.
     void step_mark_changed();
     void set_scale(double scale, QPointF device_anchor);
@@ -390,6 +393,8 @@ class ImageView : public QWidget {
     /// Switches the display stretch for a step of the image (a stretch applied, or undone and
     /// redone: ImageSession::set_display_stretch_switch), which is not the user's doing.
     void switch_display_stretch_for_step(bool on);
+    /// Lets go of the image dragged with the pointer.
+    void end_drag();
 
     ImageSession& session_;
     double scale_ = 1.0;
@@ -455,6 +460,8 @@ class ImageView : public QWidget {
     std::array<CutMark, 2> cut_marks_;
     std::array<CutMark, 2> placed_marks_;
     std::array<MarkText*, 2> mark_texts_{};
+    /// What was in front of the widgets even after they were raised, since it raises itself.
+    QPointer<QWidget> stays_in_front_;
 
     bool dragging_ = false;
     QPointF drag_start_;

@@ -589,9 +589,10 @@ TEST_CASE("steady text: the opened text shows its last line in every font", "[ap
     // Lines higher than the font's line spacing: rounded sizes, and characters of another font.
     const QString mixed =
         QStringLiteral("/home/astro/\u661f\u4e91/\u592a\u967d \U0001F52D/M31.fits: ");
-    const std::array<QString, 4> texts{overlong_text(), mixed.repeated(12),
-                                       QStringLiteral("One\nTwo\n\nFour\n").repeated(8),
-                                       QString(200, QLatin1Char('/'))};
+    // A carriage return alone, as some programs end their lines, begins one too.
+    const std::array<QString, 5> texts{
+        overlong_text(), mixed.repeated(12), QStringLiteral("One\nTwo\n\nFour\n").repeated(8),
+        QStringLiteral("One\rTwo\r\rFour\r").repeated(8), QString(200, QLatin1Char('/'))};
     for (const double points : {9.0, 10.0, 11.0, 12.5, 13.0, 17.0}) {
         for (std::size_t i = 0; i < texts.size(); ++i) {
             CAPTURE(points, i);
@@ -673,6 +674,18 @@ TEST_CASE("steady text: what a click does to the pointer and the selection", "[a
     settle();
     CHECK_FALSE(text.cut());
     CHECK(text.show_all_rect().isEmpty());
+
+    // Where a fraction of a pixel is missing there is an ellipsis, and so the whole to open.
+    for (int letters = 1; letters <= 60; ++letters) {
+        const QString tail(letters, QLatin1Char('t'));
+        const QString line = QStringLiteral("An illustration ") + tail;
+        const int width = QFontMetrics(text.font()).horizontalAdvance(line);
+        const starbench::app::CutText shown(QStringLiteral("An illustration\n") + tail, text.font(),
+                                            width, 1);
+        CAPTURE(letters, width);
+        CHECK(shown.cut() ==
+              (QFontMetrics(text.font()).elidedText(line, Qt::ElideRight, width) != line));
+    }
 
     // Copied as it is, with its no-break spaces.
     const QString spaced = QStringLiteral("M\u00a031 ") + overlong_text();

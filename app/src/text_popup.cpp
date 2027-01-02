@@ -14,6 +14,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QTextBlock>
 #include <QTextDocument>
 #include <QTextLayout>
 #include <QTextOption>
@@ -32,12 +33,12 @@ constexpr int readable_characters = 60;
 
 /// The height of a text wrapped to a width as the view lays it out. Not the font's line spacing
 /// for each line: a line with characters of another font can be higher, and each is rounded.
-int height_in_view(const QString& text, const QPlainTextEdit& view, int width) {
+int height_in_view(const QPlainTextEdit& view, int width) {
     QTextOption option;
     option.setWrapMode(view.wordWrapMode());
     double height = 0.0;
-    for (const QString& paragraph : text.split(QLatin1Char('\n'))) {
-        QTextLayout layout(paragraph, view.font(), view.viewport());
+    for (QTextBlock block = view.document()->begin(); block.isValid(); block = block.next()) {
+        QTextLayout layout(block.text(), view.font(), view.viewport());
         layout.setTextOption(option);
         layout.beginLayout();
         for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
@@ -117,7 +118,7 @@ void TextPopup::place_over(const QWidget& place) {
     // Down: the lines of the text, and beyond half the screen a scroll bar beside them.
     const int line_height = metrics.lineSpacing();
     const int most = std::max(3, room.height() / 2 / line_height) * line_height;
-    const int height = height_in_view(text_, *view_, line);
+    const int height = height_in_view(*view_, line);
     const int bar = height > most ? view_->verticalScrollBar()->sizeHint().width() : 0;
     const int width = std::min(line + bar + around, room.width());
     // A pixel more than the lines, so that rounding does not bring the scroll bar.

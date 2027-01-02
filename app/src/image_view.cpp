@@ -14,6 +14,7 @@
 #include <starbench/display.h>
 
 #include <QFontMetrics>
+#include <QGuiApplication>
 #include <QHelpEvent>
 #include <QMouseEvent>
 #include <QPainter>
@@ -132,12 +133,24 @@ class MarkText : public QWidget {
         hide();
     }
 
-    /// Puts it over a cut text; away for an empty one.
+    /// Puts it over a cut text, in front of what the tools lay over the view; away for an empty
+    /// one. While a button that went on to the view is down it stays, without a text: Qt would
+    /// drop the release of a button whose widget is hidden, and the view would go on dragging.
     void place(const QRect& rect, const QString& text) {
         text_ = text;
-        setGeometry(rect);
-        setVisible(!text.isEmpty());
-        raise();
+        rect_ = rect;
+        if (passed_) {
+            if (QGuiApplication::mouseButtons() != Qt::NoButton) {
+                return;
+            }
+            passed_ = false;
+            setCursor(Qt::PointingHandCursor);
+        }
+        if (!text_.isEmpty()) {
+            setGeometry(rect_);
+            raise();
+        }
+        setVisible(!text_.isEmpty());
     }
 
   protected:
@@ -152,14 +165,28 @@ class MarkText : public QWidget {
     }
 
     void mousePressEvent(QMouseEvent* event) override {
-        pressed_ = event->button() == Qt::LeftButton;
+        pressed_ = event->button() == Qt::LeftButton && !passed_;
+        if (!pressed_) {
+            // The view's from here to the release, with its pointer.
+            passed_ = true;
+            unsetCursor();
+        }
         event->setAccepted(pressed_);
     }
 
-    void mouseMoveEvent(QMouseEvent* event) override { event->setAccepted(pressed_); }
+    void mouseMoveEvent(QMouseEvent* event) override {
+        if (passed_ && event->buttons() == Qt::NoButton) {
+            // The release went elsewhere.
+            take_back();
+        }
+        event->setAccepted(pressed_);
+    }
 
     void mouseReleaseEvent(QMouseEvent* event) override {
         if (!pressed_ || event->button() != Qt::LeftButton) {
+            if (event->buttons() == Qt::NoButton) {
+                take_back();
+            }
             event->ignore();
             return;
         }
@@ -170,7 +197,12 @@ class MarkText : public QWidget {
     }
 
     void mouseDoubleClickEvent(QMouseEvent* event) override {
-        event->setAccepted(event->button() == Qt::LeftButton);
+        if (event->button() != Qt::LeftButton) {
+            // The second press of two starts a drag as the first does.
+            mousePressEvent(event);
+            return;
+        }
+        event->accept();
     }
 
     void hideEvent(QHideEvent* event) override {
@@ -179,8 +211,16 @@ class MarkText : public QWidget {
     }
 
   private:
+    /// Takes the clicks again, or goes away with its text, once the view has had the event.
+    void take_back() {
+        QMetaObject::invokeMethod(this, [this] { place(rect_, text_); }, Qt::QueuedConnection);
+    }
+
+    QRect rect_;
     QString text_;
+    /// The left button went down on the text; a button went down that is the view's.
     bool pressed_ = false;
+    bool passed_ = false;
 };
 
 ImageView::ImageView(ImageSession& session, QWidget* parent) : QWidget(parent), session_(session) {
@@ -1047,8 +1087,9 @@ void ImageView::paintEvent(QPaintEvent* /*event*/) {
     painter.drawImage(QPointF(0.0, 0.0), frame_);
     cut_marks_ = {};
     const auto place = qScopeGuard([this] {
-        // Not while the view paints: the places are widgets on it.
-        if (cut_marks_ != placed_marks_) {
+        // Not while the view paints: the places are widgets on it. Something that raises itself
+        // in turn (the line of Line Profile) stays in front.
+        if (cut_marks_ != placed_marks_ || covers_mark_texts() != nullptr) {
             QMetaObject::invokeMethod(this, &ImageView::place_mark_texts, Qt::QueuedConnection);
         }
     });
@@ -1107,10 +1148,33 @@ void ImageView::paint_mark_text(QPainter& painter, const CutText& shown, const Q
     }
 }
 
+QWidget* ImageView::covers_mark_texts() const {
+    // Tools raise what they lay over the view whenever it changes, and the view paints then.
+    bool shown = false;
+    for (QObject* child : children()) {
+        auto* widget = qobject_cast<QWidget*>(child);
+        if (widget == nullptr || widget->isHidden() || widget == stays_in_front_) {
+            continue;
+        }
+        if (std::find(mark_texts_.begin(), mark_texts_.end(), widget) != mark_texts_.end()) {
+            shown = true;
+        } else if (shown && !widget->isWindow() &&
+                   !widget->testAttribute(Qt::WA_TransparentForMouseEvents)) {
+            return widget;
+        }
+    }
+    return nullptr;
+}
+
 void ImageView::place_mark_texts() {
     placed_marks_ = cut_marks_;
     for (std::size_t i = 0; i < mark_texts_.size(); ++i) {
         mark_texts_.at(i)->place(placed_marks_.at(i).rect, placed_marks_.at(i).text);
+    }
+    if (QGuiApplication::mouseButtons() == Qt::NoButton) {
+        // Raised, unless a button is down on one of them (MarkText::place).
+        stays_in_front_ = nullptr;
+        stays_in_front_ = covers_mark_texts();
     }
 }
 
@@ -1354,6 +1418,12 @@ void ImageView::mousePressEvent(QMouseEvent* event) {
 
 void ImageView::mouseMoveEvent(QMouseEvent* event) {
     pointer_ = event->position();
+    if (dragging_ && event->buttons() == Qt::NoButton &&
+        QGuiApplication::mouseButtons() == Qt::NoButton) {
+        // The release went elsewhere, as to a dialog that opened during the drag. Qt itself sends
+        // a move without buttons when a widget comes or goes under the pointer.
+        end_drag();
+    }
     if (dragging_) {
         const auto before = origin();
         const QPointF moved = (event->position() - drag_start_) * devicePixelRatioF();
@@ -1372,12 +1442,16 @@ void ImageView::mouseMoveEvent(QMouseEvent* event) {
 
 void ImageView::mouseReleaseEvent(QMouseEvent* event) {
     if ((event->button() == Qt::LeftButton || event->button() == Qt::MiddleButton) && dragging_) {
-        dragging_ = false;
-        unsetCursor();
+        end_drag();
         event->accept();
         return;
     }
     QWidget::mouseReleaseEvent(event);
+}
+
+void ImageView::end_drag() {
+    dragging_ = false;
+    unsetCursor();
 }
 
 void ImageView::leaveEvent(QEvent* /*event*/) {
