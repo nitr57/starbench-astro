@@ -35,6 +35,8 @@
 #include <QThreadPool>
 
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <filesystem>
 #include <optional>
 
@@ -163,8 +165,12 @@ TEST_CASE("settings: the dialog shows, restores the defaults and stores the hist
     // The stored choice, which is the defaults here.
     CHECK(use_folder->isChecked());
     CHECK(QDir::fromNativeSeparators(folder->text()) == test.history_folder);
-    CHECK(dialog.choice().memory_budget / (gib / 10) ==
-          starbench::default_history_memory_budget() / (gib / 10));
+    // The field shows the default, a share of the memory of this computer, to a tenth of a GiB.
+    const auto in_gib = [](std::size_t bytes) {
+        return static_cast<double>(bytes) / static_cast<double>(gib);
+    };
+    CHECK(std::abs(in_gib(dialog.choice().memory_budget) -
+                   in_gib(starbench::default_history_memory_budget())) < 0.051);
     CHECK(disk->value() == 16.0);
 
     // OK without a change changes nothing.
