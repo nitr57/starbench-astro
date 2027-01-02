@@ -96,14 +96,15 @@ constexpr auto forms = std::to_array<Form>({
                        "hot pixels are {2} ± {3} times as strong in the lights; its samples were "
                        "multiplied by {4}.")},
     {"the master dark {1} may be on the scale of another bit depth, as for the same exposure its "
-     "hot pixels are {2} +- {3} times as strong in the lights; it is subtracted as it is, because "
+     "hot pixels are {2} +- {3} times as strong in the lights; its samples are not multiplied, "
+     "because "
      "that is certain only with the same exposure, temperature and gain in both headers and a dark "
      "that then lies no higher than the lights",
      QT_TRANSLATE_NOOP(
          "starbench::app::CalibrationMessages",
          "Perhaps on the scale of another bit depth: the master dark {1}. For the "
          "same exposure its hot pixels are {2} ± {3} times as strong in the lights. "
-         "It is subtracted as it is, because that is certain only with the same "
+         "Its samples are not multiplied, because that is certain only with the same "
          "exposure, temperature and gain in both headers and a dark that then lies no "
          "higher than the lights.")},
     {"the master bias {1} is on the scale on which the master dark was; its samples were "

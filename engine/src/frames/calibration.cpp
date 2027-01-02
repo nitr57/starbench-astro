@@ -1516,8 +1516,11 @@ CalibrationMasters::CalibrationMasters(CalibrationOptions options, const Executi
                 break;
             }
             try {
-                const SettingsMatch match =
-                    settings_match(dark.metadata(), options_.io.inspect(path).metadata);
+                const ImageFileInfo info = options_.io.inspect(path);
+                if (info.width != dark.width() || info.height != dark.height()) {
+                    continue;
+                }
+                const SettingsMatch match = settings_match(dark.metadata(), info.metadata);
                 if (match == SettingsMatch::same) {
                     lights.push_back(path);
                 } else if (match == SettingsMatch::uncertain &&
@@ -1600,13 +1603,13 @@ CalibrationMasters::CalibrationMasters(CalibrationOptions options, const Executi
                     notes.push_back("on the scale of another bit depth, multiplied by " +
                                     detail::number_text(step->factor));
                 } else {
-                    warnings_.push_back(name + " may be on the scale of another bit depth, as " +
-                                        measured +
-                                        "; it is subtracted as it is, because that is certain only "
-                                        "with the same exposure, "
-                                        "temperature and gain in both headers and a dark that then "
-                                        "lies no higher than the "
-                                        "lights");
+                    warnings_.push_back(
+                        name + " may be on the scale of another bit depth, as " + measured +
+                        "; its samples are not multiplied, because that is certain only "
+                        "with the same exposure, "
+                        "temperature and gain in both headers and a dark that then "
+                        "lies no higher than the "
+                        "lights");
                 }
             }
         }
@@ -3397,15 +3400,16 @@ calibrate_frames(std::span<const std::filesystem::path> lights, const Calibratio
         throw ProcessCancelled();
     }
     CalibrationOptions prepared = options;
-    const bool choose_scale_lights = prepared.scale_lights.empty();
     std::vector<std::filesystem::path> to_calibrate;
     for (std::size_t i = 0; i < lights.size(); ++i) {
-        // A light whose result is kept is not opened.
+        // A light whose result is kept is not opened, except to find the scale of the dark.
         std::error_code ignored;
         if (!io.write_files || output.existing == ExistingResults::replace ||
             !std::filesystem::exists(report.frames[i].output, ignored)) {
-            if (choose_scale_lights) {
-                prepared.scale_lights.push_back(lights[i]);
+            if (prepared.scale_lights.empty()) {
+                // All lights, also those whose results are kept: so a run that goes on with the
+                // rest decides as one that does them all.
+                prepared.scale_lights.assign(lights.begin(), lights.end());
             }
             to_calibrate.push_back(lights[i]);
         }
@@ -3851,7 +3855,8 @@ constexpr auto message_forms = std::to_array<std::string_view>({
     "pixels are {2} +- {3} times as strong in the lights; its samples were multiplied by {4}",
     "the master dark {1} may be on the scale of another bit depth, as for the same exposure its "
     "hot "
-    "pixels are {2} +- {3} times as strong in the lights; it is subtracted as it is, because that "
+    "pixels are {2} +- {3} times as strong in the lights; its samples are not multiplied, because "
+    "that "
     "is "
     "certain only with the same exposure, temperature and gain in both headers and a dark that "
     "then "

@@ -289,8 +289,9 @@ until one tells. A light of another temperature or gain, or one that shows too f
 A master bias mostly comes from the same program. If the dark contains the bias, the levels tell: the bias is
 multiplied with the dark if it lies at most 5 % higher than the dark did and less than 2, 4 or 8 times below it,
 half a step for a $k$ of 4, 16 or 64 or the inverse. If it fits neither the old nor the new level of the dark, or
-if the dark contains no bias, it stays as it is, with a warning. A flat-dark and a flat are not examined. With an
-overscan correction nothing is, if the masters are cropped already.
+if the dark contains no bias, it stays as it is, with a warning. A flat-dark and a flat are not examined. A flat
+from which such a bias or dark was subtracted stays wrong: make it again with one on its own scale. With an
+overscan correction nothing is examined if the masters are cropped already.
 
 Code: `engine/src/frames/calibration.cpp`, type `BitDepthCheck`;
 `engine/src/frames/master_row_order.cpp`, function `hot_pixel_strength`.

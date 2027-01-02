@@ -139,7 +139,9 @@ void keep_strongest(std::vector<HotPixel>& pixels) {
     }
 }
 
-std::vector<HotPixel> hot_pixels(const Plane& dark, const ExecutionContext& context);
+/// Those with samples up to brightest only.
+std::vector<HotPixel> hot_pixels(const Plane& dark, const ExecutionContext& context,
+                                 double brightest = std::numeric_limits<double>::infinity());
 
 /// The middle value, the upper one of an even number; values must not be empty.
 double upper_middle(std::vector<double>& values) {
@@ -177,13 +179,13 @@ DarkHotPixels dark_hot_pixels(const Image& dark, const ExecutionContext& context
     if (dark.empty()) {
         return found;
     }
+    // Left out before the strongest are chosen: a warm sensor can have more saturated pixels than
+    // are kept.
     const double limit = saturation_limit(dark.samples());
     for (std::size_t c = 0; c < dark.channels(); ++c) {
-        const std::span<const float> samples = dark.plane(c);
-        for (const HotPixel& pixel : hot_pixels({samples, dark.width(), dark.height()}, context)) {
-            if (samples[pixel.y * dark.width() + pixel.x] <= limit) {
-                found.pixels.push_back({pixel.x, pixel.y, c, pixel.residual});
-            }
+        for (const HotPixel& pixel :
+             hot_pixels({dark.plane(c), dark.width(), dark.height()}, context, limit)) {
+            found.pixels.push_back({pixel.x, pixel.y, c, pixel.residual});
         }
     }
     found.enough = found.pixels.size() >= fewest_hot_pixels;
@@ -222,7 +224,8 @@ namespace {
 
 /// The hot pixels of a plane of the dark whose mirrored place is not hot as well (as in a hot
 /// column, which lies the same in both orders), the strongest of them.
-std::vector<HotPixel> hot_pixels(const Plane& dark, const ExecutionContext& context) {
+std::vector<HotPixel> hot_pixels(const Plane& dark, const ExecutionContext& context,
+                                 double brightest) {
     // The spread of the residuals, from at most about a million of them, evenly spaced.
     const std::size_t count = dark.width * dark.height;
     const std::size_t every = std::max<std::size_t>(1, count / 1000003);
@@ -249,7 +252,8 @@ std::vector<HotPixel> hot_pixels(const Plane& dark, const ExecutionContext& cont
             for (std::size_t y = block * rows_at_once; y < last; ++y) {
                 for (std::size_t x = 0; x < dark.width; ++x) {
                     const double value = dark.residual(x, y);
-                    if (value > limit && !(dark.residual(x, dark.height - 1 - y) > limit)) {
+                    if (value > limit && dark.samples[y * dark.width + x] <= brightest &&
+                        !(dark.residual(x, dark.height - 1 - y) > limit)) {
                         found[block].push_back({value, x, y});
                     }
                 }
