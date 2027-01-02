@@ -89,7 +89,9 @@ A superbias is never written over its master.
 number of frames, and HISTORY the rejection with its limits, the normalisation and the master that was
 subtracted. An astrometric solution follows the rule for
 [images made from images](../methods/world-coordinates.md#images-made-from-images). With an overscan
-correction the fields SBOVCNT, SBOV00, SBOV01 and so on record it, and PEDESTAL is removed.
+correction the fields SBOVCNT, SBOV00, SBOV01 and so on record it, and PEDESTAL is removed. BAYERPAT names the
+colours of the master's pixels, also if the files of the frames store their rows from the bottom up; see
+[the colour pattern of a raw frame](../formats/image-files.md#the-colour-pattern-of-a-raw-frame).
 
 A superbias has the keywords of its master without the noise keywords, and also `BIASMODL` with the
 value `superbias`, `BIASSRC` with the name of the master, and HISTORY. In Python `BIASSRC` is there

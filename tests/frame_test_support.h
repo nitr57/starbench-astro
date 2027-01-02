@@ -56,6 +56,12 @@ struct SyntheticSensor {
 /// path.
 std::filesystem::path save_frame(const Image& image, const std::filesystem::path& path);
 
+/// Writes a frame of one channel as an XISF file whose CFA pattern only its ColorFilterArray
+/// element names (no BAYERPAT): the header in 4096 bytes, the samples behind it as 32-bit floats,
+/// little-endian.
+void write_xisf_with_cfa(const Image& frame, const std::string& pattern,
+                         const std::filesystem::path& path);
+
 /// Sets a header keyword with a number value, replacing one of the same name.
 void set_keyword(Image& image, const std::string& name, double value);
 

@@ -1630,6 +1630,7 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
     if (options.reference == NormalisationReference::file) {
         try {
             reference = io.load(options.reference_file, detail::reading_context(context));
+            name_cfa_pattern_as_loaded(reference, io.inspect(options.reference_file));
         } catch (const ImageIoError& error) {
             throw ProcessError(std::string("the reference cannot be read: ") + error.what());
         }
@@ -1637,6 +1638,7 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
         report.reference_file = options.reference_file;
     } else if (options.reference == NormalisationReference::best_frame || ranking.size() == 1) {
         reference = io.load(paths[ranking.front()], detail::reading_context(context));
+        name_cfa_pattern_as_loaded(reference, *infos[ranking.front()]);
         report.reference_frames = {ranking.front()};
         report.reference = "the frame " + detail::path_text(paths[ranking.front()].filename()) +
                            " (" + criterion_text(options.reference_criterion) + ")";
@@ -1785,7 +1787,9 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                                            " exists; allow replacing files to write it again");
                     }
                 }
-                const Image frame = io.load(paths[i], threads.inner);
+                Image frame = io.load(paths[i], threads.inner);
+                // The normalised frame of raw data names the pattern of its pixels.
+                name_cfa_pattern_as_loaded(frame, *infos[i]);
                 if (frame.width() != width || frame.height() != height ||
                     frame.channels() != channels) {
                     throw ProcessError("the frame has another size than the first frame");

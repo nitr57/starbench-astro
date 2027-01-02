@@ -317,6 +317,12 @@ such as `starbench-cli convert` and `apply`, and Python's `load_image` all do th
 `XBAYROFF` and `YBAYROFF` are then counted in and removed. A keyword that names the pattern already stays as
 it is.
 
+The results that [Make Master](../procedures/masters.md),
+[Cosmetic Correction](../procedures/cosmetic_correction.md),
+[Local Normalisation](../procedures/local_normalisation.md) and [Integration](../procedures/integration.md)
+make of raw frames name the pattern in the same way, and so does a superbias. An integration of a part of the
+frames moves it to the corner of that part; it leaves a pattern that is no Bayer pattern as the header has it.
+
 Code: `engine/src/io/opened_image.cpp`, function `name_cfa_pattern_as_loaded`.
 
 ## Sources

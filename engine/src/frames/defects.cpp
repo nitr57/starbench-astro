@@ -1358,7 +1358,8 @@ DefectMap make_defect_map(const Image& dark, const DefectMapOptions& options,
     keywords.push_back({"DEFHOT", static_cast<std::int64_t>(hot_total), "hot pixels marked"});
     keywords.push_back({"DEFCOLD", static_cast<std::int64_t>(cold_total), "cold pixels marked"});
     for (const auto& keyword : dark.metadata().keywords) {
-        if (keyword.name == "BAYERPAT" || keyword.name == "XBINNING" ||
+        if (keyword.name == "BAYERPAT" || keyword.name == "XBAYROFF" ||
+            keyword.name == "YBAYROFF" || keyword.name == "XBINNING" ||
             keyword.name == "YBINNING") {
             keywords.push_back(keyword);
         }

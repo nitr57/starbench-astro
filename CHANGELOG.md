@@ -57,6 +57,14 @@ Help › What's New.
   warning. Its hot pixels now show the factor. With the same exposure, temperature and gain in both
   headers the dark is multiplied by it, and a master bias on the same scale too; otherwise there is
   only a warning.
+- Cosmetic Correction keeps the colours of raw colour frames whose files store their rows from the
+  bottom up. The corrected frames named the wrong Bayer pattern, and Debayer mixed up their colours.
+  Correct and debayer such frames again; those that went through Calibration first were right. XISF
+  files that name the pattern only in their ColorFilterArray element lost it, and now keep it.
+- Make Master, Integration and Local Normalisation name the right Bayer pattern for such frames too.
+  Calibration warned of different patterns with their masters. If a flat was made by Integration, or
+  with Scale Bayer sites separately off, the calibrated colours were wrong: make it and calibrate
+  again. Integrating a rectangle that starts at an odd pixel now moves the pattern with it.
 - The blinking lights of an aircraft and the pieces of a bright trail no longer count as stars in
   the PSF signal weight. They could give one frame several times the weight of the others. Frames
   calibrated before keep the values in their headers; calibrate them again to renew them.

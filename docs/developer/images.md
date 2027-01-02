@@ -79,7 +79,10 @@ opens a file, `name_cfa_pattern_as_loaded` writes that pattern into the keyword,
 and the order of the rows do not travel with the image. `load_image_with_pattern` is `load_image` with
 that step, for the command line and Python. `load_image` itself leaves the keywords as they are, for the
 steps on frames, which give `read_cfa_pattern` the description of the file; for an image whose keyword is
-already set, that would count the order of the rows twice.
+already set, that would count the order of the rows twice. A step that writes an image of the pixels of a raw
+frame sets the keyword with the same function before, since the file it writes has its rows top down and no
+element. For a header alone, and for a part of the frame, the function takes the header, the size and the
+corner of the part.
 
 ## Reading a file
 

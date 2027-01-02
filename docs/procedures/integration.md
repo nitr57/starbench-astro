@@ -111,6 +111,8 @@ for one frame only is replaced:
   [images made from images](../methods/world-coordinates.md#images-made-from-images). A rectangle
   smaller than the frame has none.
 - CAREAX and the other keywords that start with CAREA record the area all frames cover.
+- BAYERPAT of raw frames with a Bayer pattern names the colours of the result's pixels, also of a rectangle
+  of the frames. Another pattern stays as the header has it.
 - HISTORY names every method with its limits, the reference and the number of frames left out.
 
 Calibration, Integration and Annotate read DIT before EXPTIME as the exposure of one frame when they

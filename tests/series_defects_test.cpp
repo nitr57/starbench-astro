@@ -13,6 +13,7 @@
 // cancellation, frames added from several threads, CFA patterns on the pixels, stop on error,
 // the merge with a defect map, the pixels written and the memory budget have their cases.
 
+#include "frame_test_support.h"
 #include "frames/calibration_hook.h"
 #include "process/first_failure.h"
 #include "test_random.h"
@@ -421,31 +422,6 @@ struct Field {
 };
 
 std::optional<starbench::CfaPattern> rggb() { return starbench::parse_cfa_pattern("RGGB"); }
-
-/// Writes a frame of one channel as an XISF file whose CFA pattern only its ColorFilterArray
-/// element names (no BAYERPAT): the header in 4096 bytes, the samples behind it as 32-bit floats,
-/// little-endian.
-void write_xisf_with_cfa(const Image& frame, const std::string& pattern,
-                         const std::filesystem::path& path) {
-    std::string data(frame.plane(0).size() * sizeof(float), '\0');
-    std::memcpy(data.data(), frame.plane(0).data(), data.size());
-    const std::string xml =
-        R"(<?xml version="1.0" encoding="UTF-8"?><xisf version="1.0"><Image geometry=")" +
-        std::to_string(frame.width()) + ":" + std::to_string(frame.height()) +
-        R"(:1" sampleFormat="Float32" bounds="0:1" colorSpace="Gray" location="attachment:4096:)" +
-        std::to_string(data.size()) + R"("><ColorFilterArray pattern=")" + pattern +
-        R"(" width="2" height="2"/></Image></xisf>)";
-    std::string file = "XISF0100";
-    const std::uint32_t length = 4096 - 16;
-    for (unsigned shift = 0; shift < 32; shift += 8) {
-        file += static_cast<char>((length >> shift) & 0xFFU);
-    }
-    file.append(4, '\0');
-    file += xml;
-    file.append(4096 - file.size(), '\0');
-    file += data;
-    starbench::test::write_file(path, file);
-}
 
 SeriesDefects find(const Field& field) {
     SeriesDefectFinder finder;
@@ -1193,7 +1169,7 @@ TEST_CASE("The series takes the CFA pattern of an XISF frame as that of BAYERPAT
         fits.push_back(directory / ("fits_" + std::to_string(k) + ".fits"));
         starbench::save_image(series.frame(k), fits.back());
         xisf.push_back(directory / ("xisf_" + std::to_string(k) + ".xisf"));
-        write_xisf_with_cfa(series.frame(k), "RGGB", xisf.back());
+        starbench::test::write_xisf_with_cfa(series.frame(k), "RGGB", xisf.back());
         mixed.push_back(k % 2 == 0 ? fits.back() : xisf.back());
     }
     REQUIRE(starbench::inspect_image(xisf.front()).cfa_pattern == "RGGB");

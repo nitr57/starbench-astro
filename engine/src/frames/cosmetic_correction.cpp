@@ -947,6 +947,9 @@ CosmeticReport cosmetic_correct_frames(std::span<const std::filesystem::path> fr
                 // The neighbours as the series resolved them for the frame.
                 CosmeticCorrectionOptions for_frame = options;
                 for_frame.neighbours = frame_neighbours(options.neighbours, image, info);
+                // From here on the header names the pattern of the pixels by itself, as in the
+                // result; the description of the file must not be counted in again.
+                name_cfa_pattern_as_loaded(image, info);
                 frame.correction = cosmetic_correct_image(image, map.empty() ? nullptr : &map,
                                                           for_frame, nullptr, inner);
                 if (!series_entry.empty()) {
