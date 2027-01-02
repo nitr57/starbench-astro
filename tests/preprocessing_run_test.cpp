@@ -2490,6 +2490,29 @@ TEST_CASE("A colour image of preprocessing takes the stack of a filter whose int
                            "stacks of its filter."));
 }
 
+TEST_CASE("The steps of a stack name the gain and read noise of the sensor model",
+          "[preprocessing][preprocessing_run]") {
+    const fs::path folder = starbench::test::fresh_directory("preprocessing_sensor_model");
+    starbench::test::write_synthetic_nights(folder / "frames", small_nights({"L"}));
+    Arrangement arrangement = arrangement_of(folder / "frames", folder / "out");
+    arrangement.settings.of(ProcessId::local_normalisation).on = false;
+    arrangement.settings.of(ProcessId::drizzle_integration).on = true;
+    for (const ProcessId process : {ProcessId::integration, ProcessId::drizzle_integration}) {
+        auto& settings = arrangement.settings.of(process).all;
+        settings.set_from_text("rejection", "sensor_noise_clipping");
+        settings.set_from_text("sensor_gain", "0.5");
+        settings.set_from_text("sensor_read_noise", "3");
+    }
+    const Plan plan = plan_of(arrangement);
+    const RunReport report = run(plan);
+    require_done(plan, report);
+    for (const StepKind kind : {StepKind::integration, StepKind::drizzle}) {
+        const auto& made = report_of(plan, report, kind, "· L");
+        CHECK_THAT(made.summary,
+                   ContainsSubstring(". Sensor noise model: gain 0.5 e-/DN, read noise 3 e-."));
+    }
+}
+
 TEST_CASE("The room a run of preprocessing needs counts its temporary files and, under Skip, only "
           "what it writes",
           "[preprocessing][preprocessing_plan]") {

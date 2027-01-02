@@ -4073,6 +4073,8 @@ TEST_CASE("mcp tools: integrate_frames integrates frame files and opens the resu
     CHECK(fixture.session(ids[1].toInt()).name() == QStringLiteral("Integration low rejection"));
     CHECK(fixture.session(ids[2].toInt()).name() == QStringLiteral("Integration high rejection"));
     CHECK(result.value(QStringLiteral("rejection")) == QStringLiteral("sigma_clipping"));
+    CHECK(result.value(QStringLiteral("sensor_gain")).toDouble() == 1.0);
+    CHECK(result.value(QStringLiteral("sensor_gain_from_header")) == QJsonValue(false));
     CHECK(result.value(QStringLiteral("included")).toInt() == 6);
     const QJsonArray listed = result.value(QStringLiteral("frames")).toArray();
     REQUIRE(listed.size() == 6);

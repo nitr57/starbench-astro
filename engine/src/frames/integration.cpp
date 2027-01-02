@@ -2465,6 +2465,8 @@ Integration integrate(std::span<const std::filesystem::path> paths, const Integr
             report.options.sensor_read_noise = options.sensor_read_noise;
         }
         set_sensor_excess(options, report.frames, report.warnings);
+    } else {
+        report.options.sensor_gain_from_header = false;
     }
 
     // The noise: from the header where every channel has a keyword; measured where the weights

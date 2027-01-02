@@ -186,6 +186,7 @@ py::dict integration_report(Integration& result) {
     entries["weight_overshoot"] = std::string(identifier(options.weight_overshoot));
     entries["rejection"] = std::string(identifier(options.rejection));
     entries["sensor_gain"] = options.sensor_gain;
+    entries["sensor_gain_from_header"] = options.sensor_gain_from_header;
     entries["sensor_read_noise"] = options.sensor_read_noise;
     entries["reference"] = report.reference;
     entries["local_rejection"] = report.local_rejection;
@@ -413,6 +414,7 @@ py::dict drizzle_report(Drizzle& result) {
     entries["weight_overshoot"] = std::string(identifier(options.integration.weight_overshoot));
     entries["rejection"] = std::string(identifier(options.integration.rejection));
     entries["sensor_gain"] = options.integration.sensor_gain;
+    entries["sensor_gain_from_header"] = options.integration.sensor_gain_from_header;
     entries["sensor_read_noise"] = options.integration.sensor_read_noise;
     entries["reference_path"] = py::cast(report.reference_path);
     entries["reference_image"] = report.reference_image;
@@ -640,7 +642,8 @@ void register_integration(py::module_& m) {
             "(the noise model of the sensor: sensor_gain in e-/DN, or with "
             "sensor_gain_from_header EGAIN of the frames, which also limits the read noise to what "
             "the noise measured on them allows (the report's 'sensor_gain' and 'sensor_read_noise' "
-            "are those used); sensor_read_noise in e-, "
+            "are those used, and 'sensor_gain_from_header' says whether EGAIN gave the gain); "
+            "sensor_read_noise in e-, "
             "sensor_scale_noise, sensor_full_scale the data numbers of a sample of 1; in each "
             "frame's own units, scaled to the noise measured on each frame (the frames' "
             "'sensor_excess') and at least the spread of the stack; it assumes the normalisation "
@@ -797,7 +800,8 @@ void register_integration(py::module_& m) {
             "astrometric solution and pixel size scaled to the grid, NCOMBINE and HISTORY entries; "
             "pixels no drop reached are NaN. The report is a dict: 'scale', 'drop_shrink', "
             "'kernel', 'normalisation', 'weights', 'weight_overshoot', 'rejection', "
-            "'reference_path', "
+            "'sensor_gain', 'sensor_gain_from_header' and 'sensor_read_noise' (as in the report of "
+            "integrate_frames), 'reference_path', "
             "'reference_image' (the open image of a program that was the reference, else empty), "
             "'reference_width', 'reference_height', 'reference' (the index of the frame the others "
             "are normalised to), 'included', 'colour_mosaic', 'width', 'height', 'channels', "

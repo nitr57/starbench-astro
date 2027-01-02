@@ -3836,6 +3836,17 @@ int run_combine(Arguments arguments) {
     return EXIT_SUCCESS;
 }
 
+/// The line of a report with the gain and read noise that sensor noise clipping used (the options
+/// of the report); nothing with another rejection.
+void print_sensor_model(const starbench::IntegrationOptions& options) {
+    if (options.rejection != starbench::IntegrationRejection::sensor_noise_clipping) {
+        return;
+    }
+    std::cout << "sensor model:   gain " << statistic_text(options.sensor_gain) << " e-/DN"
+              << (options.sensor_gain_from_header ? " (EGAIN)" : "") << ", read noise "
+              << statistic_text(options.sensor_read_noise) << " e-\n";
+}
+
 /// The line of a report about the area all frames cover, the frames named by their numbers in
 /// the table.
 void print_common_area(const starbench::CommonArea& area, bool cropped) {
@@ -4224,11 +4235,7 @@ int run_integrate(Arguments arguments) {
         std::cout << "decoded:        " << report.decoded_frames
                   << " frames, whose rows cannot be read directly\n";
     }
-    if (report.options.rejection == starbench::IntegrationRejection::sensor_noise_clipping) {
-        std::cout << "sensor model:   gain " << statistic_text(report.options.sensor_gain)
-                  << " e-/DN" << (report.options.sensor_gain_from_header ? " (EGAIN)" : "")
-                  << ", read noise " << statistic_text(report.options.sensor_read_noise) << " e-\n";
-    }
+    print_sensor_model(report.options);
     print_common_area(report.common_area, report.cropped_to_common_area);
     std::cout << '\n';
     // The PSF signal weight and ratio where a frame has them (from its keywords, or measured).
@@ -4753,6 +4760,9 @@ int run_drizzle(Arguments arguments) {
                                                : std::string())
                                     : std::string(" (not applied)"))
               << '\n';
+    if (report.first_pass) {
+        print_sensor_model(report.options.integration);
+    }
     if (!report.device.empty()) {
         std::cout << "device:         " << device_text(report) << '\n';
     }

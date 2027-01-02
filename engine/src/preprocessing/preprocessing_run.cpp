@@ -98,6 +98,17 @@ std::string values_text(const std::vector<double>& values) {
     return text;
 }
 
+/// The sentence of a step's summary with the gain and read noise that sensor noise clipping used
+/// (the options of the report of an integration); empty with another rejection.
+std::string sensor_model_text(const IntegrationOptions& options) {
+    if (options.rejection != IntegrationRejection::sensor_noise_clipping) {
+        return {};
+    }
+    return " Sensor noise model: gain " + general(options.sensor_gain) + " e-/DN" +
+           (options.sensor_gain_from_header ? " from the header (EGAIN)" : "") + ", read noise " +
+           general(options.sensor_read_noise) + " e-.";
+}
+
 std::filesystem::path normal(const std::filesystem::path& path) { return path.lexically_normal(); }
 
 /// What the registration measured of a registered light, for its Frame Review.
@@ -1885,6 +1896,7 @@ class Runner {
                               ? " (automatic by count: " + std::to_string(counted) + " lights)"
                               : std::string()) +
                          ", weights by " + std::string(identifier(made.options.weighting)) + ".";
+        report.summary += sensor_model_text(made.options);
         if (made.local_rejection || made.local_output) {
             report.summary += " Normalised locally" +
                               std::string(made.local_rejection && made.local_output ? ""
@@ -2112,6 +2124,9 @@ class Runner {
                          name_of(step.output) + " at " + general(step.drizzle.scale) + " x, " +
                          std::to_string(made.width) + " x " + std::to_string(made.height) + " px" +
                          (made.colour_mosaic ? ", from the colour mosaics colour by colour." : ".");
+        if (made.first_pass) {
+            report.summary += sensor_model_text(made.options.integration);
+        }
         report.warnings = made.warnings;
         for (const DrizzledFrame& frame : made.frames) {
             if (!frame.reason.empty()) {

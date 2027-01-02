@@ -2744,6 +2744,21 @@ starbench_cli_test(drizzle_best_reference EXIT_CODE 0
     OPTIONS "-DSTDOUT_MATCHES=^frames: +3 of 3 drizzled\nreference: +[^\n]*light_[123]\\.fits\n.*rejection: +linear_fit_clipping, ")
 set_tests_properties(cli.drizzle_best_reference PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
 
+# The gain and read noise that the noise model of the sensor used: from EGAIN of the frames, or
+# those given.
+starbench_cli_test(drizzle_sensor_model EXIT_CODE 0
+    ARGS drizzle "${_star_dir}/drizzled_sensor.fits" "${_star_dir}/drizzle_record/registration.json"
+        --rejection sensor_noise_clipping --gain header --no-weight-map --overwrite --quiet
+    OPTIONS "-DSTDOUT_MATCHES=rejection: +sensor_noise_clipping, [^\n]*\nsensor model: +gain 0\\.5 e-/DN \\(EGAIN\\), read noise [0-9.]+ e-\n")
+set_tests_properties(cli.drizzle_sensor_model PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
+
+starbench_cli_test(integrate_sensor_model EXIT_CODE 0
+    ARGS integrate "${_star_dir}/integrated_sensor.fits" "${_star_dir}/light_1.fits"
+        "${_star_dir}/light_1.fits" "${_star_dir}/light_1.fits" --rejection sensor_noise_clipping
+        --gain 0.5 --read-noise 3 --overwrite --quiet
+    OPTIONS "-DSTDOUT_MATCHES=\nsensor model: +gain 0\\.5 e-/DN, read noise 3 e-\n")
+set_tests_properties(cli.integrate_sensor_model PROPERTIES FIXTURES_REQUIRED cli_star_fields)
+
 starbench_cli_test(drizzle_unknown_reference EXIT_CODE 2
     ARGS drizzle "${_star_dir}/never.fits" "${_star_dir}/drizzle_record/registration.json"
         --reference first --quiet

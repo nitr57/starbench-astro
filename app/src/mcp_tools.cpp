@@ -1240,7 +1240,9 @@ QJsonObject drizzle_frames_definition() {
             "(empty_share) and the median weight, the area all frames cover (common_area: found, "
             "x, y, width, height, frames, required, kept_share, cropped and the limiting frames "
             "by their index in frames, with the sides they limit), the stars' FWHM the "
-            "rejection's tolerance was scaled to (rejection_fwhm, null without), the GPU device "
+            "rejection's tolerance was scaled to (rejection_fwhm, null without), the gain and read "
+            "noise sensor_noise_clipping used (sensor_gain, sensor_gain_from_header: whether from "
+            "EGAIN, sensor_read_noise), the GPU device "
             "that combined rows of the first integration (device, device_rows) or why the CPU did "
             "(device_note), with warnings. That integration runs on the device chosen in "
             "Starbench's Device menu, with the same result, bit for bit, as on the CPU. "
@@ -1323,6 +1325,7 @@ QJsonObject drizzle_report_json(const DrizzleResult& made) {
     for (const std::string& warning : report.warnings) {
         warnings.append(to_qstring(warning));
     }
+    const IntegrationOptions& options = report.options.integration;
     return QJsonObject{{QStringLiteral("output"), path_text(made.output)},
                        {QStringLiteral("weight_map"), path_text(made.weight_map)},
                        {QStringLiteral("width"), static_cast<qint64>(report.width)},
@@ -1330,7 +1333,11 @@ QJsonObject drizzle_report_json(const DrizzleResult& made) {
                        {QStringLiteral("channels"), static_cast<qint64>(report.channels)},
                        {QStringLiteral("colour_mosaic"), report.colour_mosaic},
                        {QStringLiteral("included"), static_cast<qint64>(report.included)},
+                       {QStringLiteral("rejection"), to_qstring(identifier(options.rejection))},
                        {QStringLiteral("rejection_applied"), report.first_pass},
+                       {QStringLiteral("sensor_gain"), options.sensor_gain},
+                       {QStringLiteral("sensor_gain_from_header"), options.sensor_gain_from_header},
+                       {QStringLiteral("sensor_read_noise"), options.sensor_read_noise},
                        {QStringLiteral("rejection_fwhm"), finite_json(report.rejection_fwhm)},
                        {QStringLiteral("device"), to_qstring(report.device)},
                        {QStringLiteral("device_rows"), static_cast<qint64>(report.device_rows)},
@@ -5635,8 +5642,9 @@ QJsonArray make_definitions() {
             "the images opened and the report: per frame its location (median), scale, noise "
             "and where it came from, weight, whether it was used and the samples rejected; for "
             "the result its noise, the noise reduction against the reference, the pixels where "
-            "every sample was rejected, the GPU device that combined rows (with how many) or why "
-            "the CPU did, and warnings.") +
+            "every sample was rejected, the gain and read noise sensor_noise_clipping used "
+            "(sensor_gain, sensor_gain_from_header: whether from EGAIN, sensor_read_noise), the "
+            "GPU device that combined rows (with how many) or why the CPU did, and warnings.") +
             mcp_credits_text(common_area_credits()),
         object_schema(
             {{QStringLiteral("frames"),
@@ -11905,6 +11913,7 @@ QJsonObject integration_info(const IntegrationReport& report, double seconds) {
         {QStringLiteral("combination"), to_qstring(identifier(options.combination))},
         {QStringLiteral("rejection"), to_qstring(identifier(options.rejection))},
         {QStringLiteral("sensor_gain"), options.sensor_gain},
+        {QStringLiteral("sensor_gain_from_header"), options.sensor_gain_from_header},
         {QStringLiteral("sensor_read_noise"), options.sensor_read_noise},
         {QStringLiteral("weights"), to_qstring(identifier(options.weighting))},
         {QStringLiteral("weight_overshoot"), to_qstring(identifier(options.weight_overshoot))},

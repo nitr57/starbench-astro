@@ -2204,7 +2204,15 @@ TEST_CASE("sensor noise clipping in drizzle takes the gain from EGAIN of the fra
     SECTION("too few frames for a rejection") {
         const auto result = starbench::drizzle_frames(scene("few", 2, true), options);
         REQUIRE_FALSE(result.report.first_pass);
+        CHECK_FALSE(result.report.options.integration.sensor_gain_from_header);
         CHECK(rejection_entry(result.image).find("EGAIN") == std::string::npos);
+    }
+    SECTION("another rejection") {
+        options.integration.rejection = starbench::IntegrationRejection::sigma_clipping;
+        const auto result = starbench::drizzle_frames(scene("other", 8, true), options);
+        REQUIRE(result.report.first_pass);
+        CHECK_FALSE(result.report.options.integration.sensor_gain_from_header);
+        CHECK(result.report.options.integration.sensor_gain == 1.0);
     }
 }
 

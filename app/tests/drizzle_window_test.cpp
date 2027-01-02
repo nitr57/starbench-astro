@@ -698,10 +698,30 @@ TEST_CASE("drizzle tool: drizzle_frames writes the result and reports each frame
               .contains(QStringLiteral("not there")));
     CHECK(text(result).startsWith(QStringLiteral("Drizzled 4 of 5 frame(s) in ")));
     CHECK(logged(window.log(), QStringLiteral("Assistant tester drizzles 5 frame(s) into ")));
+
     CHECK(QDir(out).entryList(QDir::Files) ==
           (QStringList{QStringLiteral("drizzled.fits"), QStringLiteral("map.fits")}));
     // Nothing was opened.
     CHECK(window.image_windows().empty());
+
+    // The gain and read noise of the sensor model, in the result and the log.
+    const McpToolResult modelled =
+        call({{QStringLiteral("record"), text_of(frames.record)},
+              {QStringLiteral("output"), QDir(out).filePath(QStringLiteral("modelled.fits"))},
+              {QStringLiteral("weight_map"), false},
+              {QStringLiteral("scale"), 1.0},
+              {QStringLiteral("rejection"), QStringLiteral("sensor_noise_clipping")},
+              {QStringLiteral("sensor_gain"), 0.5},
+              {QStringLiteral("sensor_read_noise"), 3.0}});
+    INFO(text(modelled).toStdString());
+    REQUIRE_FALSE(modelled.error);
+    const QJsonObject sensor = modelled.structured.toObject();
+    CHECK(sensor.value(QStringLiteral("rejection")) == QStringLiteral("sensor_noise_clipping"));
+    CHECK(sensor.value(QStringLiteral("rejection_applied")).toBool());
+    CHECK(sensor.value(QStringLiteral("sensor_gain")).toDouble() == 0.5);
+    CHECK(sensor.value(QStringLiteral("sensor_gain_from_header")) == QJsonValue(false));
+    CHECK(sensor.value(QStringLiteral("sensor_read_noise")).toDouble() == 3.0);
+    CHECK(logged(window.log(), QStringLiteral("First result: Sensor noise model: gain 0.5 ")));
 
     // Refused: an option outside its range, the window's own option, an unknown argument, a
     // relative output, an existing output, a missing record, weights by keyword without one.

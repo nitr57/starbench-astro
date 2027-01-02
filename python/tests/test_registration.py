@@ -404,6 +404,8 @@ def test_drizzle_frames_drizzles_the_frames_of_a_registration_record(tmp_path):
     assert report["width"] == round(WIDTH * 1.5)
     assert report["kernel"] == "square"
     assert report["first_pass"]
+    assert report["sensor_gain"] == 1.0
+    assert not report["sensor_gain_from_header"]
     # The rejection's curvature term is scaled to the stars the registration measured.
     assert report["rejection_fwhm"] == pytest.approx(FWHM, rel=0.15)
     assert [frame["path"] for frame in report["frames"]] == paths

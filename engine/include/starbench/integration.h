@@ -251,7 +251,8 @@ struct IntegrationOptions {
     /// at most sensor_read_noise and at most what the noise measured on the frames leaves beside
     /// that of the light (the median over the frames): a gain below 1 with the read noise of
     /// another sensor would take the noise of a faint sky for read noise and reject more of the
-    /// stars. IntegrationReport::options says the values used.
+    /// stars. IntegrationReport::options says the values used, and there this says whether the gain
+    /// was taken from EGAIN.
     bool sensor_gain_from_header = false;
     double sensor_read_noise = 10.0;
     double sensor_scale_noise = 0.0;
