@@ -423,7 +423,7 @@ SuperbiasReport write_superbias(const std::filesystem::path& master_bias,
     }
     Image bias;
     try {
-        bias = load_image(master_bias);
+        bias = load_image_with_pattern(master_bias);
     } catch (const ImageIoError& failure) {
         throw ProcessError("cannot read the master bias " + detail::path_text(master_bias) + ": " +
                            failure.what());

@@ -43,6 +43,7 @@ add_executable(starbench_tests
     catalogue_services_test.cpp
     catalogue_test_support.cpp
     catalogue_test_support.h
+    cfa_pattern_results_test.cpp
     channel_alignment_test.cpp
     channel_colours_test.cpp
     channel_spaces_test.cpp

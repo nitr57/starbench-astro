@@ -951,6 +951,8 @@ FrameCombination combine_frames(std::span<const std::filesystem::path> paths,
         });
         metadata.keywords.push_back(
             {"BAYERPAT", bayer->text(), "CFA pattern from the top left pixel"});
+    } else if (!overscan) {
+        name_cfa_pattern_as_loaded(metadata, channels, height, frames.reader(0).info());
     }
     std::vector<MetadataSource> headers;
     for (std::size_t frame = 0; frame < count; ++frame) {

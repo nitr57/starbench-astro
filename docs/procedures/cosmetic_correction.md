@@ -83,6 +83,9 @@ frame, or if two frames would give the same file. A cancelled run leaves no part
 - DEFHOT and DEFCOLD count the hot and cold pixels, and DEFNAN those without a valid neighbour, which became
   NaN. They take the place of the counts of an earlier correction.
 - After Remove line pattern the noise keywords NOISEnn, if the frame has them, are measured again.
+- BAYERPAT is written anew if the file of a raw colour frame gives the pattern in another way, for example
+  with its rows stored from the bottom up; see
+  [the colour pattern of a raw frame](../formats/image-files.md#the-colour-pattern-of-a-raw-frame).
 
 ## Parameters
 

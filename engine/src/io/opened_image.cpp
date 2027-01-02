@@ -7,15 +7,23 @@
 #include <starbench/image_io.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <string>
 #include <variant>
 
 namespace starbench {
 
 bool name_cfa_pattern_as_loaded(Image& image, const ImageFileInfo& file) {
-    ImageMetadata& metadata = image.metadata();
-    const CfaReading loaded = read_cfa_pattern(metadata, image.channels(), image.height(), &file);
-    const CfaReading alone = read_cfa_pattern(metadata, image.channels(), image.height());
+    return name_cfa_pattern_as_loaded(image.metadata(), image.channels(), image.height(), file);
+}
+
+bool name_cfa_pattern_as_loaded(ImageMetadata& metadata, std::size_t channels, std::size_t height,
+                                const ImageFileInfo& file, std::size_t x, std::size_t y) {
+    CfaReading loaded = read_cfa_pattern(metadata, channels, height, &file);
+    if (loaded.pattern) {
+        loaded.pattern = loaded.pattern->shifted(x, y);
+    }
+    const CfaReading alone = read_cfa_pattern(metadata, channels, height);
     // What the reader found: the pattern of the pixels, or the element's pattern that no
     // debayering knows, which a BAYERPAT of another pattern must not stand in for.
     std::string found;

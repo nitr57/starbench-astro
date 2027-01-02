@@ -9,6 +9,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 namespace starbench::test {
@@ -98,6 +103,31 @@ Image image_of(const SyntheticSensor& sensor, const std::vector<std::vector<doub
 std::filesystem::path save_frame(const Image& image, const std::filesystem::path& path) {
     save_image(image, path);
     return path;
+}
+
+void write_xisf_with_cfa(const Image& frame, const std::string& pattern,
+                         const std::filesystem::path& path) {
+    std::string data(frame.plane(0).size() * sizeof(float), '\0');
+    std::memcpy(data.data(), frame.plane(0).data(), data.size());
+    const std::string xml =
+        R"(<?xml version="1.0" encoding="UTF-8"?><xisf version="1.0"><Image geometry=")" +
+        std::to_string(frame.width()) + ":" + std::to_string(frame.height()) +
+        R"(:1" sampleFormat="Float32" bounds="0:1" colorSpace="Gray" location="attachment:4096:)" +
+        std::to_string(data.size()) + R"("><ColorFilterArray pattern=")" + pattern +
+        R"(" width="2" height="2"/></Image></xisf>)";
+    std::string file = "XISF0100";
+    const std::uint32_t length = 4096 - 16;
+    for (unsigned shift = 0; shift < 32; shift += 8) {
+        file += static_cast<char>((length >> shift) & 0xFFU);
+    }
+    file.append(4, '\0');
+    file += xml;
+    file.append(4096 - file.size(), '\0');
+    file += data;
+    std::ofstream stream(path, std::ios::binary);
+    if (!(stream << file).flush()) {
+        throw std::runtime_error("cannot write " + path.string());
+    }
 }
 
 void set_keyword(Image& image, const std::string& name, double value) {

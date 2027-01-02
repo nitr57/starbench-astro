@@ -315,6 +315,12 @@ struct SaveResult {
 /// the file (inspect_image). Whether the header was changed.
 bool name_cfa_pattern_as_loaded(Image& image, const ImageFileInfo& file);
 
+/// The same for the header alone of an image of that many channels and rows as loaded, or of the
+/// part of it that begins at column x and row y: metadata is the header as the file gives it. Of
+/// a part, an element's pattern that is no Bayer pattern known is not moved.
+bool name_cfa_pattern_as_loaded(ImageMetadata& metadata, std::size_t channels, std::size_t height,
+                                const ImageFileInfo& file, std::size_t x = 0, std::size_t y = 0);
+
 /// A part of an image that a file format does not hold as the image has it.
 enum class LostPart {
     /// Not written at all: the header keywords, the astrometric solution and the channel weights

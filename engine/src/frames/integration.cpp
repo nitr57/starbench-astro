@@ -45,6 +45,7 @@
 #include "process/parallel.h"
 #include "statistics_range.h"
 
+#include <starbench/colour_filter_array.h>
 #include <starbench/flux_scale.h>
 #include <starbench/image_io.h>
 #include <starbench/psf_signal.h>
@@ -3620,8 +3621,13 @@ Integration integrate(std::span<const std::filesystem::path> paths, const Integr
     }
 
     // The reference frame's metadata, with the number of frames and how they were combined. The
-    // astrometric solution follows result_metadata.h.
-    ImageMetadata metadata = frames.reader(reference).info().metadata;
+    // astrometric solution follows result_metadata.h. Raw frames name the pattern of the result's
+    // pixels; one that is no Bayer pattern stays as the header has it.
+    const ImageFileInfo& described = frames.reader(reference).info();
+    ImageMetadata metadata = described.metadata;
+    if (read_cfa_pattern(metadata, channels, height, &described).pattern) {
+        name_cfa_pattern_as_loaded(metadata, channels, height, described, region.x, region.y);
+    }
     std::vector<MetadataSource> headers;
     std::size_t reference_position = 0;
     for (std::size_t k = 0; k < n; ++k) {
