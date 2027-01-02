@@ -61,6 +61,7 @@ add_executable(starbench_app_tests
     file_browser_uses_test.cpp
     file_choosing_test.cpp
     file_requests_test.cpp
+    findings_room_test.cpp
     fine_adjustment_test.cpp
     floating_windows_test.cpp
     frame_batch_window_test.cpp

@@ -595,6 +595,7 @@ QStyle::SubControl FloatingProcessWindow::bar_part_at(QPoint point) const {
 int FloatingProcessWindow::bar_height() const { return bar_->height(); }
 
 void FloatingProcessWindow::set_frame(const QRect& frame) {
+    held_height_.reset();
     // A window that has the size of its contents has a fixed size, so that neither the user nor
     // the system resizes it; only the window changes it.
     if (!resizable_) {
@@ -632,6 +633,26 @@ void FloatingProcessWindow::fit_to_contents() {
     const QRect now = frame();
     const QRect room = this->room();
     const QSize least = layout()->minimumSize();
+    // Moved in by a workspace that got lower, it goes back where the user put it, as high as it
+    // was there, once there is room again.
+    const QMdiSubWindow* sub = holder();
+    if (sub != nullptr && sub->pos() != held_place_ && !held_height_) {
+        held_height_ = now.height();
+    }
+    const auto fit = [&](const QRect& wanted, int enough) {
+        const QPoint place = held_place_;
+        const std::optional<int> height = held_height_;
+        if (wanted != now) {
+            set_frame(wanted);
+        }
+        if (height) {
+            held_place_ = place;
+            held_height_ = height;
+            if (sub->pos() == place && wanted.height() >= std::min(*height, enough)) {
+                held_height_.reset();
+            }
+        }
+    };
     if (keeps_size()) {
         // The size the user gave it, as far as its contents and its room allow; held, it stays
         // within the workspace.
@@ -642,9 +663,7 @@ void FloatingProcessWindow::fit_to_contents() {
             kept.moveLeft(std::max(kept.left(), room.left()));
             kept.moveTop(std::max(kept.top(), room.top()));
         }
-        if (kept != now) {
-            set_frame(kept);
-        }
+        fit(kept, kept.height());
         return;
     }
     // At least as wide as the contents ask (the apply button naming another target), never
@@ -654,11 +673,15 @@ void FloatingProcessWindow::fit_to_contents() {
     const int for_width = heightForWidth(width);
     const int wanted = for_width > 0 ? for_width : sizeHint().height();
     QRect frame(now.topLeft(), QSize(width, 0));
-    const bool inside = now.bottom() <= room.bottom() || kept_inside_ == now.topLeft();
+    // The workspace moves a window it holds when it gets lower, which the place kept does not know.
+    const bool inside = held() || now.bottom() <= room.bottom() || kept_inside_ == now.topLeft();
     // A window that would grow beyond the lower edge of its room stays where it is and gets no
     // higher than the room below its top, as far as its contents can give way (settings scroll,
     // a plot gets lower): it does not move over what lies above it.
-    const int below = room.bottom() - std::max(frame.top(), room.top()) + 1;
+    int below = room.bottom() - std::max(frame.top(), room.top()) + 1;
+    if (held_height_) {
+        below = std::min(std::max(below, *held_height_), room.height());
+    }
     frame.setHeight(std::max(inside ? std::min(wanted, below) : wanted, least.height()));
     if (inside && frame.bottom() > room.bottom()) {
         // Only what its contents need at the least moves it up, so that its command row stays
@@ -670,10 +693,25 @@ void FloatingProcessWindow::fit_to_contents() {
         frame.moveRight(room.right());
         frame.moveLeft(std::max(frame.left(), room.left()));
     }
-    if (frame != now) {
-        set_frame(frame);
+    fit(frame, wanted);
+    if (width != now.width()) {
+        // Some texts tell what height they need at a width only once they have it.
+        queue_fit();
     }
     kept_inside_ = inside ? std::optional<QPoint>(this->frame().topLeft()) : std::nullopt;
+}
+
+void FloatingProcessWindow::queue_fit() {
+    if (fit_queued_) {
+        return;
+    }
+    fit_queued_ = true;
+    QTimer::singleShot(0, this, [this] {
+        fit_queued_ = false;
+        if (isVisible()) {
+            fit_to_contents();
+        }
+    });
 }
 
 void FloatingProcessWindow::begin_move(QPoint global) { move_offset_ = global - frame().topLeft(); }
@@ -771,14 +809,8 @@ bool FloatingProcessWindow::event(QEvent* event) {
         // The contents changed what they need without saying so (a line of text set or hidden):
         // a window whose height follows them follows, once the layouts have settled. A window
         // resized by hand that keeps its size does not.
-        if (!fit_queued_ && !keeps_size()) {
-            fit_queued_ = true;
-            QTimer::singleShot(0, this, [this] {
-                fit_queued_ = false;
-                if (isVisible()) {
-                    fit_to_contents();
-                }
-            });
+        if (!keeps_size()) {
+            queue_fit();
         }
         break;
     default:
@@ -892,6 +924,7 @@ bool FloatingProcessWindow::eventFilter(QObject* watched, QEvent* event) {
                     window->use_chosen_size();
                 }
                 held_place_ = sub->pos();
+                held_height_.reset();
                 held_size_ = sub->size();
                 emit place_changed();
             } else {

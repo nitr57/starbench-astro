@@ -41,6 +41,7 @@
 #include <QResizeEvent>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QShowEvent>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
@@ -174,11 +175,27 @@ class RowsArea final : public QScrollArea {
         // takes from it: QScrollArea itself only fits the rows into what it has.
         if (watched == widget() && event->type() == QEvent::LayoutRequest) {
             updateGeometry();
+            choose_bar();
         }
         return QScrollArea::eventFilter(watched, event);
     }
 
+    void resizeEvent(QResizeEvent* event) override {
+        choose_bar();
+        QScrollArea::resizeEvent(event);
+    }
+
   private:
+    /// No scroll bar where the rows fit without one. QScrollArea measures them at the width the
+    /// bar leaves while it is shown, where their texts can take more lines, and would keep it.
+    void choose_bar() {
+        const QSize most = maximumViewportSize();
+        const int rows = widget()->hasHeightForWidth() ? widget()->heightForWidth(most.width())
+                                                       : widget()->minimumSizeHint().height();
+        setVerticalScrollBarPolicy(rows <= most.height() ? Qt::ScrollBarAlwaysOff
+                                                         : Qt::ScrollBarAsNeeded);
+    }
+
     bool scrolling_ = false;
 };
 
@@ -523,7 +540,8 @@ ParameterForm::ParameterForm(const ProcessDeclaration& declaration, QWidget* par
     // in another. Other controls start at the column of the numbers and reach across both.
     rows_ = new QWidget(this);
     rows_->setObjectName(QStringLiteral("rows"));
-    // The grid in a stack of its own, so that a leading line can stand above it.
+    // The grid in a stack of its own, so that a leading line can stand above it
+    // and a part of the window's own below it.
     rows_stack_ = new QVBoxLayout(rows_);
     rows_stack_->setContentsMargins(0, 0, 0, 0);
     rows_stack_->setSpacing(form_layout::section_spacing);
@@ -1071,6 +1089,62 @@ void ParameterForm::set_leading_line(QWidget* line) {
     line->setParent(rows_);
     rows_stack_->insertWidget(0, line);
     rows_changed();
+}
+
+void ParameterForm::set_trailing_part(QWidget* part) {
+    trailing_part_ = part;
+    part->setParent(rows_);
+    rows_stack_->addWidget(part);
+    rows_changed();
+    // The area scrolls to what Tab reaches within it.
+    QWidget* last = nullptr;
+    std::vector<QWidget*> parts;
+    for (QWidget* widget = nextInFocusChain(); widget != this;
+         widget = widget->nextInFocusChain()) {
+        if ((widget->focusPolicy() & Qt::TabFocus) == 0) {
+            continue;
+        }
+        if (part->isAncestorOf(widget)) {
+            parts.push_back(widget);
+        } else if (rows_->isAncestorOf(widget)) {
+            last = widget;
+        }
+    }
+    for (QWidget* widget : parts) {
+        if (last != nullptr) {
+            setTabOrder(last, widget);
+        }
+        last = widget;
+    }
+}
+
+void ParameterForm::show_trailing_part(QWidget* from) {
+    if (trailing_part_ == nullptr || from == nullptr) {
+        return;
+    }
+    if (!isVisible()) {
+        awaited_part_ = from;
+        return;
+    }
+    QScrollBar& bar = *area_->verticalScrollBar();
+    const int end = trailing_part_->mapTo(rows_, QPoint(0, trailing_part_->height())).y();
+    const int start = from->mapTo(rows_, QPoint(0, 0)).y();
+    bar.setValue(std::min(std::max(bar.value(), end - area_->viewport()->height()), start));
+}
+
+void ParameterForm::show_first_row() {
+    awaited_part_ = nullptr;
+    area_->verticalScrollBar()->setValue(0);
+}
+
+void ParameterForm::showEvent(QShowEvent* event) {
+    QWidget::showEvent(event);
+    if (awaited_part_ != nullptr) {
+        // Once the window has the height its host gives it.
+        QMetaObject::invokeMethod(
+            this, [this] { show_trailing_part(std::exchange(awaited_part_, nullptr)); },
+            Qt::QueuedConnection);
+    }
 }
 
 void ParameterForm::measure_unfolded_width() {

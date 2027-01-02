@@ -795,6 +795,7 @@ void ColourCalibrationPanel::show_findings(const std::any& findings) {
         plot_->set_fit(nullptr);
         plot_->hide();
         emit size_changed();
+        emit findings_shown(summary_);
         return;
     }
     if (const BroadbandStarColours* stars = star_colours_of(findings)) {
@@ -815,6 +816,7 @@ void ColourCalibrationPanel::show_findings(const std::any& findings) {
         plot_->set_fit(anchor);
         plot_->setVisible(anchor != nullptr);
         emit size_changed();
+        emit findings_shown(summary_);
         return;
     }
     if (const FluxCalibration* flux = flux_of(findings)) {
@@ -832,11 +834,12 @@ void ColourCalibrationPanel::show_findings(const std::any& findings) {
         plot_->set_fit(nullptr);
         plot_->hide();
         emit size_changed();
+        emit findings_shown(summary_);
         return;
     }
     const auto* fit = std::any_cast<std::shared_ptr<const CatalogueColourCalibration>>(&findings);
     if (fit == nullptr || *fit == nullptr) {
-        clear_findings();
+        drop_findings();
         return;
     }
     // The room the findings take is theirs again: hidden warnings keep none.
@@ -855,20 +858,37 @@ void ColourCalibrationPanel::show_findings(const std::any& findings) {
     plot_->set_fit(*fit);
     plot_->show();
     emit size_changed();
+    emit findings_shown(summary_);
 }
 
 void ColourCalibrationPanel::clear_findings() {
     // Findings shown before keep their room while the next run goes on, so that the window does
     // not shrink and move its buttons under the pointer when Apply starts the run.
+    bool shown = false;
     for (QWidget* part : std::initializer_list<QWidget*>{summary_, warnings_, plot_}) {
-        retain_room(*part, !part->isHidden());
+        // Hidden already, it keeps what room it has: Apply to several images clears for each.
+        if (!part->isHidden()) {
+            retain_room(*part, true);
+            shown = true;
+        }
     }
-    summary_->clear();
+    // Hidden with their texts, whose height is the room they keep.
     summary_->hide();
-    warnings_->clear();
     warnings_->hide();
     plot_->set_fit(nullptr);
     plot_->hide();
+    emit size_changed();
+    if (shown) {
+        emit findings_cleared();
+    }
+}
+
+void ColourCalibrationPanel::drop_findings() {
+    clear_findings();
+    // The run has ended without findings: nothing comes into the room of the last ones.
+    for (QWidget* part : std::initializer_list<QWidget*>{summary_, warnings_, plot_}) {
+        retain_room(*part, false);
+    }
     emit size_changed();
 }
 

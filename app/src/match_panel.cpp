@@ -10,6 +10,7 @@
 
 #include <QHeaderView>
 #include <QLabel>
+#include <QScrollBar>
 #include <QStringList>
 #include <QTableWidget>
 #include <QVBoxLayout>
@@ -135,6 +136,8 @@ MatchPanel::MatchPanel(QWidget* parent) : QWidget(parent) {
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
     table_->setSelectionMode(QAbstractItemView::SingleSelection);
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    // Tab goes on to the buttons, the arrow keys through the rows.
+    table_->setTabKeyNavigation(false);
     table_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     table_->horizontalHeader()->setStretchLastSection(true);
     table_->setToolTip(
@@ -159,7 +162,7 @@ MatchPanel::MatchPanel(QWidget* parent) : QWidget(parent) {
 void MatchPanel::show_findings(const std::any& findings) {
     const auto* found = std::any_cast<std::shared_ptr<const MatchReport>>(&findings);
     if (found == nullptr || *found == nullptr) {
-        clear_findings();
+        drop_findings();
         return;
     }
     findings_ = *found;
@@ -202,10 +205,12 @@ void MatchPanel::show_findings(const std::any& findings) {
         }
         table_->setItem(r, 7, misfit);
     }
-    // Every row in view: the table is as tall as its rows, up to a dozen of them.
+    // Every row in view: the table is as tall as its rows, up to a dozen of them, with room for
+    // the scroll bar that columns wider than the window bring.
     const int rows = std::min(static_cast<int>(report.fields.size()), 12);
     table_->setFixedHeight(table_->horizontalHeader()->sizeHint().height() +
                            rows * table_->verticalHeader()->defaultSectionSize() +
+                           table_->horizontalScrollBar()->sizeHint().height() +
                            2 * table_->frameWidth());
     table_->show();
     summary_->setText(match_summary(report));
@@ -218,21 +223,38 @@ void MatchPanel::show_findings(const std::any& findings) {
     cautions_->setText(cautions.join(QLatin1Char('\n')));
     cautions_->setVisible(!cautions.isEmpty());
     emit size_changed();
+    emit findings_shown(this);
 }
 
 void MatchPanel::clear_findings() {
     // Findings shown before keep their room while the next run goes on, so that the window does
     // not shrink and move its buttons under the pointer when Apply starts the run.
+    bool shown = false;
     for (QWidget* part : std::initializer_list<QWidget*>{table_, summary_, cautions_}) {
-        retain_room(*part, !part->isHidden());
+        // Hidden already, it keeps what room it has: Apply to several images clears for each.
+        if (!part->isHidden()) {
+            retain_room(*part, true);
+            shown = true;
+        }
     }
     findings_.reset();
     table_->setRowCount(0);
     table_->hide();
-    summary_->clear();
+    // Hidden with their texts, whose height is the room they keep.
     summary_->hide();
-    cautions_->clear();
     cautions_->hide();
+    emit size_changed();
+    if (shown) {
+        emit findings_cleared();
+    }
+}
+
+void MatchPanel::drop_findings() {
+    clear_findings();
+    // The run has ended without findings: nothing comes into the room of the last ones.
+    for (QWidget* part : std::initializer_list<QWidget*>{table_, summary_, cautions_}) {
+        retain_room(*part, false);
+    }
     emit size_changed();
 }
 

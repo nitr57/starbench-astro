@@ -730,11 +730,11 @@ by the identifier of the process:
 | Faint Stars | `FaintStarPanel`, `app/src/faint_star_panel.{h,cpp}` |
 | Colour Ranges | `ColourRangesPanel`, `app/src/colour_ranges_panel.{h,cpp}` |
 | Statistical Stretch | `BlackPointLine`, `app/src/black_point_line.{h,cpp}` |
-| Spectrophotometric Colour Calibration, Broadband Star Colour | `ColourCalibrationPanel`, `app/src/colour_calibration_panel.{h,cpp}` |
+| Spectrophotometric Colour Calibration, Broadband Star Colour | `ColourCalibrationPanel`, `app/src/colour_calibration_panel.{h,cpp}`, in the scroll area of the form |
 | Dual-Band Separation | `DualBandPanel`, `app/src/dual_band_panel.{h,cpp}` |
-| Continuum Subtraction | `ContinuumPanel`, `app/src/continuum_panel.{h,cpp}` |
+| Continuum Subtraction | `ContinuumPanel`, `app/src/continuum_panel.{h,cpp}`, in the scroll area of the form |
 | Annotate | `ObjectCataloguePanel`, `app/src/object_catalogue_panel.{h,cpp}` |
-| Match Fields | `MatchPanel`, `app/src/match_panel.{h,cpp}` |
+| Match Fields | `MatchPanel`, `app/src/match_panel.{h,cpp}`, in the scroll area of the form |
 | Image Header | `HeaderEditor`, `app/src/header_editor.{h,cpp}`, in place of the form |
 
 What these parts have in common:

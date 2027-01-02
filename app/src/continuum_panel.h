@@ -68,6 +68,7 @@ class ContinuumPanel : public QWidget {
     /// What a run found (ExecutionContext::findings, StepResult::findings); anything else, or
     /// nothing, hides the result.
     void show_findings(const std::any& findings);
+    /// Hides the findings and keeps their room, for those of the run that starts.
     void clear_findings();
     [[nodiscard]] const std::shared_ptr<const ContinuumSubtraction>& findings() const;
 
@@ -79,8 +80,15 @@ class ContinuumPanel : public QWidget {
   signals:
     /// The panel shows more or less: the window may need another height.
     void size_changed();
+    /// New findings are shown, from this widget on, after size_changed.
+    void findings_shown(QWidget* from);
+    /// Findings that were shown are not any more, and leave their room empty.
+    void findings_cleared();
 
   private:
+    /// Hides the findings and the room they had.
+    void drop_findings();
+
     QLabel* note_ = nullptr;
     QLabel* summary_ = nullptr;
     QLabel* cautions_ = nullptr;
