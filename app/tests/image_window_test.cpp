@@ -171,6 +171,11 @@ Qt::DropAction deliver(QDrag& drag, QWidget& viewport, QPoint point) {
     QDragMoveEvent move(local, Qt::CopyAction, drag.mimeData(), Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(target, &move);
     if (!move.isAccepted()) {
+        // Qt keeps a plain pointer to the widget that accepted the drag until a leave or a drop.
+        // Without the leave the pointer outlives the window, and a leave sent by a later test goes
+        // to a deleted widget.
+        QDragLeaveEvent leave;
+        QApplication::sendEvent(target, &leave);
         return Qt::IgnoreAction;
     }
     QDropEvent drop(QPointF(local), Qt::CopyAction, drag.mimeData(), Qt::LeftButton,
