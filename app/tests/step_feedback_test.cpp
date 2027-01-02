@@ -311,7 +311,7 @@ TEST_CASE("step feedback: a message too long for its mark opens whole with a cli
 
     // One long word is wrapped within the view too, and markup stays part of the message.
     const QString path =
-        QStringLiteral("/home/astro/<b>models</b>/") + QString(400, QLatin1Char('x'));
+        QStringLiteral("/data/astro/<b>models</b>/") + QString(400, QLatin1Char('x'));
     const QString words = QStringLiteral("The program ended with exit code 1. ").repeated(12);
     for (const QString& text : {words, path}) {
         fail(text);

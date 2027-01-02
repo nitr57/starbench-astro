@@ -588,7 +588,7 @@ TEST_CASE("steady text: the opened text shows its last line in every font", "[ap
     const ScreenRoom screen(QRect(0, 0, 4000, 4000));
     // Lines higher than the font's line spacing: rounded sizes, and characters of another font.
     const QString mixed =
-        QStringLiteral("/home/astro/\u661f\u4e91/\u592a\u967d \U0001F52D/M31.fits: ");
+        QStringLiteral("/data/astro/\u661f\u4e91/\u592a\u967d \U0001F52D/M31.fits: ");
     // A carriage return alone, as some programs end their lines, begins one too.
     const std::array<QString, 5> texts{
         overlong_text(), mixed.repeated(12), QStringLiteral("One\nTwo\n\nFour\n").repeated(8),
