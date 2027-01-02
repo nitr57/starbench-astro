@@ -44,6 +44,7 @@
 #pragma once
 
 #include "catalogue/gaia_archive.h"
+#include "catalogue/gaia_release.h"
 
 #include <starbench/star_catalogue.h>
 
@@ -56,8 +57,8 @@
 
 namespace starbench::detail {
 
-inline constexpr std::string_view vizier_source_table = "I/355/gaiadr3";
-inline constexpr std::string_view vizier_spectrum_table = "I/355/xpsample";
+inline constexpr std::string_view vizier_source_table = gaia_sources.vizier_table;
+inline constexpr std::string_view vizier_spectrum_table = gaia_spectra.vizier_table;
 
 /// The URL of the ASU interface (tab-separated values) of a VizieR host.
 [[nodiscard]] std::string vizier_url(std::string_view host);

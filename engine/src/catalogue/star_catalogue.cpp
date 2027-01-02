@@ -62,6 +62,7 @@
 
 #include "catalogue/gaia_archive.h"
 #include "catalogue/gaia_bulk.h"
+#include "catalogue/gaia_release.h"
 #include "catalogue/healpix.h"
 #include "catalogue/service_chain.h"
 #include "catalogue/sky_density.h"
@@ -150,7 +151,7 @@ std::string cone_text(const SkyPosition& centre, double radius) {
 }
 
 double tile_margin(double epoch) {
-    return 2.0 / 60.0 + std::abs(epoch - gaia_dr3_epoch) * 11.0 / 3600.0;
+    return 2.0 / 60.0 + std::abs(epoch - detail::gaia_sources.epoch) * 11.0 / 3600.0;
 }
 
 std::vector<std::int64_t> tiles_of_cone(const SkyPosition& centre, double radius) {
@@ -1516,7 +1517,7 @@ ConeResult assemble(const ConeQuery& query, const std::vector<std::int64_t>& nee
     if (!std::isfinite(complete)) {
         return result;
     }
-    const double epoch = query.epoch.value_or(gaia_dr3_epoch);
+    const double epoch = query.epoch.value_or(detail::gaia_sources.epoch);
     for (const std::int64_t index : needed) {
         const TileSource& source = chosen.at(index);
         switch (source.origin) {
@@ -1637,7 +1638,7 @@ class LayeredCatalogue final : public StarCatalogue {
         // Every service, the cache and a local catalogue give the stars of the same release;
         // what a local catalogue holds, and whether the services may be asked beyond it, decide
         // how deep the stars go.
-        std::string text = "Gaia DR3";
+        std::string text(detail::gaia_sources.name);
         if (!settings_.local_folder.empty()) {
             std::vector<std::string> files;
             std::error_code error;
@@ -1682,13 +1683,13 @@ class LayeredCatalogue final : public StarCatalogue {
     ConeResult query(const ConeQuery& raw_query, const QueryControl& control) const override {
         ConeQuery query = raw_query;
         check_cone(query.centre, query.radius, query.magnitude_limit);
-        if (query.epoch && !(std::abs(*query.epoch - gaia_dr3_epoch) <= 1000.0)) {
+        if (query.epoch && !(std::abs(*query.epoch - detail::gaia_sources.epoch) <= 1000.0)) {
             throw std::invalid_argument("the epoch must be within 1000 years of 2016");
         }
         query.centre = normalised(query.centre);
         check_cancel(control);
 
-        const double epoch = query.epoch.value_or(gaia_dr3_epoch);
+        const double epoch = query.epoch.value_or(detail::gaia_sources.epoch);
         const std::vector<std::int64_t> needed =
             tiles_of_cone(query.centre, query.radius + tile_margin(epoch));
 
@@ -1980,7 +1981,7 @@ constexpr double tile_record_bytes = 52.0;
 /// The bytes of a spectrum in a spectrum file.
 constexpr double spectrum_record_bytes = 8.0 + 2.0 * 4.0 * SampledSpectrum::samples;
 /// The archive publishes sampled spectra for sources brighter than this.
-constexpr double faintest_spectra = 15.0;
+constexpr double faintest_spectra = detail::gaia_spectra.faintest;
 /// The files of Gaia DR3 for bulk download (gaia_bulk.h): about 534000 sources of every magnitude
 /// a file (1.8 billion in 3386 files), and about 3.3 kB a sampled spectrum in the compressed files
 /// of the spectra (as their first megabytes show), so that the whole table of the spectra, about
@@ -2250,7 +2251,7 @@ SkyPosition position_at_epoch(const CatalogueSource& source, double epoch) {
     }
     const double ra = source.position.ra * degree;
     const double dec = source.position.dec * degree;
-    const double years = epoch - gaia_dr3_epoch;
+    const double years = epoch - detail::gaia_sources.epoch;
     // Milliarcseconds to radians.
     constexpr double mas = degree / 3600.0 / 1000.0;
     const double east = static_cast<double>(source.pm_ra) * mas * years;

@@ -543,6 +543,7 @@ target_sources(starbench_engine PRIVATE
     src/catalogue/fits_table.h
     src/catalogue/gaia_archive.cpp
     src/catalogue/gaia_archive.h
+    src/catalogue/gaia_release.h
     src/catalogue/gaia_bulk.cpp
     src/catalogue/gaia_bulk.h
     src/catalogue/healpix.cpp

@@ -3,6 +3,7 @@
 #include "catalogue/gaia_bulk.h"
 
 #include "catalogue/gaia_archive.h"
+#include "catalogue/gaia_release.h"
 #include "catalogue/healpix.h"
 #include "catalogue/service_chain.h"
 #include "frames/acquisition.h"
@@ -22,8 +23,6 @@
 namespace starbench::detail {
 
 namespace {
-
-constexpr std::string_view cdn_folder = "https://cdn.gea.esac.esa.int/Gaia/gdr3/";
 
 /// The pixels of order bulk_file_order in a tile of the catalogue.
 constexpr std::int64_t pixels_per_tile = std::int64_t{1}
@@ -103,9 +102,8 @@ std::uint32_t rotate_left(std::uint32_t value, int bits) {
 } // namespace
 
 std::string bulk_folder_url(BulkTable table) {
-    return std::string(cdn_folder) + (table == BulkTable::sources
-                                          ? "gaia_source/"
-                                          : "Spectroscopy/xp_sampled_mean_spectrum/");
+    return std::string(table == BulkTable::sources ? gaia_sources.bulk_folder
+                                                   : gaia_spectra.bulk_folder);
 }
 
 std::string bulk_index_url(BulkTable table) { return bulk_folder_url(table) + "_MD5SUM.txt"; }
@@ -580,7 +578,7 @@ void BulkTableReader::names_line(std::string_view text) {
                   column("phot_g_mean_mag", "", "mag"),
                   column("phot_bp_mean_mag", "", "mag"),
                   column("phot_rp_mean_mag", "", "mag"),
-                  column("has_xp_sampled", "bool", ""),
+                  column(gaia_sources.spectrum_column, "bool", ""),
                   column("ref_epoch", "", "yr")};
     } else {
         constexpr std::string_view flux_unit = "W.m**-2.nm**-1";
@@ -671,8 +669,9 @@ void BulkTableReader::source_row() {
     if (!(ra >= 0.0 && ra <= 360.0) || !(dec >= -90.0 && dec <= 90.0)) {
         malformed("the position of source " + integer_text(*id) + " is not valid");
     }
-    if (real(10, "ref_epoch") != gaia_dr3_epoch) {
-        malformed("the reference epoch of source " + integer_text(*id) + " is not 2016.0");
+    if (real(10, "ref_epoch") != gaia_sources.epoch) {
+        malformed("the reference epoch of source " + integer_text(*id) + " is not " +
+                  std::string(gaia_sources.epoch_text));
     }
     source.position = {ra >= 360.0 ? 0.0 : ra, dec};
     source.parallax = static_cast<float>(real(3, "parallax"));
@@ -685,7 +684,8 @@ void BulkTableReader::source_row() {
     if (flag == "True" || flag == "true") {
         source.has_spectrum = true;
     } else if (!(flag == "False" || flag == "false" || is_null(flag))) {
-        malformed("the value '" + std::string(flag) + "' of has_xp_sampled is not True or False");
+        malformed("the value '" + std::string(flag) + "' of " +
+                  std::string(gaia_sources.spectrum_column) + " is not True or False");
     }
     if (on_source) {
         on_source(source);
