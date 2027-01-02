@@ -379,6 +379,11 @@ const char* const run_forms[] = {
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun",
                       "Written as its red, green and blue channels."),
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun", "Noise {1}."),
+    QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun",
+                      "Sensor noise model: gain {1} e-/DN from the header (EGAIN), read noise {2} "
+                      "e-."),
+    QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun",
+                      "Sensor noise model: gain {1} e-/DN, read noise {2} e-."),
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun", "{1}: weight {2}"),
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun", "{1}: left out, {2}"),
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun", "{1}: left out"),

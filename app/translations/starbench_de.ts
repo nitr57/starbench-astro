@@ -990,6 +990,14 @@
         <translation>Am stärksten begrenzt durch %1.</translation>
     </message>
     <message>
+        <source>Sensor noise model: gain %1 e⁻/DN from the header (EGAIN), read noise %2 e⁻.</source>
+        <translation>Sensor-Rauschmodell: Gain %1 e⁻/DN aus dem Header (EGAIN), Ausleserauschen %2 e⁻.</translation>
+    </message>
+    <message>
+        <source>Sensor noise model: gain %1 e⁻/DN, read noise %2 e⁻.</source>
+        <translation>Sensor-Rauschmodell: Gain %1 e⁻/DN, Ausleserauschen %2 e⁻.</translation>
+    </message>
+    <message>
         <source> (reference)</source>
         <translation> (Referenz)</translation>
     </message>
@@ -21817,6 +21825,14 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Noise {1}.</source>
         <translation>Rauschen {1}.</translation>
+    </message>
+    <message>
+        <source>Sensor noise model: gain {1} e-/DN from the header (EGAIN), read noise {2} e-.</source>
+        <translation>Sensor-Rauschmodell: Gain {1} e⁻/DN aus dem Header (EGAIN), Ausleserauschen {2} e⁻.</translation>
+    </message>
+    <message>
+        <source>Sensor noise model: gain {1} e-/DN, read noise {2} e-.</source>
+        <translation>Sensor-Rauschmodell: Gain {1} e⁻/DN, Ausleserauschen {2} e⁻.</translation>
     </message>
     <message>
         <source>{1}: weight {2}</source>

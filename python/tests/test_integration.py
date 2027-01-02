@@ -114,6 +114,23 @@ def test_integrate_frames_options(tmp_path):
     assert any("is the reference instead" in warning for warning in report["warnings"])
 
 
+def test_integrate_frames_reports_the_sensor_model(tmp_path):
+    paths, _ = light_frames(tmp_path)
+    for path in paths:
+        image = starbench.load_image(path)
+        image.keywords = [*image.keywords, ("EGAIN", 0.5)]
+        starbench.save_image(image, path)
+    _, report = starbench.integrate_frames(paths, rejection="sensor_noise_clipping",
+                                           sensor_gain_from_header=True)
+    assert report["sensor_gain"] == 0.5
+    assert report["sensor_gain_from_header"]
+    _, report = starbench.integrate_frames(paths, rejection="sensor_noise_clipping",
+                                           sensor_gain=0.7, sensor_read_noise=3.0)
+    assert report["sensor_gain"] == 0.7
+    assert report["sensor_read_noise"] == 3.0
+    assert not report["sensor_gain_from_header"]
+
+
 def test_integrate_frames_protects_against_weights_that_overshoot(tmp_path):
     paths, signal = light_frames(tmp_path)
     # Frame 3 claims a noise a hundredth of its own: its weight overshoots by far.

@@ -660,6 +660,14 @@ TEST_CASE("preprocessing window: a run makes stacks, with progress and a report"
             CHECK(pipeline::engine_text_known(detail));
         }
     }
+    // Those of another rejection as well.
+    CHECK(pipeline::engine_text_known(
+        "Integrated 8 of 8 light(s) into M31_L.fits with sensor_noise_clipping, weights by noise. "
+        "Sensor noise model: gain 0.25 e-/DN from the header (EGAIN), read noise 1.5 e-. "
+        "Normalised locally. Noise 0.0012."));
+    CHECK(pipeline::engine_text_known(
+        "Drizzled 8 of 8 light(s) into M31_L.fits at 1.5 x, 300 x 200 px. Sensor noise model: gain "
+        "0.5 e-/DN, read noise 3 e-."));
     CHECK(window.rail()->findItems(QStringLiteral("Run"), Qt::MatchExactly).front()->text(1) ==
           QStringLiteral("done"));
 }

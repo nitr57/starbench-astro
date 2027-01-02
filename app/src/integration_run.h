@@ -119,6 +119,10 @@ void run_integration(QThreadPool& pool, QObject* receiver,
 /// rejection and combination ran, and the engine's warnings.
 [[nodiscard]] QStringList integration_report_lines(const IntegrationReport& report);
 
+/// The line of a report with the gain and read noise that sensor noise clipping used (the options
+/// of an engine report), and whether the gain came from EGAIN; nothing with another rejection.
+[[nodiscard]] QStringList sensor_model_report_lines(const IntegrationOptions& options);
+
 /// The line of a report about the area all frames cover (starbench/common_area.h): its size,
 /// where it lies, how much of the stack it keeps, the frames it asks and the frames that limit
 /// it most (named by names, one per frame of the report); nothing where none was found.

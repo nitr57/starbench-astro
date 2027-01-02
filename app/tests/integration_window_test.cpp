@@ -10,6 +10,7 @@
 
 #include "app_test_support.h"
 #include "compute_devices.h"
+#include "drizzle_run.h"
 #include "floating_process_window.h"
 #include "image_session.h"
 #include "image_window.h"
@@ -517,6 +518,32 @@ TEST_CASE("integration window: a frame left out says whether its weight was too 
         return line.startsWith(QStringLiteral("light_3.fits: left out")) &&
                line.contains(QStringLiteral("is below the least weight"));
     }));
+}
+
+TEST_CASE("integration window: the report names the gain and read noise of the sensor model",
+          "[app][integration_window]") {
+    starbench::IntegrationReport report;
+    report.options.rejection = starbench::IntegrationRejection::sensor_noise_clipping;
+    report.options.sensor_gain = 0.25;
+    report.options.sensor_gain_from_header = true;
+    report.options.sensor_read_noise = 1.5;
+    const QString from_header = QString::fromUtf8(
+        "Sensor noise model: gain 0.25 e⁻/DN from the header (EGAIN), read noise 1.5 e⁻.");
+    CHECK(starbench::app::integration_report_lines(report).contains(from_header));
+    starbench::DrizzleReport drizzled;
+    drizzled.options.integration = report.options;
+    const QString first = QStringLiteral("First result: ") + from_header;
+    CHECK_FALSE(starbench::app::drizzle_report_lines(drizzled).contains(first));
+    drizzled.first_pass = true;
+    CHECK(starbench::app::drizzle_report_lines(drizzled).contains(first));
+
+    report.options.sensor_gain_from_header = false;
+    CHECK(starbench::app::integration_report_lines(report).contains(
+        QString::fromUtf8("Sensor noise model: gain 0.25 e⁻/DN, read noise 1.5 e⁻.")));
+    report.options.rejection = starbench::IntegrationRejection::sigma_clipping;
+    CHECK(starbench::app::integration_report_lines(report)
+              .filter(QStringLiteral("Sensor noise model"))
+              .isEmpty());
 }
 
 TEST_CASE("integration window: Cancel stops the integration and opens nothing",

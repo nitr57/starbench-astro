@@ -374,6 +374,8 @@ $$
 \rho' = \min\left(\rho, \mathrm{median}_i \sqrt{\max\left(\hat\sigma_i^2 - \hat\mu_i - (S \hat\mu_i)^2, 0\right)}\right)
 $$
 
+The report of a run and the HISTORY of the result name $G$ and $\rho'$ as used, and whether `EGAIN` gave $G$.
+
 Code: `engine/src/frames/integration.cpp`, function `take_gain_from_header`.
 Starbench's choice: what the light does not explain can at most be read noise.
 

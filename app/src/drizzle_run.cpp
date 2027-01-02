@@ -259,9 +259,12 @@ QStringList drizzle_report_lines(const DrizzleReport& report) {
         names.push_back(frame_name(frame.path.empty() ? frame.recorded : frame.path));
     }
     lines << common_area_report_lines(report.common_area, report.cropped_to_common_area, names);
-    for (const QString& line :
-         device_report_lines(report.device, report.device_rows, report.reference_height,
-                             report.device_cpu_pixels, report.device_note)) {
+    // What holds for the first result, which the rejection compares the samples with.
+    QStringList first =
+        report.first_pass ? sensor_model_report_lines(report.options.integration) : QStringList();
+    first << device_report_lines(report.device, report.device_rows, report.reference_height,
+                                 report.device_cpu_pixels, report.device_note);
+    for (const QString& line : first) {
         lines << Texts::tr("First result: %1").arg(line);
     }
     for (const std::string& warning : report.warnings) {

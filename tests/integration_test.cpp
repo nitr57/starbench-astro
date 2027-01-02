@@ -2115,6 +2115,13 @@ TEST_CASE("Sensor noise clipping takes the gain from EGAIN of the frames", "[int
         CHECK(report.options.sensor_gain == 1.0);
         CHECK(report.options.sensor_read_noise == 10.0);
     }
+    SECTION("another rejection takes no gain, and the report says so") {
+        from_header.rejection = IntegrationRejection::sigma_clipping;
+        const auto report =
+            integrate(frames("other", std::vector<double>(count, gain)), from_header).first;
+        CHECK(report.options.sensor_gain == 1.0);
+        CHECK_FALSE(report.options.sensor_gain_from_header);
+    }
 }
 
 TEST_CASE("Averaged sigma clipping measures its noise on whole rows", "[integration]") {

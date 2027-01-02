@@ -20,7 +20,8 @@ Help › What's New.
 - Sensor Noise Clipping in Integration and Drizzle Integration can take the gain from the headers of
   the frames (EGAIN): switch on Gain from the header. The noise measured on the frames then limits
   the read noise, so that fewer samples of stars are rejected by mistake. On the command line it is
-  `--gain header`.
+  `--gain header`. The report of every run with this method names the gain and the read noise used,
+  and whether the gain came from the header.
 
 ### Changed
 

@@ -307,6 +307,20 @@ QStringList common_area_report_lines(const CommonArea& area, bool cropped,
     return {line};
 }
 
+QStringList sensor_model_report_lines(const IntegrationOptions& options) {
+    if (options.rejection != IntegrationRejection::sensor_noise_clipping) {
+        return {};
+    }
+    const QString gain = number(options.sensor_gain);
+    const QString read_noise = number(options.sensor_read_noise);
+    return {options.sensor_gain_from_header
+                ? Texts::tr("Sensor noise model: gain %1 e⁻/DN from the header (EGAIN), read noise "
+                            "%2 e⁻.")
+                      .arg(gain, read_noise)
+                : Texts::tr("Sensor noise model: gain %1 e⁻/DN, read noise %2 e⁻.")
+                      .arg(gain, read_noise)};
+}
+
 QStringList integration_report_lines(const IntegrationReport& report) {
     QStringList lines;
     for (std::size_t i = 0; i < report.frames.size(); ++i) {
@@ -363,6 +377,7 @@ QStringList integration_report_lines(const IntegrationReport& report) {
                       : Texts::tr("Normalised locally for the result, to %1."))
                      .arg(to_qstring(report.local_reference));
     }
+    lines << sensor_model_report_lines(report.options);
     if (!report.noise.empty()) {
         lines << Texts::tr("Noise of the result %1 from the frames' noise (measured on the "
                            "result %2), reduced %3 times against the reference.")

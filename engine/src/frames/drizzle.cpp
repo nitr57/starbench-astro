@@ -1740,10 +1740,7 @@ std::vector<std::string> history(const DrizzleReport& report, std::size_t left_o
         entries.push_back("drizzled from the colour mosaics, each sample into its filter's "
                           "channel");
     }
-    IntegrationOptions method = options.integration;
-    // Without a first pass no gain was read from the frames.
-    method.sensor_gain_from_header = method.sensor_gain_from_header && report.first_pass;
-    for (std::string& entry : detail::integration_method_history(method)) {
+    for (std::string& entry : detail::integration_method_history(options.integration)) {
         if (entry.rfind("rejection ", 0) == 0 && report.first_pass) {
             entry += "; samples compared with the first result mapped back, tolerance " +
                      detail::number_text(options.rejection_tolerance) +
@@ -2223,6 +2220,10 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
         report.warnings.push_back("the rejection needs at least " +
                                   std::to_string(least_frames_for_rejection) +
                                   " frames; nothing was rejected");
+    }
+    if (!rejection) {
+        // Without the first result no gain is read from the frames.
+        report.options.integration.sensor_gain_from_header = false;
     }
 
     // The first result for the rejection: every frame as read registered as Star Alignment

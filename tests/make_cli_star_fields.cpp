@@ -46,6 +46,7 @@ int main(int argc, char* argv[]) {
             settings.fwhm = k == 0 ? 2.7 : 3.0;
             starbench::Image image = starbench::test::render_frame(stars, settings);
             image.metadata().keywords.push_back({"EXPTIME", 60.0, "[s]"});
+            image.metadata().keywords.push_back({"EGAIN", 0.5, "e-/DN"});
             starbench::save_image(image, directory / ("light_" + std::to_string(k + 1) + ".fits"));
         }
         starbench::save_image(starbench::test::render_frame({}, starbench::test::FrameSettings{}),
