@@ -19,9 +19,7 @@
 #include <starbench/image_io.h>
 #include <starbench/layer.h>
 #include <starbench/process.h>
-#ifdef STARBENCH_TEST_XISF
 #include <starbench/project_file.h>
-#endif
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
